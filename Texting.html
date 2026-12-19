@@ -15,6 +15,8 @@
       --mythic-gradient: linear-gradient(135deg, #7c3aed, #ec4899, #06b6d4, #7c3aed);
       --incoming-bubble: #1b1b24;
       --outgoing-bubble: #6952c9;
+      --chat-container-background: #08070d;
+      --settings-border-color: #ffffff;
     }
     *, *::before, *::after {
       box-sizing: border-box;
@@ -61,7 +63,7 @@
       z-index: 2;
       overflow: hidden;
       box-shadow: 0 5px 30px rgba(0, 0, 0, .2);
-      background: rgba(0, 0, 0, .8);
+      background: var(--chat-container-background, rgba(0, 0, 0, .8));
       border-radius: 30px;
       display: flex;
       flex-direction: column;
@@ -127,17 +129,42 @@
       width: 100%;
       height: auto;
     }
-    .chat-title h1 label {
+    .chat-title h1 label,
+    #contact-name {
       cursor: pointer;
     }
+    #contact-name {
+      appearance: none;
+      -webkit-appearance: none;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-transform: inherit;
+      text-align: left;
+    }
+    #contact-name:focus-visible,
+    .chat-title .avatar:focus-visible {
+      outline: 2px solid rgba(167,139,250,.9);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+    .chat-title .avatar { cursor: pointer; }
     .chat-header-icons { position:absolute; right:14px; top:50%; transform:translateY(-50%); display:flex; align-items:center; }
     .chat-settings-toggle {
       width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center;
-      border:1px solid rgba(255,255,255,.12); border-radius:50%; color:#d8ccff;
-      background:rgba(255,255,255,.08); font-size:15px; cursor:pointer;
+      border:1px solid color-mix(in srgb, var(--settings-border-color, #ffffff) 32%, transparent);
+      border-radius:50%; color:#d8ccff;
+      background:color-mix(in srgb, var(--settings-border-color, #ffffff) 9%, transparent);
+      box-shadow:0 0 10px color-mix(in srgb, var(--settings-border-color, #ffffff) 15%, transparent);
+      font-size:15px; cursor:pointer;
       transition:background 160ms ease,box-shadow 160ms ease,transform 160ms ease;
     }
-    .chat-settings-toggle:hover { background:rgba(167,139,250,.2); box-shadow:0 0 14px rgba(124,58,237,.34); }
+    .chat-settings-toggle:hover {
+      background:color-mix(in srgb, var(--settings-border-color, #ffffff) 18%, transparent);
+      box-shadow:0 0 14px color-mix(in srgb, var(--settings-border-color, #ffffff) 36%, transparent);
+    }
     .chat-settings-toggle:active { transform:scale(.94); }
     .chat-settings-toggle:focus-visible,.settings-panel button:focus-visible,.settings-panel input:focus-visible {
       outline:2px solid rgba(167,139,250,.85); outline-offset:3px;
@@ -177,6 +204,56 @@
     .wallpaper-clear { border-color:rgba(255,255,255,.13); background:rgba(255,255,255,.07); color:rgba(255,255,255,.75); }
     .wallpaper-button input { display:none; }
     .settings-note { margin-top:12px !important; margin-bottom:0 !important; font-size:10px !important; }
+
+    .contact-profile-backdrop {
+      display:none; position:absolute; inset:0; z-index:30; align-items:center; justify-content:center;
+      padding:18px; background:rgba(0,0,0,.76); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    }
+    .contact-profile-backdrop.is-open { display:flex; }
+    .contact-profile-card {
+      position:relative; display:flex; flex-direction:column; width:100%; max-width:360px;
+      max-height:min(82%,650px); overflow:hidden; border-radius:28px; isolation:isolate;
+      border:1px solid rgba(255,255,255,.24);
+      background:linear-gradient(155deg,rgba(30,25,46,.48),rgba(5,5,12,.94));
+      box-shadow:0 22px 54px rgba(0,0,0,.58),0 0 28px rgba(124,58,237,.2);
+    }
+    .contact-profile-photo {
+      position:relative; flex:0 0 260px; min-height:190px; overflow:hidden;
+      background:linear-gradient(135deg,#211735,#090810);
+    }
+    .contact-profile-photo img { display:block; width:100%; height:100%; object-fit:cover; }
+    .contact-profile-photo::after {
+      content:""; position:absolute; inset:0; pointer-events:none;
+      background:linear-gradient(to top,rgba(7,6,12,.78),transparent 68%),linear-gradient(135deg,rgba(255,255,255,.12),transparent 48%);
+    }
+    .contact-profile-close {
+      position:absolute; top:13px; right:13px; z-index:4; width:36px; height:36px;
+      border:1px solid rgba(255,255,255,.24); border-radius:50%; color:#fff;
+      background:rgba(0,0,0,.42); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+      cursor:pointer;
+    }
+    .contact-profile-status {
+      position:absolute; left:16px; bottom:15px; z-index:2; display:inline-flex; align-items:center; gap:7px;
+      padding:7px 10px; border:1px solid rgba(255,255,255,.2); border-radius:999px;
+      color:#fff; background:rgba(0,0,0,.42); font-size:10px; font-weight:700;
+      -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    }
+    .contact-profile-status .status-dot { width:7px; height:7px; border-radius:50%; background:#777; }
+    .contact-profile-status.status-online .status-dot { background:#22c55e; box-shadow:0 0 8px rgba(34,197,94,.8); }
+    .contact-profile-status.status-offline .status-dot { background:#888; }
+    .contact-profile-info {
+      min-height:130px; padding:20px; border-top:1px solid rgba(255,255,255,.2);
+      background:linear-gradient(145deg,rgba(35,29,52,.88),rgba(8,8,14,.96));
+      -webkit-backdrop-filter:blur(24px) saturate(140%); backdrop-filter:blur(24px) saturate(140%);
+    }
+    .contact-profile-info h3 { margin:0 0 7px; color:#fff; font-size:22px; font-weight:800; line-height:1.15; overflow-wrap:anywhere; }
+    .contact-profile-meta { margin:0 0 12px; color:#c4b5fd; font-size:11px; font-weight:700; letter-spacing:.5px; }
+    .contact-profile-bio {
+      margin:0; padding:13px 14px; border:1px solid rgba(255,255,255,.16); border-radius:16px;
+      color:rgba(255,255,255,.82); background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(20,16,32,.38));
+      -webkit-backdrop-filter:blur(18px) saturate(130%); backdrop-filter:blur(18px) saturate(130%);
+      font-size:12px; line-height:1.55; overflow-wrap:anywhere;
+    }
     /* Native vertical scrolling for the conversation history */
     .messages {
       flex: 1 1 0;
@@ -440,11 +517,11 @@
   <div class="chat">
     <div class="chat-title">
       <a href="messages.html" class="back-btn"><i class="fas fa-chevron-left"></i></a>
-      <h1><span id="contact-name">Loading...</span></h1>
+      <h1><button type="button" id="contact-name" aria-haspopup="dialog" aria-controls="contact-profile-backdrop">Loading...</button></h1>
       <h2 class="contact-status status-offline" id="contact-status" aria-live="polite">
         <span class="status-dot" aria-hidden="true"></span><span id="contact-status-text">Offline</span>
       </h2>
-      <figure class="avatar">
+      <figure class="avatar" id="contact-avatar-trigger" role="button" tabindex="0" aria-label="View contact profile" aria-haspopup="dialog" aria-controls="contact-profile-backdrop">
         <img src="https://i.pravatar.cc/150?u=default" alt="Contact" />
       </figure>
       <div class="chat-header-icons">
@@ -452,6 +529,24 @@
           <i class="fas fa-gear" aria-hidden="true"></i>
         </button>
       </div>
+    </div>
+    <div class="contact-profile-backdrop" id="contact-profile-backdrop" aria-hidden="true">
+      <section class="contact-profile-card" role="dialog" aria-modal="true" aria-labelledby="contact-profile-name">
+        <div class="contact-profile-photo">
+          <img id="contact-profile-photo" src="https://i.pravatar.cc/500?u=default" alt="Contact profile">
+          <button type="button" class="contact-profile-close" id="close-contact-profile" aria-label="Close contact profile">
+            <i class="fas fa-times" aria-hidden="true"></i>
+          </button>
+          <div class="contact-profile-status status-offline" id="contact-profile-status">
+            <span class="status-dot" aria-hidden="true"></span><span id="contact-profile-status-text">Offline</span>
+          </div>
+        </div>
+        <div class="contact-profile-info">
+          <h3 id="contact-profile-name">Contact</h3>
+          <p class="contact-profile-meta" id="contact-profile-meta" hidden></p>
+          <p class="contact-profile-bio" id="contact-profile-bio">Profile details are not available yet.</p>
+        </div>
+      </section>
     </div>
     <div class="chat-settings-backdrop" id="chat-settings-backdrop" aria-hidden="true">
       <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="chat-settings-title">
@@ -466,6 +561,12 @@
           <p>Choose how messages look in this conversation.</p>
           <label class="color-setting" for="outgoing-color-picker"><span>Your messages</span><input type="color" id="outgoing-color-picker" value="#6952c9"></label>
           <label class="color-setting" for="incoming-color-picker"><span>Their messages</span><input type="color" id="incoming-color-picker" value="#1b1b24"></label>
+        </div>
+        <div class="settings-section">
+          <h4>Chat colors</h4>
+          <p>Change the main conversation area and the outline around the settings button.</p>
+          <label class="color-setting" for="container-color-picker"><span>Chat container</span><input type="color" id="container-color-picker" value="#08070d"></label>
+          <label class="color-setting" for="settings-border-color-picker"><span>Settings button border</span><input type="color" id="settings-border-color-picker" value="#ffffff"></label>
         </div>
         <div class="settings-section">
           <h4>Chat wallpaper</h4>
@@ -530,6 +631,61 @@
       headerAvatar.alt = contactName;
     }
     const contactAvatarUrl = `https://i.pravatar.cc/150?u=${encodeURIComponent(contactName.toLowerCase())}`;
+    const contactProfilePhotoUrl = `https://i.pravatar.cc/500?u=${encodeURIComponent(contactName.toLowerCase())}`;
+    const profileBackdrop = document.getElementById('contact-profile-backdrop');
+    const profileName = document.getElementById('contact-profile-name');
+    const profilePhoto = document.getElementById('contact-profile-photo');
+    const profileStatus = document.getElementById('contact-profile-status');
+    const profileStatusText = document.getElementById('contact-profile-status-text');
+    const profileMeta = document.getElementById('contact-profile-meta');
+    const profileBio = document.getElementById('contact-profile-bio');
+    const profileAge = urlParams.get('age');
+    const profileLocation = urlParams.get('location');
+    const profileDescription = urlParams.get('bio');
+
+    profileName.textContent = contactName;
+    profilePhoto.src = contactProfilePhotoUrl;
+    profilePhoto.alt = contactName + ' profile photo';
+    const metaParts = [];
+    if (profileAge) metaParts.push(profileAge);
+    if (profileLocation) metaParts.push(profileLocation);
+    profileMeta.textContent = metaParts.join('  •  ');
+    profileMeta.hidden = metaParts.length === 0;
+    profileBio.textContent = profileDescription || 'Profile details are not available yet.';
+
+    function syncProfilePresence(isOnline) {
+      profileStatus.classList.toggle('status-online', isOnline);
+      profileStatus.classList.toggle('status-offline', !isOnline);
+      profileStatusText.textContent = isOnline ? 'Online now' : 'Offline';
+    }
+    syncProfilePresence(presenceIsOnline);
+
+    let profileReturnFocus = document.getElementById('contact-name');
+    function openContactProfile(trigger) {
+      profileReturnFocus = trigger || document.getElementById('contact-name');
+      profileBackdrop.classList.add('is-open');
+      profileBackdrop.setAttribute('aria-hidden', 'false');
+      document.getElementById('close-contact-profile').focus();
+    }
+    function closeContactProfile() {
+      profileBackdrop.classList.remove('is-open');
+      profileBackdrop.setAttribute('aria-hidden', 'true');
+      if (profileReturnFocus && typeof profileReturnFocus.focus === 'function') profileReturnFocus.focus();
+    }
+    const nameTrigger = document.getElementById('contact-name');
+    const avatarTrigger = document.getElementById('contact-avatar-trigger');
+    nameTrigger.addEventListener('click', () => openContactProfile(nameTrigger));
+    avatarTrigger.addEventListener('click', () => openContactProfile(avatarTrigger));
+    avatarTrigger.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openContactProfile(avatarTrigger);
+      }
+    });
+    document.getElementById('close-contact-profile').addEventListener('click', closeContactProfile);
+    profileBackdrop.addEventListener('click', event => {
+      if (event.target === profileBackdrop) closeContactProfile();
+    });
     var $messages = $('.messages-content'),
         d, h, m,
         i = 0;
@@ -541,15 +697,24 @@
     const settingsBackdrop = document.getElementById('chat-settings-backdrop');
     const outgoingColorPicker = document.getElementById('outgoing-color-picker');
     const incomingColorPicker = document.getElementById('incoming-color-picker');
+    const containerColorPicker = document.getElementById('container-color-picker');
+    const settingsBorderColorPicker = document.getElementById('settings-border-color-picker');
     const wallpaperUpload = document.getElementById('wallpaper-upload');
     const appearanceKey = 'seen_chat_appearance_' + contactName.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-    const appearance = { outgoing: '#6952c9', incoming: '#1b1b24', wallpaper: '' };
+    const appearance = {
+      outgoing: '#6952c9', incoming: '#1b1b24', container: '#08070d',
+      settingsBorder: '#ffffff', wallpaper: ''
+    };
 
     function applyAppearance() {
       document.documentElement.style.setProperty('--outgoing-bubble', appearance.outgoing);
       document.documentElement.style.setProperty('--incoming-bubble', appearance.incoming);
+      document.documentElement.style.setProperty('--chat-container-background', appearance.container);
+      document.documentElement.style.setProperty('--settings-border-color', appearance.settingsBorder);
       outgoingColorPicker.value = appearance.outgoing;
       incomingColorPicker.value = appearance.incoming;
+      containerColorPicker.value = appearance.container;
+      settingsBorderColorPicker.value = appearance.settingsBorder;
       messagesViewport.style.backgroundImage = appearance.wallpaper ? 'url("' + appearance.wallpaper + '")' : 'none';
     }
     function saveAppearance() {
@@ -561,6 +726,8 @@
       if (saved && typeof saved === 'object') {
         if (/^#[0-9a-f]{6}$/i.test(saved.outgoing || '')) appearance.outgoing = saved.outgoing;
         if (/^#[0-9a-f]{6}$/i.test(saved.incoming || '')) appearance.incoming = saved.incoming;
+        if (/^#[0-9a-f]{6}$/i.test(saved.container || '')) appearance.container = saved.container;
+        if (/^#[0-9a-f]{6}$/i.test(saved.settingsBorder || '')) appearance.settingsBorder = saved.settingsBorder;
         if (typeof saved.wallpaper === 'string') appearance.wallpaper = saved.wallpaper;
       }
     } catch (error) { console.warn('Could not load saved chat appearance.', error); }
@@ -582,7 +749,8 @@
       if (event.target === settingsBackdrop) closeChatSettings();
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && settingsBackdrop.classList.contains('is-open')) closeChatSettings();
+      if (event.key === 'Escape' && profileBackdrop.classList.contains('is-open')) closeContactProfile();
+      else if (event.key === 'Escape' && settingsBackdrop.classList.contains('is-open')) closeChatSettings();
     });
 
     outgoingColorPicker.addEventListener('input', event => {
@@ -590,6 +758,12 @@
     });
     incomingColorPicker.addEventListener('input', event => {
       appearance.incoming = event.target.value; applyAppearance(); saveAppearance();
+    });
+    containerColorPicker.addEventListener('input', event => {
+      appearance.container = event.target.value; applyAppearance(); saveAppearance();
+    });
+    settingsBorderColorPicker.addEventListener('input', event => {
+      appearance.settingsBorder = event.target.value; applyAppearance(); saveAppearance();
     });
 
     // Compress uploaded images to keep saved wallpapers within browser storage limits.
