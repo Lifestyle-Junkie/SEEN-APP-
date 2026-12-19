@@ -48,22 +48,19 @@
     .explore-header { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:1rem; position:relative; z-index:15; }
     .explore-header .logo-text { margin:0; }
     .filter {
-      width:44px; height:44px; flex:0 0 44px; border-radius:12px; display:flex; align-items:center; justify-content:center;
-      border:1px solid rgba(167,139,250,.28); cursor:pointer;
-      background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(124,58,237,.12));
-      -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
-      box-shadow:0 8px 22px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.12);
-      transition:all .22s ease;
+      width:44px; height:44px; flex:0 0 44px;
+      display:flex; align-items:center; justify-content:center;
+      padding:0; border:0; border-radius:0;
+      background:transparent; box-shadow:none;
+      cursor:pointer; -webkit-tap-highlight-color:transparent;
+      transition:transform .22s ease;
     }
-    .filter svg { width:18px; height:18px; fill:#c4b5fd; transition:all .22s ease; }
-    .filter:hover,.filter[aria-expanded="true"] {
-      border-color:rgba(192,132,252,.72);
-      background:linear-gradient(145deg,rgba(167,139,250,.25),rgba(124,58,237,.28));
-      box-shadow:0 0 18px rgba(124,58,237,.30),inset 0 1px 0 rgba(255,255,255,.18);
-      transform:translateY(-1px);
+    .filter svg { width:20px; height:20px; fill:#c4b5fd; transition:filter .22s ease,fill .22s ease; }
+    .filter:hover svg,.filter[aria-expanded="true"] svg {
+      fill:#fff; filter:drop-shadow(0 0 7px rgba(167,139,250,.8));
     }
-    .filter:hover svg,.filter[aria-expanded="true"] svg { fill:#fff; }
-    .filter:focus-visible { outline:2px solid rgba(167,139,250,.85); outline-offset:3px; }
+    .filter:hover { transform:scale(1.06); }
+    .filter:focus-visible { outline:2px solid rgba(167,139,250,.85); outline-offset:2px; border-radius:6px; }
     .explore-filter-menu {
       position:absolute; top:52px; right:0; width:min(250px,calc(100vw - 48px)); padding:15px;
       border:1px solid rgba(255,255,255,.17); border-radius:18px;
