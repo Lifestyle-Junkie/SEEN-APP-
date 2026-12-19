@@ -149,7 +149,117 @@
       .request-card { padding: 0.9rem; font-size: 0.95rem; }
       .request-card .action-btn { padding: 5px 10px; font-size: 0.75rem; }
     }
-  </style>
+  
+
+    /* SEEN fixed navigation alignment: identical icon positions on every tab */
+    .nav-bar {
+      box-sizing: border-box !important;
+      height: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+      min-height: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+      padding-top: 0 !important;
+      padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+      display: block !important;
+      overflow: visible !important;
+    }
+
+    .nav-bar .button-container,
+    .nav-bar .button-row {
+      box-sizing: border-box !important;
+      display: grid !important;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      align-items: center !important;
+      justify-items: center !important;
+      justify-content: initial !important;
+      gap: 0 !important;
+      width: 100% !important;
+      height: 76px !important;
+      min-height: 76px !important;
+      max-height: 76px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .nav-bar .button-container > button,
+    .nav-bar .button-container > a,
+    .nav-bar .button-row > button,
+    .nav-bar .button-row > a,
+    .nav-bar .nav-btn,
+    .nav-bar .nav-button {
+      box-sizing: border-box !important;
+      appearance: none !important;
+      -webkit-appearance: none !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      justify-self: center !important;
+      align-self: center !important;
+      width: 48px !important;
+      min-width: 48px !important;
+      max-width: 48px !important;
+      height: 48px !important;
+      min-height: 48px !important;
+      max-height: 48px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      border-radius: 12px !important;
+      background: transparent !important;
+      line-height: 1 !important;
+      position: relative !important;
+      top: auto !important;
+      bottom: auto !important;
+      transform: none !important;
+      transition: color 160ms ease, opacity 160ms ease, filter 160ms ease !important;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+    }
+
+    .nav-bar .button-container > button:active,
+    .nav-bar .button-container > a:active,
+    .nav-bar .button-row > button:active,
+    .nav-bar .button-row > a:active,
+    .nav-bar .nav-btn:active,
+    .nav-bar .nav-button:active {
+      transform: none !important;
+      filter: brightness(1.18);
+    }
+
+    .nav-bar .button .icon,
+    .nav-bar .button-row .icon,
+    .nav-bar .nav-icon,
+    .nav-bar .nav-button .icon {
+      box-sizing: border-box !important;
+      display: block !important;
+      flex: 0 0 26px !important;
+      width: 26px !important;
+      min-width: 26px !important;
+      max-width: 26px !important;
+      height: 26px !important;
+      min-height: 26px !important;
+      max-height: 26px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      transform: none !important;
+      transition: color 160ms ease, opacity 160ms ease !important;
+      pointer-events: none;
+      vertical-align: middle;
+    }
+
+    .nav-bar .home-indicator {
+      position: absolute !important;
+      left: 50% !important;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 6px) !important;
+      transform: translateX(-50%) !important;
+      margin: 0 !important;
+      pointer-events: none;
+    }
+
+    .nav-bar button:focus-visible,
+    .nav-bar a:focus-visible {
+      outline: 2px solid rgba(167, 139, 250, 0.75) !important;
+      outline-offset: 2px;
+    }
+</style>
 </head>
 <body>
   <div class="app-container" id="app">
