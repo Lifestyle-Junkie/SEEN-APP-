@@ -227,6 +227,27 @@
       color: #a78bfa;
       font-weight: 700;
     }
+    .presence-badge {
+      position:absolute; top:11px; left:11px; z-index:12;
+      display:inline-flex; align-items:center; gap:6px;
+      max-width:calc(100% - 22px); padding:6px 9px;
+      border:1px solid rgba(255,255,255,.18); border-radius:999px;
+      color:#fff; background:rgba(8,8,14,.62);
+      -webkit-backdrop-filter:blur(13px); backdrop-filter:blur(13px);
+      font-size:9px; line-height:1; font-weight:700;
+      box-shadow:0 4px 12px rgba(0,0,0,.20);
+    }
+    .presence-badge::before {
+      content:""; width:7px; height:7px; flex:0 0 7px;
+      border-radius:50%; background:#858585;
+    }
+    .presence-badge[data-status="online"]::before {
+      background:#22c55e; box-shadow:0 0 8px rgba(34,197,94,.85);
+    }
+    .presence-badge[data-status="recent"]::before {
+      background:#facc15; box-shadow:0 0 8px rgba(250,204,21,.65);
+    }
+    .presence-badge[data-status="offline"]::before { background:#858585; }
     /* iPhone Navigation Bar */
     .nav-bar {
       position: absolute;
@@ -446,6 +467,16 @@
         </div>
 
         <div class="filter-group">
+          <label for="activity-filter">Activity</label>
+          <select id="activity-filter">
+            <option value="any">Any activity</option>
+            <option value="online">Online now</option>
+            <option value="recent">Recently online (past 24 hours)</option>
+            <option value="offline">Offline</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
           <label for="profile-age-filter">Profile age</label>
           <select id="profile-age-filter">
             <option value="any">Any profile age</option>
@@ -471,7 +502,7 @@
           <span id="filter-result-count" aria-live="polite">Showing profiles</span>
           <button type="button" id="reset-explore-filters">Reset filters</button>
         </div>
-        <p class="filter-hint">Height and profile-age values on these sample cards are demo data. They will use real member details once connected to profile records.</p>
+        <p class="filter-hint">Height, profile age, and online status on these sample cards are demo data. Live activity will update once SEEN is connected to a shared presence service.</p>
       </div>
     </div>
     <div class="search-bar">
@@ -485,9 +516,10 @@
       <span class="tag">TRAVELER</span>
     </div>
     <div class="cards-grid">
-      <div class="card-item" data-height-inches="64" data-profile-age-days="12">
+      <div class="card-item" data-height-inches="64" data-profile-age-days="12" data-presence-status="online">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400" alt="">
+          <span class="presence-badge" data-status="online">Online now</span>
           <div class="card-fade"></div>
           <div class="card-info">
             <h2>Liz, 25</h2>
@@ -495,9 +527,10 @@
           </div>
         </div>
       </div>
-      <div class="card-item" data-height-inches="68" data-profile-age-days="92">
+      <div class="card-item" data-height-inches="68" data-profile-age-days="92" data-presence-status="recent">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400" alt="">
+          <span class="presence-badge" data-status="recent">Recently online</span>
           <div class="card-fade"></div>
           <div class="card-info">
             <h2>Sophie, 26</h2>
@@ -505,9 +538,10 @@
           </div>
         </div>
       </div>
-      <div class="card-item" data-height-inches="62" data-profile-age-days="240">
+      <div class="card-item" data-height-inches="62" data-profile-age-days="240" data-presence-status="offline">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400" alt="">
+          <span class="presence-badge" data-status="offline">Offline</span>
           <div class="card-fade"></div>
           <div class="card-info">
             <h2>Emma, 24</h2>
@@ -515,9 +549,10 @@
           </div>
         </div>
       </div>
-      <div class="card-item" data-height-inches="71" data-profile-age-days="8">
+      <div class="card-item" data-height-inches="71" data-profile-age-days="8" data-presence-status="online">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400" alt="">
+          <span class="presence-badge" data-status="online">Online now</span>
           <div class="card-fade"></div>
           <div class="card-info">
             <h2>Ava, 24</h2>
@@ -525,9 +560,10 @@
           </div>
         </div>
       </div>
-      <div class="card-item" data-height-inches="73" data-profile-age-days="460">
+      <div class="card-item" data-height-inches="73" data-profile-age-days="460" data-presence-status="offline">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400" alt="">
+          <span class="presence-badge" data-status="offline">Offline</span>
           <div class="card-fade"></div>
           <div class="card-info">
             <h2>Jordan, 27</h2>
@@ -535,9 +571,10 @@
           </div>
         </div>
       </div>
-      <div class="card-item" data-height-inches="67" data-profile-age-days="38">
+      <div class="card-item" data-height-inches="67" data-profile-age-days="38" data-presence-status="recent">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=400" alt="">
+          <span class="presence-badge" data-status="recent">Recently online</span>
           <div class="card-fade"></div>
           <div class="card-info">
             <h2>Mia, 23</h2>
@@ -599,6 +636,7 @@
   const ratingFilter = document.getElementById('rating-filter');
   const reviewCountFilter = document.getElementById('review-count-filter');
   const profileAgeFilter = document.getElementById('profile-age-filter');
+  const activityFilter = document.getElementById('activity-filter');
   const sortSelect = document.getElementById('explore-sort');
   const searchInput = document.getElementById('profile-search');
   const resultCount = document.getElementById('filter-result-count');
@@ -619,6 +657,7 @@
       reviews: reviewsMatch ? Number(reviewsMatch[1]) : null,
       height: Number(card.dataset.heightInches || 0),
       profileAgeDays: Number(card.dataset.profileAgeDays || 0),
+      presence: card.dataset.presenceStatus || 'offline',
       name: nameLine.toLowerCase()
     };
   }
@@ -689,8 +728,9 @@
       const profileAgeOk = profileAgeFilter.value === 'any' ||
         (profileAgeFilter.value === 'new' && data.profileAgeDays <= 30) ||
         (profileAgeFilter.value === 'established' && data.profileAgeDays > 30);
+      const presenceOk = activityFilter.value === 'any' || data.presence === activityFilter.value;
       const searchOk = !searchTerm || data.name.includes(searchTerm);
-      const show = ageOk && heightOk && ratingOk && reviewsOk && profileAgeOk && searchOk;
+      const show = ageOk && heightOk && ratingOk && reviewsOk && profileAgeOk && presenceOk && searchOk;
       card.hidden = !show;
       if (show) visibleCards.push({card, data});
     });
@@ -720,7 +760,7 @@
     applyFilters();
   });
 
-  [heightFilter, ratingFilter, reviewCountFilter, profileAgeFilter, sortSelect].forEach(control => {
+  [heightFilter, ratingFilter, reviewCountFilter, profileAgeFilter, activityFilter, sortSelect].forEach(control => {
     control.addEventListener('change', applyFilters);
   });
   searchInput?.addEventListener('input', applyFilters);
@@ -732,6 +772,7 @@
     ratingFilter.value = 'any';
     reviewCountFilter.value = 'any';
     profileAgeFilter.value = 'any';
+    activityFilter.value = 'any';
     sortSelect.value = 'recommended';
     if (searchInput) searchInput.value = '';
     applyFilters();
