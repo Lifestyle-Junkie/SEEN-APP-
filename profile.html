@@ -414,6 +414,26 @@
       outline: 2px solid rgba(167, 139, 250, 0.75) !important;
       outline-offset: 2px;
     }
+
+    /* Purple icon glow consistent with SEEN's other navigation states */
+    .nav-bar .nav-icon {
+      filter: drop-shadow(0 0 4px rgba(167, 139, 250, 0.42)) !important;
+      transition: color 160ms ease, opacity 160ms ease, filter 160ms ease !important;
+    }
+
+    .nav-bar .active-nav .nav-icon {
+      color: #a78bfa !important;
+      opacity: 1 !important;
+      filter:
+        drop-shadow(0 0 5px rgba(167, 139, 250, 0.85))
+        drop-shadow(0 0 11px rgba(124, 58, 237, 0.48)) !important;
+    }
+
+    .nav-bar button:hover .nav-icon,
+    .nav-bar button:focus-visible .nav-icon {
+      filter: drop-shadow(0 0 7px rgba(167, 139, 250, 0.72)) !important;
+    }
+
 </style>
 </head>
 <body>
