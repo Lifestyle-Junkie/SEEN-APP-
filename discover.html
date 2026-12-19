@@ -46,6 +46,7 @@
     .top-icon-btn {
       width: 44px;
       height: 44px;
+      color: #c4b5fd;
       background: rgba(255, 255, 255, 0.1);
       backdrop-filter: blur(10px);
       border-radius: 50%;
@@ -53,6 +54,25 @@
       align-items: center;
       justify-content: center;
       border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      transition: color 180ms ease, filter 180ms ease, border-color 180ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .top-icon-btn svg {
+      color: inherit;
+      stroke: currentColor;
+      filter: drop-shadow(0 0 5px rgba(167,139,250,0.34));
+      transition: filter 180ms ease;
+    }
+    .top-icon-btn:hover,
+    .top-icon-btn:focus-visible {
+      color: #fff;
+      border-color: rgba(167,139,250,0.42);
+      outline: none;
+    }
+    .top-icon-btn:hover svg,
+    .top-icon-btn:focus-visible svg {
+      filter: drop-shadow(0 0 7px rgba(167,139,250,0.85));
     }
     @keyframes spin {
       from { transform: rotate(0deg); }
