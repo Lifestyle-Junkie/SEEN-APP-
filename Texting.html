@@ -13,6 +13,8 @@
       --mythic-pink: #ec4899;
       --mythic-cyan: #06b6d4;
       --mythic-gradient: linear-gradient(135deg, #7c3aed, #ec4899, #06b6d4, #7c3aed);
+      --incoming-bubble: #1b1b24;
+      --outgoing-bubble: #6952c9;
     }
     *, *::before, *::after {
       box-sizing: border-box;
@@ -96,10 +98,19 @@
       padding: 0;
     }
     .chat-title h2 {
-      color: rgba(255, 255, 255, .5);
-      font-size: 8px;
-      letter-spacing: 1px;
+      display: flex; align-items: center; gap: 6px;
+      color: rgba(255,255,255,.62); font-size: 8px; letter-spacing: 1px; margin-top: 2px;
     }
+    .contact-status .status-dot {
+      display:inline-block; width:7px; height:7px; flex:0 0 7px; border-radius:50%;
+      background:#777; box-shadow:0 0 0 2px rgba(255,255,255,.06);
+    }
+    .contact-status.status-online { color:#86efac; }
+    .contact-status.status-online .status-dot {
+      background:#22c55e; box-shadow:0 0 8px rgba(34,197,94,.72);
+    }
+    .contact-status.status-offline { color:rgba(255,255,255,.48); }
+    .contact-status.status-offline .status-dot { background:#777; box-shadow:none; }
     .chat-title .avatar {
       position: absolute;
       z-index: 1;
@@ -119,18 +130,53 @@
     .chat-title h1 label {
       cursor: pointer;
     }
-    .chat-header-icons {
-      position: absolute;
-      right: 15px;
-      top: 50%;
-      transform: translateY(-50%);
-      display: flex;
-      gap: 15px;
+    .chat-header-icons { position:absolute; right:14px; top:50%; transform:translateY(-50%); display:flex; align-items:center; }
+    .chat-settings-toggle {
+      width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center;
+      border:1px solid rgba(255,255,255,.12); border-radius:50%; color:#d8ccff;
+      background:rgba(255,255,255,.08); font-size:15px; cursor:pointer;
+      transition:background 160ms ease,box-shadow 160ms ease,transform 160ms ease;
     }
-    .chat-header-icons a {
-      color: var(--mythic-cyan);
-      font-size: 14px;
+    .chat-settings-toggle:hover { background:rgba(167,139,250,.2); box-shadow:0 0 14px rgba(124,58,237,.34); }
+    .chat-settings-toggle:active { transform:scale(.94); }
+    .chat-settings-toggle:focus-visible,.settings-panel button:focus-visible,.settings-panel input:focus-visible {
+      outline:2px solid rgba(167,139,250,.85); outline-offset:3px;
     }
+    .chat-settings-backdrop {
+      display:none; position:absolute; inset:0; z-index:20; align-items:flex-end; justify-content:center;
+      padding:14px; background:rgba(0,0,0,.68); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+    }
+    .chat-settings-backdrop.is-open { display:flex; }
+    .settings-panel {
+      width:100%; max-width:390px; max-height:min(78%,560px); overflow-y:auto; padding:20px;
+      border:1px solid rgba(255,255,255,.15); border-radius:25px;
+      background:linear-gradient(155deg,rgba(35,29,54,.97),rgba(8,8,14,.98));
+      box-shadow:0 18px 55px rgba(0,0,0,.55),0 0 28px rgba(124,58,237,.16);
+    }
+    .settings-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+    .settings-heading h3 { margin:0; color:#fff; font-size:16px; font-weight:700; letter-spacing:.2px; }
+    .settings-close {
+      width:32px; height:32px; border:0; border-radius:50%; color:#ddd6fe;
+      background:rgba(255,255,255,.09); font-size:16px; cursor:pointer;
+    }
+    .settings-section { padding:15px 0; border-top:1px solid rgba(255,255,255,.09); }
+    .settings-section h4 { margin:0 0 5px; color:#fff; font-size:12px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; }
+    .settings-section p { margin:0 0 12px; color:rgba(255,255,255,.54); font-size:11px; line-height:1.5; }
+    .color-setting { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:42px; color:rgba(255,255,255,.88); font-size:12px; }
+    .color-setting + .color-setting { margin-top:8px; }
+    .color-setting input[type="color"] {
+      width:48px; height:34px; padding:3px; border:1px solid rgba(255,255,255,.18);
+      border-radius:10px; background:rgba(255,255,255,.08); cursor:pointer;
+    }
+    .wallpaper-actions { display:flex; flex-wrap:wrap; gap:9px; }
+    .wallpaper-button,.wallpaper-clear {
+      min-height:38px; padding:0 13px; border:1px solid rgba(167,139,250,.35);
+      border-radius:12px; color:#f4efff; background:rgba(124,58,237,.2);
+      font-size:11px; font-weight:700; cursor:pointer;
+    }
+    .wallpaper-clear { border-color:rgba(255,255,255,.13); background:rgba(255,255,255,.07); color:rgba(255,255,255,.75); }
+    .wallpaper-button input { display:none; }
+    .settings-note { margin-top:12px !important; margin-bottom:0 !important; font-size:10px !important; }
     /* Native vertical scrolling for the conversation history */
     .messages {
       flex: 1 1 0;
@@ -145,8 +191,10 @@
       scrollbar-color: rgba(167, 139, 250, 0.42) transparent;
       position: relative;
       width: 100%;
+      background-color: #08070d;
       background-size: cover;
       background-position: center;
+      background-repeat: no-repeat;
     }
     .messages::-webkit-scrollbar {
       width: 4px;
@@ -175,7 +223,7 @@
       padding: 10px 14px;
       margin: 7px 0 11px 38px;
       border-radius: 18px 18px 18px 5px;
-      background: #1b1b24;
+      background: var(--incoming-bubble, #1b1b24);
       border: 1px solid rgba(255, 255, 255, 0.07);
       color: #f5f4fa;
       font-size: 13px;
@@ -227,7 +275,7 @@
       max-width: min(82%, 340px);
       margin: 7px 8px 11px 0;
       border-radius: 18px 18px 5px 18px;
-      background: #6952c9;
+      background: var(--outgoing-bubble, #6952c9);
       border: 1px solid rgba(190, 177, 255, 0.18);
       color: #fff;
       text-align: left;
@@ -264,7 +312,7 @@
       align-items: center;
       justify-content: center;
       border-radius: 18px 18px 18px 5px;
-      background: #1b1b24;
+      background: var(--incoming-bubble, #1b1b24);
       box-shadow: none;
       animation: typing-enter 180ms ease-out both;
     }
@@ -392,16 +440,43 @@
   <div class="chat">
     <div class="chat-title">
       <a href="messages.html" class="back-btn"><i class="fas fa-chevron-left"></i></a>
-      <h1><label for="bg-upload">Loading...</label></h1>
-      <input type="file" id="bg-upload" style="display: none;" accept="image/*">
-      <h2>Active now</h2>
+      <h1><span id="contact-name">Loading...</span></h1>
+      <h2 class="contact-status status-offline" id="contact-status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span><span id="contact-status-text">Offline</span>
+      </h2>
       <figure class="avatar">
         <img src="https://i.pravatar.cc/150?u=default" alt="Contact" />
       </figure>
       <div class="chat-header-icons">
-        <a href="#"><i class="fas fa-phone"></i></a>
-        <a href="#"><i class="fas fa-video"></i></a>
+        <button type="button" class="chat-settings-toggle" id="open-chat-settings" aria-label="Chat appearance settings" title="Chat settings">
+          <i class="fas fa-gear" aria-hidden="true"></i>
+        </button>
       </div>
+    </div>
+    <div class="chat-settings-backdrop" id="chat-settings-backdrop" aria-hidden="true">
+      <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="chat-settings-title">
+        <div class="settings-heading">
+          <h3 id="chat-settings-title">Chat appearance</h3>
+          <button type="button" class="settings-close" id="close-chat-settings" aria-label="Close settings">
+            <i class="fas fa-times" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="settings-section">
+          <h4>Bubble colors</h4>
+          <p>Choose how messages look in this conversation.</p>
+          <label class="color-setting" for="outgoing-color-picker"><span>Your messages</span><input type="color" id="outgoing-color-picker" value="#6952c9"></label>
+          <label class="color-setting" for="incoming-color-picker"><span>Their messages</span><input type="color" id="incoming-color-picker" value="#1b1b24"></label>
+        </div>
+        <div class="settings-section">
+          <h4>Chat wallpaper</h4>
+          <p>Choose an image from your device as this conversation’s background.</p>
+          <div class="wallpaper-actions">
+            <label class="wallpaper-button"><i class="fas fa-image" aria-hidden="true"></i> Choose wallpaper<input type="file" id="wallpaper-upload" accept="image/*"></label>
+            <button type="button" class="wallpaper-clear" id="clear-wallpaper">Remove wallpaper</button>
+          </div>
+          <p class="settings-note">Appearance changes are saved on this device for this contact.</p>
+        </div>
+      </section>
     </div>
     <div class="messages" id="chat-messages">
       <div class="messages-content" role="log" aria-live="polite" aria-relevant="additions text"></div>
@@ -435,7 +510,20 @@
     }
     const urlParams = new URLSearchParams(window.location.search);
     const contactName = urlParams.get('name') || 'Unknown Contact';
-    document.querySelector('.chat-title h1 label').textContent = contactName;
+    document.getElementById('contact-name').textContent = contactName;
+
+    // Static prototype presence: use ?status=online to preview the online state.
+    // Real cross-device presence requires a shared backend/heartbeat service.
+    const requestedStatus = (urlParams.get('status') || (urlParams.get('online') === 'true' ? 'online' : 'offline')).toLowerCase();
+    const presenceIsOnline = requestedStatus === 'online';
+    const contactStatus = document.getElementById('contact-status');
+    const contactStatusText = document.getElementById('contact-status-text');
+    function renderContactStatus(isOnline) {
+      contactStatus.classList.toggle('status-online', isOnline);
+      contactStatus.classList.toggle('status-offline', !isOnline);
+      contactStatusText.textContent = isOnline ? 'Online' : 'Offline';
+    }
+    renderContactStatus(presenceIsOnline);
     const headerAvatar = document.querySelector('.chat-title .avatar img');
     if (headerAvatar) {
       headerAvatar.src = `https://i.pravatar.cc/150?u=${encodeURIComponent(contactName.toLowerCase())}`;
@@ -448,15 +536,88 @@
     $(window).on('load', function() {
       setTimeout(fakeMessage, 100);
     });
-    document.getElementById('bg-upload').addEventListener('change', function(event) {
-      const file = event.target.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          document.getElementById('chat-messages').style.backgroundImage = 'url(' + e.target.result + ')';
-        };
-        reader.readAsDataURL(file);
+    // Per-contact appearance preferences live on this device.
+    const messagesViewport = document.getElementById('chat-messages');
+    const settingsBackdrop = document.getElementById('chat-settings-backdrop');
+    const outgoingColorPicker = document.getElementById('outgoing-color-picker');
+    const incomingColorPicker = document.getElementById('incoming-color-picker');
+    const wallpaperUpload = document.getElementById('wallpaper-upload');
+    const appearanceKey = 'seen_chat_appearance_' + contactName.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+    const appearance = { outgoing: '#6952c9', incoming: '#1b1b24', wallpaper: '' };
+
+    function applyAppearance() {
+      document.documentElement.style.setProperty('--outgoing-bubble', appearance.outgoing);
+      document.documentElement.style.setProperty('--incoming-bubble', appearance.incoming);
+      outgoingColorPicker.value = appearance.outgoing;
+      incomingColorPicker.value = appearance.incoming;
+      messagesViewport.style.backgroundImage = appearance.wallpaper ? 'url("' + appearance.wallpaper + '")' : 'none';
+    }
+    function saveAppearance() {
+      try { localStorage.setItem(appearanceKey, JSON.stringify(appearance)); }
+      catch (error) { alert('This image is too large to save. Please choose a smaller wallpaper image.'); }
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(appearanceKey) || 'null');
+      if (saved && typeof saved === 'object') {
+        if (/^#[0-9a-f]{6}$/i.test(saved.outgoing || '')) appearance.outgoing = saved.outgoing;
+        if (/^#[0-9a-f]{6}$/i.test(saved.incoming || '')) appearance.incoming = saved.incoming;
+        if (typeof saved.wallpaper === 'string') appearance.wallpaper = saved.wallpaper;
       }
+    } catch (error) { console.warn('Could not load saved chat appearance.', error); }
+    applyAppearance();
+
+    function openChatSettings() {
+      settingsBackdrop.classList.add('is-open');
+      settingsBackdrop.setAttribute('aria-hidden', 'false');
+      document.getElementById('close-chat-settings').focus();
+    }
+    function closeChatSettings() {
+      settingsBackdrop.classList.remove('is-open');
+      settingsBackdrop.setAttribute('aria-hidden', 'true');
+      document.getElementById('open-chat-settings').focus();
+    }
+    document.getElementById('open-chat-settings').addEventListener('click', openChatSettings);
+    document.getElementById('close-chat-settings').addEventListener('click', closeChatSettings);
+    settingsBackdrop.addEventListener('click', event => {
+      if (event.target === settingsBackdrop) closeChatSettings();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && settingsBackdrop.classList.contains('is-open')) closeChatSettings();
+    });
+
+    outgoingColorPicker.addEventListener('input', event => {
+      appearance.outgoing = event.target.value; applyAppearance(); saveAppearance();
+    });
+    incomingColorPicker.addEventListener('input', event => {
+      appearance.incoming = event.target.value; applyAppearance(); saveAppearance();
+    });
+
+    // Compress uploaded images to keep saved wallpapers within browser storage limits.
+    wallpaperUpload.addEventListener('change', event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { alert('Please choose an image file for your wallpaper.'); return; }
+      const reader = new FileReader();
+      reader.onload = loadEvent => {
+        const image = new Image();
+        image.onload = () => {
+          const maxDimension = 1600;
+          const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(image.width * scale));
+          canvas.height = Math.max(1, Math.round(image.height * scale));
+          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+          appearance.wallpaper = canvas.toDataURL('image/jpeg', 0.82);
+          applyAppearance(); saveAppearance(); wallpaperUpload.value = '';
+        };
+        image.onerror = () => { alert('That image could not be loaded. Please choose another one.'); wallpaperUpload.value = ''; };
+        image.src = loadEvent.target.result;
+      };
+      reader.onerror = () => { alert('That image could not be read. Please choose another one.'); wallpaperUpload.value = ''; };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('clear-wallpaper').addEventListener('click', () => {
+      appearance.wallpaper = ''; applyAppearance(); saveAppearance(); wallpaperUpload.value = '';
     });
     function updateScrollbar() {
       const viewport = document.getElementById('chat-messages');
@@ -492,7 +653,9 @@
     }
     $('.message-submit').click(insertMessage);
     $(window).on('keydown', function(e) {
-      if (e.which == 13) {
+      if (e.which == 13 && !e.shiftKey &&
+          !settingsBackdrop.classList.contains('is-open') &&
+          !['INPUT', 'BUTTON'].includes(document.activeElement.tagName)) {
         insertMessage();
         return false;
       }
