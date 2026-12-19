@@ -82,6 +82,12 @@
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
       background: #000; z-index: 2000; display: none; flex-direction: column; padding: 1.5rem; padding-top: 70px;
     }
+    .requests-empty-state {
+      padding:24px 12px;
+      color:rgba(255,255,255,0.52);
+      text-align:center;
+      font-size:12px;
+    }
     .request-card {
       background: rgba(255,255,255,0.05);
       border-radius: 20px;
@@ -320,7 +326,7 @@
       </div>
     
       <div id="requestList">
-        <div class="request-card" id="req-leo">
+        <div class="request-card" id="req-leo" data-request-id="leo" data-name="Leo" data-avatar="https://i.pravatar.cc/150?u=leo" data-preview="Hey, let's catch up!">
           <div class="flex items-center min-w-0 overflow-hidden">
             <img class="avatar" src="https://i.pravatar.cc/150?u=leo" style="width: 45px; height: 45px; flex-shrink: 0;">
             <div class="min-w-0 overflow-hidden">
@@ -333,7 +339,7 @@
             <button class="action-btn approve" onclick="handleRequest('leo', 'approve', 'Leo', 'Hey, let\'s catch up!')">Approve</button>
           </div>
         </div>
-        <div class="request-card" id="req-lily">
+        <div class="request-card" id="req-lily" data-request-id="lily" data-name="Lily" data-avatar="https://i.pravatar.cc/150?u=lily" data-preview="Did you see the news?">
           <div class="flex items-center min-w-0 overflow-hidden">
             <img class="avatar" src="https://i.pravatar.cc/150?u=lily" style="width: 45px; height: 45px; flex-shrink: 0;">
             <div class="min-w-0 overflow-hidden">
@@ -347,6 +353,7 @@
           </div>
         </div>
       </div>
+      <p id="requestsEmptyState" class="requests-empty-state" hidden>No pending requests right now.</p>
     </div>
     <nav class="nav-bar">
       <div class="button-row">
@@ -419,12 +426,52 @@
     const requestBadge = document.getElementById('requestBadge');
     let isEditing = false;
 
+    const REQUESTS_KEY = 'seen_chat_requests';
+
+    function getPendingRequests() {
+      const saved = localStorage.getItem(REQUESTS_KEY);
+      if (saved !== null) {
+        try {
+          const parsed = JSON.parse(saved);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (error) {
+          console.warn('Could not read pending chat requests.', error);
+          return [];
+        }
+      }
+
+      // First visit: seed the shared list from the two starter request cards.
+      const initialRequests = Array.from(document.querySelectorAll('.request-card')).map(card => ({
+        id: card.dataset.requestId,
+        name: card.dataset.name,
+        avatar: card.dataset.avatar,
+        preview: card.dataset.preview
+      })).filter(request => request.id);
+
+      localStorage.setItem(REQUESTS_KEY, JSON.stringify(initialRequests));
+      return initialRequests;
+    }
+
     function updateBadge() {
-      const count = document.querySelectorAll('.request-card').length;
+      const count = getPendingRequests().length;
       requestBadge.textContent = count;
       requestBadge.style.display = count > 0 ? 'flex' : 'none';
+      const emptyState = document.getElementById('requestsEmptyState');
+      if (emptyState) emptyState.hidden = count > 0;
     }
-    updateBadge();
+
+    function syncRequestCards() {
+      const pendingIds = new Set(getPendingRequests().map(request => String(request.id)));
+      document.querySelectorAll('.request-card').forEach(card => {
+        if (!pendingIds.has(String(card.dataset.requestId))) card.remove();
+      });
+      updateBadge();
+    }
+
+    syncRequestCards();
+    window.addEventListener('storage', function (event) {
+      if (event.key === REQUESTS_KEY || event.key === null) syncRequestCards();
+    });
 
     editToggle.addEventListener('click', () => {
       isEditing = !isEditing;
@@ -453,6 +500,13 @@
 
     function handleRequest(id, action, name, msg) {
       const card = document.getElementById('req-' + id);
+      if (!card) return;
+
+      // Remove it from shared pending state immediately so the home badge updates.
+      const remainingRequests = getPendingRequests().filter(request => String(request.id) !== String(id));
+      localStorage.setItem(REQUESTS_KEY, JSON.stringify(remainingRequests));
+      updateBadge();
+
       card.style.opacity = '0';
       setTimeout(() => {
         card.remove();
