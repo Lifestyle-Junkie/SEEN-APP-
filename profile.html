@@ -270,6 +270,56 @@
     }
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .animate-mythic { animation: spin 6s linear infinite; }
+    /* Glassmorphism for the profile card users create and preview */
+    #previewModal .profile-preview-card {
+      border: 1px solid rgba(255,255,255,0.24);
+      box-shadow: 0 22px 54px rgba(0,0,0,0.52),
+                  0 0 26px rgba(124,58,237,0.15);
+      isolation: isolate;
+    }
+    #previewModal .profile-preview-surface {
+      background: linear-gradient(155deg, rgba(30,25,46,0.48), rgba(5,5,12,0.78)) !important;
+      border: 1px solid rgba(255,255,255,0.17);
+      -webkit-backdrop-filter: blur(22px) saturate(135%);
+      backdrop-filter: blur(22px) saturate(135%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+    }
+    #previewModal .profile-preview-media {
+      position: relative;
+      flex: 0 0 60%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    #previewModal .profile-preview-media img {
+      filter: saturate(0.94) contrast(1.02);
+    }
+    #previewModal .profile-preview-photo-glass {
+      background:
+        linear-gradient(to top, rgba(9,7,16,0.58), transparent 68%),
+        linear-gradient(135deg, rgba(255,255,255,0.14), transparent 48%) !important;
+      pointer-events: none;
+    }
+    #previewModal .profile-preview-details {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      z-index: 10;
+      margin-top: -18px;
+      border-radius: 24px 24px 0 0;
+      border-top: 1px solid rgba(255,255,255,0.22);
+      background: linear-gradient(145deg, rgba(35,29,52,0.80), rgba(8,8,14,0.93));
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      backdrop-filter: blur(24px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+    }
+    #previewModal .profile-preview-bio-panel {
+      background: linear-gradient(135deg, rgba(255,255,255,0.10), rgba(20,16,32,0.42)) !important;
+      border: 1px solid rgba(255,255,255,0.17) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(130%);
+      backdrop-filter: blur(18px) saturate(130%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+
     .nav-bar {
       position: fixed;
       bottom: 0;
@@ -492,21 +542,21 @@
     </div>
     <div id="previewModal">
       <div id="card-container" class="w-full max-w-[380px] h-[600px] relative">
-        <article id="main-card" class="rounded-3xl overflow-hidden shadow-2xl relative w-full h-full">
+        <article id="main-card" class="profile-preview-card rounded-3xl overflow-hidden shadow-2xl relative w-full h-full">
           <div class="absolute inset-0 animate-mythic p-[2px] bg-[conic-gradient(from_0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed)]">
             <div class="w-full h-full bg-black rounded-3xl"></div>
           </div>
-          <div class="absolute inset-[2px] bg-gradient-to-b from-gray-950 to-black rounded-3xl flex flex-col overflow-hidden">
-            <div class="relative h-[60%]">
+          <div class="absolute inset-[2px] profile-preview-surface bg-gradient-to-b from-gray-950 to-black rounded-3xl flex flex-col overflow-hidden">
+            <div class="relative h-[60%] profile-preview-media">
               <img id="previewImg" src="" class="w-full h-full object-cover" alt="profile" />
-              <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+              <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent profile-preview-photo-glass"></div>
             </div>
-            <div class="flex-1 p-5 flex flex-col z-10">
+            <div class="flex-1 p-5 flex flex-col z-10 profile-preview-details">
               <div class="flex justify-between items-center mb-3">
                 <h2 class="text-2xl font-black">NICK, 22</h2>
                 <div class="bg-purple-700 px-3 py-1 rounded-lg font-black text-xs">NEW</div>
               </div>
-              <div class="flex-1 bg-white/5 rounded-2xl p-4 border border-white/10">
+              <div class="flex-1 bg-white/5 rounded-2xl p-4 border border-white/10 profile-preview-bio-panel">
                 <div id="previewBio" class="text-sm text-gray-300 italic"></div>
                 <div id="previewHashtags" class="mt-3 flex flex-wrap gap-2"></div>
               </div>
