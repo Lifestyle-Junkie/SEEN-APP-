@@ -4,11 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Chat UI Concept</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/malihu-custom-scrollbar-plugin/3.1.5/jquery.mCustomScrollbar.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.3/jquery.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/malihu-custom-scrollbar-plugin/3.1.5/jquery.mCustomScrollbar.concat.min.js"></script>
   <style>
     :root {
       --mythic-purple: #7c3aed;
@@ -55,6 +53,8 @@
       position: relative;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
+      min-height: 0;
       max-width: 430px;
       z-index: 2;
       overflow: hidden;
@@ -68,7 +68,7 @@
       .chat { border-radius: 0; }
     }
     .chat-title {
-      flex: 0 1 45px;
+      flex: 0 0 45px;
       position: relative;
       z-index: 2;
       background: rgba(124, 58, 237, 0.35);
@@ -131,21 +131,39 @@
       color: var(--mythic-cyan);
       font-size: 14px;
     }
+    /* Native vertical scrolling for the conversation history */
     .messages {
-      flex: 1 1 auto;
+      flex: 1 1 0;
+      min-height: 0;
       color: rgba(255, 255, 255, .5);
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(167, 139, 250, 0.42) transparent;
       position: relative;
       width: 100%;
       background-size: cover;
       background-position: center;
     }
+    .messages::-webkit-scrollbar {
+      width: 4px;
+    }
+    .messages::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .messages::-webkit-scrollbar-thumb {
+      background: rgba(167, 139, 250, 0.42);
+      border-radius: 999px;
+    }
     .messages .messages-content {
-      position: absolute;
-      top: 0;
-      left: 0;
-      height: 101%;
+      position: relative;
+      display: flow-root;
+      min-height: 100%;
       width: 100%;
+      padding: 12px 0 24px;
     }
     /* Clean, modern chat bubbles */
     .message {
@@ -285,7 +303,7 @@
 
     /* ── Updated message bar with color ── */
     .message-box {
-      flex: 0 1 96px;
+      flex: 0 0 96px;
       width: 100%;
       background: linear-gradient(to top, rgba(124,58,237,0.22), rgba(124,58,237,0.08));
       border-top: 1px solid rgba(124, 58, 237, 0.45);
@@ -386,7 +404,7 @@
       </div>
     </div>
     <div class="messages" id="chat-messages">
-      <div class="messages-content"></div>
+      <div class="messages-content" role="log" aria-live="polite" aria-relevant="additions text"></div>
     </div>
     <div class="message-box">
       <textarea type="text" class="message-input" placeholder="Type message..."></textarea>
@@ -427,8 +445,7 @@
     var $messages = $('.messages-content'),
         d, h, m,
         i = 0;
-    $(window).load(function() {
-      $messages.mCustomScrollbar();
+    $(window).on('load', function() {
       setTimeout(fakeMessage, 100);
     });
     document.getElementById('bg-upload').addEventListener('change', function(event) {
@@ -442,7 +459,14 @@
       }
     });
     function updateScrollbar() {
-      $messages.mCustomScrollbar("update").mCustomScrollbar('scrollTo', 'bottom', { scrollInertia: 10, timeout: 0 });
+      const viewport = document.getElementById('chat-messages');
+      if (!viewport) return;
+      requestAnimationFrame(() => {
+        viewport.scrollTo({
+          top: viewport.scrollHeight,
+          behavior: 'smooth'
+        });
+      });
     }
     function setDate(){
       d = new Date()
@@ -458,7 +482,7 @@
       // Insert message text as text (not HTML) so punctuation or markup cannot break the bubble.
       $('<div class="message message-personal new"></div>')
         .text(msg)
-        .appendTo($('.mCSB_container'));
+        .appendTo($messages);
 
       setDate();
       $('.message-input').val('');
@@ -486,7 +510,7 @@
       $typingBubble.append(
         $('<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>')
       );
-      $typingBubble.appendTo($('.mCSB_container'));
+      $typingBubble.appendTo($messages);
       updateScrollbar();
 
       setTimeout(function() {
@@ -498,7 +522,7 @@
         $replyAvatar.find('img').attr('src', contactAvatarUrl).attr('alt', contactName);
         $reply.append($replyAvatar);
         $reply.append(document.createTextNode(reply));
-        $reply.appendTo($('.mCSB_container'));
+        $reply.appendTo($messages);
 
         setDate();
         updateScrollbar();
