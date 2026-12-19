@@ -44,6 +44,7 @@
       -webkit-text-fill-color: transparent;
     }
     .top-icon-btn {
+      position: relative;
       width: 44px;
       height: 44px;
       color: #c4b5fd;
@@ -58,6 +59,15 @@
       transition: color 180ms ease, filter 180ms ease, border-color 180ms ease;
       -webkit-tap-highlight-color: transparent;
     }
+    .message-request-badge {
+      position:absolute; top:-5px; right:-6px; min-width:19px; height:19px; padding:0 5px;
+      display:flex; align-items:center; justify-content:center;
+      border:2px solid #000; border-radius:999px; color:#fff; background:#ff5168;
+      box-shadow:0 0 10px rgba(255,81,104,.42);
+      font:700 10px/1 'Poppins',sans-serif; font-variant-numeric:tabular-nums;
+      pointer-events:none; z-index:2;
+    }
+    .message-request-badge[hidden] { display:none !important; }
     .top-icon-btn svg {
       color: inherit;
       stroke: currentColor;
@@ -380,10 +390,11 @@
     </svg>
   </button>
   <span class="logo-text">SEEN</span>
-  <button class="top-icon-btn" onclick="window.location.href='messages.html'">
+  <button class="top-icon-btn" id="home-messages-button" onclick="window.location.href='messages.html'" aria-label="Messages, 2 pending requests">
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
     </svg>
+    <span class="message-request-badge" id="message-request-badge" aria-hidden="true">2</span>
   </button>
 </header>
 
@@ -466,6 +477,40 @@
 </nav>
 
 <script>
+  // Keep the home-page message badge in sync with pending chat requests.
+  (function () {
+    const REQUESTS_KEY = 'seen_chat_requests';
+    const badge = document.getElementById('message-request-badge');
+    const messagesButton = document.getElementById('home-messages-button');
+    if (!badge || !messagesButton) return;
+
+    function pendingRequestCount() {
+      const saved = localStorage.getItem(REQUESTS_KEY);
+      if (saved === null) return 2; // The two starter requests shown on Messages.
+      try {
+        const requests = JSON.parse(saved);
+        return Array.isArray(requests) ? requests.length : 0;
+      } catch (error) {
+        return 0;
+      }
+    }
+
+    function refreshRequestBadge() {
+      const count = pendingRequestCount();
+      badge.textContent = count > 9 ? '9+' : String(count);
+      badge.hidden = count === 0;
+      messagesButton.setAttribute(
+        'aria-label',
+        count === 1 ? 'Messages, 1 pending request' : 'Messages, ' + count + ' pending requests'
+      );
+    }
+
+    refreshRequestBadge();
+    window.addEventListener('storage', function (event) {
+      if (event.key === REQUESTS_KEY || event.key === null) refreshRequestBadge();
+    });
+  })();
+
   const card = document.getElementById('main-card');
   const btnVideo = document.getElementById('btn-video');
   const btnReviews = document.getElementById('btn-reviews');
