@@ -11,8 +11,8 @@
       --bg: #000;
       --clr-white: #fff;
       --clr-black: #000101;
-      --mythic-gradient: linear-gradient(to right, #fff, #a78bfa, #c084fc);
-      --clr-purple: #7c3aed;
+      --mythic-gradient: linear-gradient(to right, #fff, #c4b5fd, #a78bfa);
+      --clr-purple: #c4b5fd;
     }
     html, body {
       margin: 0;
@@ -127,8 +127,8 @@
         min-height: 64px;
       }
       .card button.seen-ultra {
-        border-color: #ec4899;
-        box-shadow: 4px 4px #06b6d4;
+        border-color: #c4b5fd;
+        box-shadow: 4px 4px #a78bfa, 0 0 16px rgba(167,139,250,0.24);
       }
       .card button .btn-price {
         font-size: clamp(1.3em, 5vw, 1.5em);
@@ -182,7 +182,8 @@
         color: #000;
         background-color: #fff;
         width: 100%;
-        border: none;
+        border: 1px solid rgba(196,181,253,0.72);
+        box-shadow: 0 0 20px rgba(167,139,250,0.20);
         border-radius: 50px;
         font-weight: 600;
         cursor: pointer;
@@ -355,11 +356,11 @@
     .nav-bar .active-nav .icon,
     .nav-bar .active-nav .nav-icon,
     .nav-bar .nav-btn.active .icon {
-      color: #a78bfa !important;
+      color: #c4b5fd !important;
       opacity: 1 !important;
       filter:
-        drop-shadow(0 0 5px rgba(167, 139, 250, 0.9))
-        drop-shadow(0 0 12px rgba(124, 58, 237, 0.62)) !important;
+        drop-shadow(0 0 5px rgba(196,181,253,0.92))
+        drop-shadow(0 0 12px rgba(167,139,250,0.62)) !important;
     }
 </style>
 </head>
@@ -478,7 +479,7 @@
       plusFeatures.style.display = 'flex';
       ultraFeatures.style.display = 'none';
       subscribeBtn.textContent = 'GET SEEN PLUS';
-      plusBtn.style.background = 'linear-gradient(145deg, rgba(124,58,237,0.12), rgba(124,58,237,0.04))';
+      plusBtn.style.background = 'linear-gradient(145deg, rgba(196,181,253,0.16), rgba(167,139,250,0.06))';
       ultraBtn.style.background = '#000';
     }
 
@@ -486,7 +487,7 @@
       plusFeatures.style.display = 'none';
       ultraFeatures.style.display = 'flex';
       subscribeBtn.textContent = 'GET SEEN ULTRA';
-      ultraBtn.style.background = 'linear-gradient(145deg, rgba(236,72,153,0.18), rgba(6,182,212,0.12))';
+      ultraBtn.style.background = 'linear-gradient(145deg, rgba(196,181,253,0.22), rgba(167,139,250,0.10))';
       plusBtn.style.background = '#000';
     }
 
