@@ -12,9 +12,9 @@
   <style>
     :root {
       --bg: #000;
-      --mythic-gradient: linear-gradient(135deg, #7c3aed, #ec4899, #06b6d4, #7c3aed);
-      --clr-purple: #a78bfa;
-      --clr-purple-dark: #6d28d9;
+      --mythic-gradient: linear-gradient(135deg, #a78bfa, #c4b5fd, #ddd6fe, #a78bfa);
+      --clr-purple: #c4b5fd;
+      --clr-purple-dark: #a78bfa;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Poppins", sans-serif; }
     html, body {
@@ -101,6 +101,7 @@
       background: var(--mythic-gradient);
       background-size: 200% 200%;
       animation: gradientMove 5s ease infinite;
+      box-shadow: 0 0 16px rgba(167,139,250,0.36), 0 0 30px rgba(167,139,250,0.16);
     }
     @keyframes gradientMove {
       0% { background-position: 0% 50%; }
@@ -116,7 +117,11 @@
       justify-content: space-between;
     }
     .profile-main { display: flex; align-items: center; gap: 1rem; }
-    .profile-main img { width: 65px; height: 65px; border-radius: 50%; border: 2px solid #111; object-fit: cover; }
+    .profile-main img {
+      width: 65px; height: 65px; border-radius: 50%;
+      border: 2px solid var(--clr-purple); object-fit: cover;
+      box-shadow: 0 0 10px rgba(167,139,250,0.34);
+    }
     .profile-main h1, .profile-main p {
       color: #ffffff !important;
     }
@@ -237,9 +242,9 @@
       cursor: pointer;
     }
     .glow-pass-card {
-      background: linear-gradient(135deg, rgba(124, 58, 237, 0.2), rgba(236, 72, 153, 0.2));
-      border: 1px solid #7c3aed;
-      box-shadow: 0 0 15px rgba(124, 58, 237, 0.3);
+      background: linear-gradient(135deg, rgba(167,139,250,0.20), rgba(196,181,253,0.10));
+      border: 1px solid var(--clr-purple);
+      box-shadow: 0 0 15px rgba(167,139,250,0.34), inset 0 0 0 1px rgba(196,181,253,0.10);
       border-radius: 22px;
       padding: 1.1rem;
       display: flex;
@@ -478,11 +483,11 @@
     .nav-bar .active-nav .icon,
     .nav-bar .active-nav .nav-icon,
     .nav-bar .nav-btn.active .icon {
-      color: #a78bfa !important;
+      color: #c4b5fd !important;
       opacity: 1 !important;
       filter:
-        drop-shadow(0 0 5px rgba(167, 139, 250, 0.9))
-        drop-shadow(0 0 12px rgba(124, 58, 237, 0.62)) !important;
+        drop-shadow(0 0 5px rgba(196,181,253,0.92))
+        drop-shadow(0 0 12px rgba(167,139,250,0.62)) !important;
     }
 </style>
 </head>
