@@ -255,7 +255,7 @@
 <div class="content">
   <div class="section-title">Recent Activity</div>
 
-  <div class="notif-card">
+  <div class="notif-card" data-notification-id="ava-liked-profile">
     <img src="https://i.pravatar.cc/150?u=ava" class="notif-avatar">
     <div class="notif-content">
       <div class="notif-name">Ava</div>
@@ -265,7 +265,7 @@
     <div class="action-pill liked">LIKED</div>
   </div>
 
-  <div class="notif-card" data-id="mia">
+  <div class="notif-card" data-id="mia" data-notification-id="mia-chat-request">
     <img src="https://i.pravatar.cc/150?u=mia" class="notif-avatar">
     <div class="notif-content">
       <div class="notif-name">Mia</div>
@@ -286,6 +286,29 @@
 </nav>
 
 <script>
+  // Recent Activity is marked as read as soon as the page is opened.
+  // This is separate from any Approve action on an individual chat request.
+  (function () {
+    const ACTIVITY_KEY = 'seen_activity_unread';
+    const visibleIds = new Set(
+      Array.from(document.querySelectorAll('.notif-card[data-notification-id]'))
+        .map(card => card.dataset.notificationId)
+        .filter(Boolean)
+    );
+
+    let unread = [];
+    try {
+      const saved = localStorage.getItem(ACTIVITY_KEY);
+      const parsed = saved ? JSON.parse(saved) : [];
+      unread = Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      unread = [];
+    }
+
+    const stillUnread = unread.filter(id => !visibleIds.has(id));
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(stillUnread));
+  })();
+
   // Swipe back to discover
   let touchstartX = 0;
   let touchendX = 0;
