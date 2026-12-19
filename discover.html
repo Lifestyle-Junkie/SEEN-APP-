@@ -128,6 +128,63 @@
       color: var(--clr-green);
       transform: translateY(-50%) rotate(10deg);
     }
+    /* Glassmorphism for the swipe profile card */
+    #main-card {
+      isolation: isolate;
+      border: 1px solid rgba(255,255,255,0.22);
+      box-shadow: 0 20px 48px rgba(0,0,0,0.42),
+                  0 0 24px rgba(124,58,237,0.12);
+    }
+    .swipe-card-surface {
+      background: linear-gradient(155deg, rgba(27,23,42,0.48), rgba(6,6,12,0.76)) !important;
+      border: 1px solid rgba(255,255,255,0.17);
+      -webkit-backdrop-filter: blur(22px) saturate(135%);
+      backdrop-filter: blur(22px) saturate(135%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+    }
+    .swipe-card-media {
+      position: relative;
+      flex: 0 0 55%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .swipe-card-media img {
+      filter: saturate(0.94) contrast(1.02);
+    }
+    .swipe-photo-glass {
+      background:
+        linear-gradient(to top, rgba(9,7,16,0.58), transparent 68%),
+        linear-gradient(135deg, rgba(255,255,255,0.14), transparent 48%) !important;
+      pointer-events: none;
+    }
+    .swipe-card-details {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      z-index: 2;
+      margin-top: -18px;
+      border-radius: 24px 24px 0 0;
+      border-top: 1px solid rgba(255,255,255,0.22);
+      background: linear-gradient(145deg, rgba(35,29,52,0.78), rgba(8,8,14,0.91));
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      backdrop-filter: blur(24px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+    }
+    .swipe-rating-pill {
+      background: rgba(167,139,250,0.24) !important;
+      border: 1px solid rgba(221,214,254,0.28);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+    }
+    .swipe-bio-panel {
+      background: linear-gradient(135deg, rgba(255,255,255,0.10), rgba(20,16,32,0.38)) !important;
+      border: 1px solid rgba(255,255,255,0.16) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(130%);
+      backdrop-filter: blur(18px) saturate(130%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+
     #video-overlay {
       position: absolute;
       inset: 0;
@@ -315,13 +372,13 @@
     <div class="absolute inset-0 animate-mythic p-[2px] bg-[conic-gradient(from_0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed)]">
       <div class="w-full h-full bg-black rounded-3xl"></div>
     </div>
-    <div class="absolute inset-[2px] bg-gradient-to-b from-gray-950 to-black rounded-3xl flex flex-col overflow-hidden">
+    <div class="absolute inset-[2px] swipe-card-surface rounded-3xl flex flex-col overflow-hidden">
       <button id="btn-back" class="absolute top-4 left-4 z-50 bg-black/50 p-2 rounded-full hidden">← Back</button>
    
-      <div class="relative h-[55%]">
+      <div class="relative h-[55%] swipe-card-media">
         <img src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=500" class="w-full h-full object-cover" alt="profile" />
      
-        <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent swipe-photo-glass"></div>
         <div id="review-bubbles" class="absolute inset-0 hidden pointer-events-none">
           <div class="review-bubble" style="top: 15%; left: 8%;">
             <img src="https://i.pravatar.cc/100?u=1" alt=""> "Incredible listener!" ⭐
@@ -342,12 +399,12 @@
           </div>
         </div>
       </div>
-      <div class="flex-1 p-5 flex flex-col z-10">
+      <div class="flex-1 p-5 flex flex-col z-10 swipe-card-details">
         <div class="flex justify-between items-center mb-3">
           <h2 class="text-2xl font-black">Jefferson, 25</h2>
-          <div class="bg-purple-700 px-3 py-1 rounded-lg font-black text-xs">4.9</div>
+          <div class="swipe-rating-pill px-3 py-1 rounded-lg font-black text-xs">4.9</div>
         </div>
-        <div class="flex-1 bg-white/5 rounded-2xl p-4 border border-white/10 overflow-hidden">
+        <div class="flex-1 bg-white/5 rounded-2xl p-4 border border-white/10 overflow-hidden swipe-bio-panel">
           <div id="bio-content" class="text-sm text-gray-300 italic h-full overflow-y-auto">
             Journalist by day, mythic explorer by night. Looking for someone to share coffee and headlines with.
           </div>
