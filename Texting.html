@@ -147,33 +147,40 @@
       height: 101%;
       width: 100%;
     }
+    /* Incoming and outgoing chat bubbles */
     .message {
       clear: both;
       float: left;
-      padding: 6px 10px 7px;
-      border-radius: 10px 10px 10px 0;
+      display: block;
+      width: fit-content;
+      max-width: calc(100% - 48px);
+      padding: 8px 12px;
+      border-radius: 14px 14px 14px 4px;
       background: rgba(124, 58, 237, 0.25);
-      margin: 8px 0;
-      font-size: 11px;
-      line-height: 1.4;
-      margin-left: 35px;
+      margin: 8px 0 10px 35px;
+      font-size: 12px;
+      line-height: 1.45;
       position: relative;
       text-shadow: 0 1px 1px rgba(0, 0, 0, .2);
       color: #fff;
-      border: 1px solid rgba(124, 58, 237, 0.3);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
     }
     .message .timestamp {
       position: absolute;
       bottom: -15px;
+      left: 2px;
       font-size: 9px;
-      color: rgba(255, 255, 255, .3);
+      color: rgba(255, 255, 255, .4);
+      white-space: nowrap;
     }
     .message::before {
       content: '';
       position: absolute;
       bottom: -6px;
-      border-top: 6px solid rgba(124, 58, 237, 0.25);
       left: 0;
+      border-top: 6px solid rgba(124, 58, 237, 0.25);
       border-right: 7px solid transparent;
     }
     .message .avatar {
@@ -181,68 +188,83 @@
       z-index: 1;
       bottom: -15px;
       left: -35px;
-      border-radius: 30px;
-      width: 30px;
-      height: 30px;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
       overflow: hidden;
       margin: 0;
-      border: 2px solid rgba(124, 58, 237, 0.5);
+      border: 2px solid rgba(167, 139, 250, 0.65);
     }
     .message .avatar img {
+      display: block;
       width: 100%;
-      height: auto;
+      height: 100%;
+      object-fit: cover;
     }
     .message.message-personal {
       float: right;
+      max-width: calc(100% - 8px);
       color: #fff;
-      text-align: right;
+      text-align: left;
       background: var(--mythic-gradient);
       background-size: 200% 200%;
       animation: gradientMove 8s ease infinite;
-      border-radius: 10px 10px 0 10px;
-      margin-left: 0;
-      margin-right: 8px;
-      border: none;
+      border-radius: 14px 14px 4px 14px;
+      margin: 8px 8px 10px 0;
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
     .message.message-personal::before {
       left: auto;
       right: 0;
       border-right: none;
-      border-left: 5px solid transparent;
-      border-top: 4px solid var(--mythic-purple);
-      bottom: -4px;
+      border-left: 7px solid transparent;
+      border-top: 6px solid #ec4899;
+      bottom: -6px;
+    }
+    .message.message-personal .timestamp {
+      left: auto;
+      right: 2px;
     }
     .message:last-child {
       margin-bottom: 30px;
     }
     .message.new {
-      transform: scale(0);
-      transform-origin: 0 0;
-      animation: bounce 500ms linear both;
+      animation: message-pop 380ms cubic-bezier(.2, .8, .25, 1.2) both;
     }
-    .message.loading span {
-      display: block;
-      font-size: 0;
-      width: 20px;
-      height: 10px;
+    .message.message-personal.new {
+      animation: message-pop 380ms cubic-bezier(.2, .8, .25, 1.2) both,
+                 gradientMove 8s ease infinite;
+    }
+
+    /* Recipient typing indicator: three dots bounce inside the bubble. */
+    .message.typing-indicator {
+      min-width: 58px;
+      min-height: 36px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .typing-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      width: 24px;
+      height: 20px;
       position: relative;
     }
-    .message.loading::before, .message.loading span::before, .message.loading span::after {
-      content: '';
+    .typing-dots i {
       display: block;
-      width: 3px;
-      height: 3px;
+      width: 5px;
+      height: 5px;
+      flex: 0 0 5px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, .5);
-      z-index: 2;
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      animation: ball .45s alternate infinite;
+      background: rgba(255, 255, 255, .9);
+      animation: typing-dot-bounce 650ms ease-in-out infinite;
     }
-    .message.loading::before { left: -7px; animation-delay: 0.15s; }
-    .message.loading span::before { left: 0px; }
-    .message.loading span::after { left: 7px; animation-delay: 0.3s; }
+    .typing-dots i:nth-child(2) { animation-delay: 120ms; }
+    .typing-dots i:nth-child(3) { animation-delay: 240ms; }
 
     /* ── Updated message bar with color ── */
     .message-box {
@@ -300,15 +322,14 @@
       transform: translateY(-50%) scale(1.05);
     }
 
-    @keyframes bounce {
-      0% { transform: matrix3d(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
-      4.7% { transform: matrix3d(0.45, 0, 0, 0, 0, 0.45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
-      14.11% { transform: matrix3d(1.141, 0, 0, 0, 0, 1.141, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
-      100% { transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+    @keyframes message-pop {
+      0% { transform: scale(.88); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
     }
-    @keyframes ball {
-      from { transform: translateY(0) scaleY(.8); }
-      to { transform: translateY(-10px); }
+    @keyframes typing-dot-bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: .65; }
+      30% { transform: translateY(-6px); opacity: 1; }
     }
     @keyframes gradientMove {
       0% { background-position: 0% 50%; }
@@ -399,13 +420,19 @@
       }
     }
     function insertMessage() {
-      msg = $('.message-input').val();
-      if ($.trim(msg) == '') return false;
-      $('<div class="message message-personal">' + msg + '</div>').appendTo($('.mCSB_container')).addClass('new');
+      const msg = $('.message-input').val();
+      if ($.trim(msg) === '') return false;
+
+      // Insert message text as text (not HTML) so punctuation or markup cannot break the bubble.
+      $('<div class="message message-personal new"></div>')
+        .text(msg)
+        .appendTo($('.mCSB_container'));
+
       setDate();
-      $('.message-input').val(null);
+      $('.message-input').val('');
       updateScrollbar();
       setTimeout(fakeMessage, 1000 + (Math.random() * 20) * 100);
+      return false;
     }
     $('.message-submit').click(insertMessage);
     $(window).on('keydown', function(e) {
@@ -416,15 +443,31 @@
     });
     var Fake = ['Original bubbles are back!', 'Alignment is perfect.', 'Phone format restored!', 'Try the wallpaper!', ':)'];
     function fakeMessage() {
-      if ($('.message-input').val() != '') return false;
-      $('<div class="message loading new"><figure class="avatar"><img src="' + contactAvatarUrl + '" /></figure><span></span></div>')
-        .appendTo($('.mCSB_container'));
+      if ($('.message-input').val() !== '') return false;
+
+      // Build the typing indicator with real dot elements; the bubble tail remains separate.
+      const $avatar = $('<figure class="avatar"><img alt=""></figure>');
+      $avatar.find('img').attr('src', contactAvatarUrl).attr('alt', contactName);
+
+      const $typingBubble = $('<div class="message typing-indicator new" role="status" aria-label="Typing"></div>');
+      $typingBubble.append($avatar);
+      $typingBubble.append(
+        $('<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>')
+      );
+      $typingBubble.appendTo($('.mCSB_container'));
       updateScrollbar();
+
       setTimeout(function() {
-        $('.message.loading').remove();
-        $('<div class="message new"><figure class="avatar"><img src="' + contactAvatarUrl + '" /></figure>' + Fake[i] + '</div>')
-          .appendTo($('.mCSB_container'))
-          .addClass('new');
+        $typingBubble.remove();
+
+        const reply = Fake[i % Fake.length];
+        const $reply = $('<div class="message new"></div>');
+        const $replyAvatar = $('<figure class="avatar"><img alt=""></figure>');
+        $replyAvatar.find('img').attr('src', contactAvatarUrl).attr('alt', contactName);
+        $reply.append($replyAvatar);
+        $reply.append(document.createTextNode(reply));
+        $reply.appendTo($('.mCSB_container'));
+
         setDate();
         updateScrollbar();
         i++;
