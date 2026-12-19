@@ -68,18 +68,28 @@
       right: 20px;
       z-index: 5000;
       padding: 8px;
+      border: 0;
+      background: transparent;
+      color: #c4b5fd;
       cursor: pointer;
       touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: filter 180ms ease;
     }
     .burger-line {
       width: 22px;
       height: 2.5px;
-      background: var(--mythic-gradient);
-      background-size: 200% 200%;
-      animation: gradientMove 5s ease infinite;
+      background: currentColor;
       margin: 5px 0;
       border-radius: 1px;
       transition: all 0.2s ease;
+      box-shadow: 0 0 5px rgba(167,139,250,0.38);
+    }
+    .burger-menu:hover,
+    .burger-menu:focus-visible {
+      color: #fff;
+      filter: drop-shadow(0 0 7px rgba(167,139,250,0.85));
+      outline: none;
     }
     .burger-menu:active .burger-line:nth-child(1) { transform: translateY(7.5px) rotate(45deg); }
     .burger-menu:active .burger-line:nth-child(2) { opacity: 0; }
