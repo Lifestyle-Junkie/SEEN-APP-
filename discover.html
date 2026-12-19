@@ -62,7 +62,7 @@
     #card-container {
       position: absolute;
       top: 110px;
-      bottom: 85px;
+      bottom: calc(76px + env(safe-area-inset-bottom, 0px) + 12px);
       left: 12px;
       right: 12px;
       max-width: 420px;
