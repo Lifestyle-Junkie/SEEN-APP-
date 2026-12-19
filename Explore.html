@@ -45,6 +45,41 @@
     }
     .content::-webkit-scrollbar { display: none; }
     /* SEEN Logo Header */
+    .explore-header { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:1rem; position:relative; z-index:15; }
+    .explore-header .logo-text { margin:0; }
+    .filter {
+      width:44px; height:44px; flex:0 0 44px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+      border:1px solid rgba(167,139,250,.28); cursor:pointer;
+      background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(124,58,237,.12));
+      -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+      box-shadow:0 8px 22px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.12);
+      transition:all .22s ease;
+    }
+    .filter svg { width:18px; height:18px; fill:#c4b5fd; transition:all .22s ease; }
+    .filter:hover,.filter[aria-expanded="true"] {
+      border-color:rgba(192,132,252,.72);
+      background:linear-gradient(145deg,rgba(167,139,250,.25),rgba(124,58,237,.28));
+      box-shadow:0 0 18px rgba(124,58,237,.30),inset 0 1px 0 rgba(255,255,255,.18);
+      transform:translateY(-1px);
+    }
+    .filter:hover svg,.filter[aria-expanded="true"] svg { fill:#fff; }
+    .filter:focus-visible { outline:2px solid rgba(167,139,250,.85); outline-offset:3px; }
+    .explore-filter-menu {
+      position:absolute; top:52px; right:0; width:min(250px,calc(100vw - 48px)); padding:15px;
+      border:1px solid rgba(255,255,255,.17); border-radius:18px;
+      background:linear-gradient(155deg,rgba(35,29,54,.97),rgba(8,8,14,.98));
+      box-shadow:0 18px 42px rgba(0,0,0,.48),0 0 24px rgba(124,58,237,.16);
+      -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px); display:none; z-index:30;
+    }
+    .explore-filter-menu.is-open { display:block; }
+    .explore-filter-menu label { display:block; margin-bottom:8px; color:#c4b5fd; font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; }
+    .explore-filter-menu select {
+      width:100%; padding:10px 11px; border:1px solid rgba(167,139,250,.3); border-radius:11px;
+      outline:none; color:#fff; background:#171321; font:600 12px 'Poppins',sans-serif;
+    }
+    .explore-filter-menu select:focus { border-color:#a78bfa; }
+    .explore-filter-menu option { background:#171321; color:#fff; }
+    .explore-filter-menu p { margin:9px 0 0; color:rgba(255,255,255,.48); font-size:10px; line-height:1.45; }
     .logo-text {
       font-weight: 900;
       font-size: 1.4rem;
@@ -325,7 +360,23 @@
 <body>
 <div class="app-container">
   <section class="content">
-    <span class="logo-text">Seen</span>
+    <div class="explore-header">
+      <span class="logo-text">Seen</span>
+      <button type="button" class="filter" id="explore-filter-toggle" title="Explore filters" aria-label="Open explore filters" aria-expanded="false" aria-controls="explore-filter-menu">
+        <svg viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+          <path d="M0 416c0 17.7 14.3 32 32 32l54.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 448c17.7 0 32-14.3 32-32s-14.3-32-32-32l-246.7 0c-12.3 0-61 19.7-73.3 48L32 384c-17.7 0-32 14.3-32 32zm128 0a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zM320 256a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm32-80c-32.8 0-61 19.7-73.3 48L32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l246.7 0c12.3 0 61 19.7 73.3 48s61-19.7 73.3-48l54.7 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-54.7 0c-12.3 0-61-19.7-73.3-48zM192 128a32 32 0 1 1 0-64 32 32 0 0 1 0 64zm73.3-64C253 35.7 224.8 16 192 16s-61 19.7-73.3 48L32 64C14.3 64 0 78.3 0 96s14.3 32 32 32l86.7 0c12.3 0 61 19.7 73.3 48s61-19.7 73.3-48L480 128c17.7 0 32-14.3 32-32s-14.3-32-32-32L265.3 64z"></path>
+        </svg>
+      </button>
+      <div class="explore-filter-menu" id="explore-filter-menu" role="group" aria-label="Explore sorting options">
+        <label for="explore-sort">Sort profiles</label>
+        <select id="explore-sort">
+          <option value="recommended">Recommended</option>
+          <option value="rating">Highest rated</option>
+          <option value="name">Name A–Z</option>
+        </select>
+        <p>Choose how profiles appear in your Explore grid.</p>
+      </div>
+    </div>
     <div class="search-bar">
       <svg class="w-4 h-4 text-gray-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-width="3"></path></svg>
       <input type="text" placeholder="Search profiles..." class="bg-transparent outline-none text-sm w-full">
@@ -435,5 +486,58 @@
     <div class="home-indicator"></div>
   </nav>
 </div>
+
+<script>
+(function () {
+  const toggle = document.getElementById('explore-filter-toggle');
+  const menu = document.getElementById('explore-filter-menu');
+  const sortSelect = document.getElementById('explore-sort');
+  const grid = document.querySelector('.cards-grid');
+  if (!toggle || !menu || !sortSelect || !grid) return;
+
+  const originalCards = Array.from(grid.querySelectorAll('.card-item'));
+  const originalOrder = new Map(originalCards.map((card, index) => [card, index]));
+
+  function closeMenu() {
+    menu.classList.remove('is-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Open explore filters');
+  }
+  toggle.addEventListener('click', function () {
+    const willOpen = !menu.classList.contains('is-open');
+    menu.classList.toggle('is-open', willOpen);
+    toggle.setAttribute('aria-expanded', String(willOpen));
+    toggle.setAttribute('aria-label', willOpen ? 'Close explore filters' : 'Open explore filters');
+  });
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('.explore-header')) closeMenu();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && menu.classList.contains('is-open')) {
+      closeMenu();
+      toggle.focus();
+    }
+  });
+  sortSelect.addEventListener('change', function () {
+    const cards = Array.from(grid.querySelectorAll('.card-item'));
+    cards.sort(function (a, b) {
+      if (sortSelect.value === 'rating') {
+        const rating = function (card) {
+          const text = card.querySelector('.stats')?.textContent || '';
+          return Number((text.match(/\d+(?:\.\d+)?/) || [0])[0]);
+        };
+        return rating(b) - rating(a);
+      }
+      if (sortSelect.value === 'name') {
+        const name = function (card) { return (card.querySelector('h2')?.textContent || '').trim().toLowerCase(); };
+        return name(a).localeCompare(name(b));
+      }
+      return originalOrder.get(a) - originalOrder.get(b);
+    });
+    cards.forEach(card => grid.appendChild(card));
+  });
+})();
+</script>
+
 </body>
 </html>
