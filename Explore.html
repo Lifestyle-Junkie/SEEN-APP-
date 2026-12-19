@@ -62,21 +62,55 @@
     .filter:hover { transform:scale(1.06); }
     .filter:focus-visible { outline:2px solid rgba(167,139,250,.85); outline-offset:2px; border-radius:6px; }
     .explore-filter-menu {
-      position:absolute; top:52px; right:0; width:min(250px,calc(100vw - 48px)); padding:15px;
-      border:1px solid rgba(255,255,255,.17); border-radius:18px;
-      background:linear-gradient(155deg,rgba(35,29,54,.97),rgba(8,8,14,.98));
-      box-shadow:0 18px 42px rgba(0,0,0,.48),0 0 24px rgba(124,58,237,.16);
+      position:absolute; top:52px; right:0; width:min(340px,calc(100vw - 32px));
+      max-height:calc(100dvh - 125px); overflow-y:auto; overscroll-behavior:contain;
+      padding:16px; border:1px solid rgba(255,255,255,.17); border-radius:20px;
+      background:linear-gradient(155deg,rgba(35,29,54,.98),rgba(8,8,14,.99));
+      box-shadow:0 18px 42px rgba(0,0,0,.52),0 0 24px rgba(124,58,237,.18);
       -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px); display:none; z-index:30;
     }
     .explore-filter-menu.is-open { display:block; }
-    .explore-filter-menu label { display:block; margin-bottom:8px; color:#c4b5fd; font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; }
-    .explore-filter-menu select {
-      width:100%; padding:10px 11px; border:1px solid rgba(167,139,250,.3); border-radius:11px;
-      outline:none; color:#fff; background:#171321; font:600 12px 'Poppins',sans-serif;
+    .filter-panel-title {
+      margin:0 0 14px; color:#fff; font-size:14px; font-weight:800;
+      letter-spacing:.3px; display:flex; align-items:center; justify-content:space-between;
     }
-    .explore-filter-menu select:focus { border-color:#a78bfa; }
-    .explore-filter-menu option { background:#171321; color:#fff; }
-    .explore-filter-menu p { margin:9px 0 0; color:rgba(255,255,255,.48); font-size:10px; line-height:1.45; }
+    .filter-group { padding:12px 0; border-top:1px solid rgba(255,255,255,.09); }
+    .filter-group > label,
+    .filter-group .filter-label {
+      display:block; margin-bottom:8px; color:#c4b5fd; font-size:10px;
+      font-weight:700; letter-spacing:1px; text-transform:uppercase;
+    }
+    .filter-group select {
+      width:100%; padding:10px 11px; border:1px solid rgba(167,139,250,.3);
+      border-radius:11px; outline:none; color:#fff; background:#171321;
+      font:600 12px 'Poppins',sans-serif;
+    }
+    .filter-group select:focus { border-color:#a78bfa; }
+    .filter-group option { background:#171321; color:#fff; }
+    .age-range-values {
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      margin:0 0 6px; color:#fff; font-size:12px; font-weight:700;
+      font-variant-numeric:tabular-nums;
+    }
+    .age-range-controls { display:grid; gap:7px; }
+    .age-range-controls input[type="range"] {
+      width:100%; margin:0; accent-color:#a78bfa; cursor:pointer;
+    }
+    .filter-hint {
+      margin:7px 0 0; color:rgba(255,255,255,.48); font-size:9px; line-height:1.45;
+    }
+    .filter-actions {
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding-top:13px; border-top:1px solid rgba(255,255,255,.09);
+    }
+    #filter-result-count { color:#c4b5fd; font-size:10px; font-weight:700; }
+    #reset-explore-filters {
+      padding:8px 12px; border:1px solid rgba(167,139,250,.32); border-radius:10px;
+      color:#eee8ff; background:rgba(124,58,237,.16); font:700 10px 'Poppins',sans-serif;
+      cursor:pointer;
+    }
+    #reset-explore-filters:hover { background:rgba(124,58,237,.3); }
+    .card-item[hidden] { display:none !important; }
     .logo-text {
       font-weight: 900;
       font-size: 1.4rem;
@@ -364,19 +398,85 @@
           <path d="M0 416c0 17.7 14.3 32 32 32l54.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 448c17.7 0 32-14.3 32-32s-14.3-32-32-32l-246.7 0c-12.3 0-61 19.7-73.3 48L32 384c-17.7 0-32 14.3-32 32zm128 0a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zM320 256a32 32 0 1 1 64 0 32 32 0 0 1 -64 0zm32-80c-32.8 0-61 19.7-73.3 48L32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l246.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48l54.7 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-54.7 0c-12.3 0-32-19.7-73.3-48zM192 128a32 32 0 1 1 0-64 32 32 0 0 1 0 64zm73.3-64C253 35.7 224.8 16 192 16s-61 19.7-73.3 48L32 64C14.3 64 0 78.3 0 96s14.3 32 32 32l86.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 128c17.7 0 32-14.3 32-32s-14.3-32-32-32L265.3 64z"></path>
         </svg>
       </button>
-      <div class="explore-filter-menu" id="explore-filter-menu" role="group" aria-label="Explore sorting options">
-        <label for="explore-sort">Sort profiles</label>
-        <select id="explore-sort">
-          <option value="recommended">Recommended</option>
-          <option value="rating">Highest rated</option>
-          <option value="name">Name A–Z</option>
-        </select>
-        <p>Choose how profiles appear in your Explore grid.</p>
+      <div class="explore-filter-menu" id="explore-filter-menu" role="group" aria-label="Explore profile filters">
+        <h2 class="filter-panel-title">Discover filters</h2>
+
+        <div class="filter-group">
+          <span class="filter-label">Age range</span>
+          <div class="age-range-values">
+            <span>Minimum: <output id="age-min-output">25</output></span>
+            <span>Maximum: <output id="age-max-output">100</output></span>
+          </div>
+          <div class="age-range-controls">
+            <input type="range" id="age-min" min="25" max="100" value="25" step="1" aria-label="Minimum age">
+            <input type="range" id="age-max" min="25" max="100" value="100" step="1" aria-label="Maximum age">
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label for="height-filter">Height</label>
+          <select id="height-filter">
+            <option value="any">Any height</option>
+            <option value="under-60">Under 5'0"</option>
+            <option value="60-71">5'0" to under 6'0"</option>
+            <option value="under-72">Shorter than 6'0"</option>
+            <option value="72-plus">6'0" and taller</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="rating-filter">Star rating</label>
+          <select id="rating-filter">
+            <option value="any">Any rating</option>
+            <option value="5">5-star reviews</option>
+            <option value="4">4-star reviews</option>
+            <option value="3">3-star reviews</option>
+            <option value="2">2-star reviews</option>
+            <option value="1">1-star reviews</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="review-count-filter">Review count</label>
+          <select id="review-count-filter">
+            <option value="any">Any number of reviews</option>
+            <option value="few">Fewer reviews (1–10)</option>
+            <option value="many">More reviews (11+)</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="profile-age-filter">Profile age</label>
+          <select id="profile-age-filter">
+            <option value="any">Any profile age</option>
+            <option value="new">New profiles (30 days or newer)</option>
+            <option value="established">Older profiles (over 30 days)</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="explore-sort">Sort results</label>
+          <select id="explore-sort">
+            <option value="recommended">Recommended</option>
+            <option value="rating-high">Highest rated</option>
+            <option value="rating-low">Lowest rated</option>
+            <option value="reviews-high">Most reviews</option>
+            <option value="reviews-low">Fewer reviews</option>
+            <option value="newest">Newest profiles</option>
+            <option value="oldest">Oldest profiles</option>
+          </select>
+        </div>
+
+        <div class="filter-actions">
+          <span id="filter-result-count" aria-live="polite">Showing profiles</span>
+          <button type="button" id="reset-explore-filters">Reset filters</button>
+        </div>
+        <p class="filter-hint">Height and profile-age values on these sample cards are demo data. They will use real member details once connected to profile records.</p>
       </div>
     </div>
     <div class="search-bar">
       <svg class="w-4 h-4 text-gray-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-width="3"></path></svg>
-      <input type="text" placeholder="Search profiles..." class="bg-transparent outline-none text-sm w-full">
+      <input type="text" id="profile-search" placeholder="Search profiles..." class="bg-transparent outline-none text-sm w-full">
     </div>
     <div class="tags">
       <span class="tag">PETITE</span>
@@ -385,7 +485,7 @@
       <span class="tag">TRAVELER</span>
     </div>
     <div class="cards-grid">
-      <div class="card-item">
+      <div class="card-item" data-height-inches="64" data-profile-age-days="12">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400" alt="">
           <div class="card-fade"></div>
@@ -395,7 +495,7 @@
           </div>
         </div>
       </div>
-      <div class="card-item">
+      <div class="card-item" data-height-inches="68" data-profile-age-days="92">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400" alt="">
           <div class="card-fade"></div>
@@ -405,7 +505,7 @@
           </div>
         </div>
       </div>
-      <div class="card-item">
+      <div class="card-item" data-height-inches="62" data-profile-age-days="240">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400" alt="">
           <div class="card-fade"></div>
@@ -415,7 +515,7 @@
           </div>
         </div>
       </div>
-      <div class="card-item">
+      <div class="card-item" data-height-inches="71" data-profile-age-days="8">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400" alt="">
           <div class="card-fade"></div>
@@ -425,7 +525,7 @@
           </div>
         </div>
       </div>
-      <div class="card-item">
+      <div class="card-item" data-height-inches="73" data-profile-age-days="460">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400" alt="">
           <div class="card-fade"></div>
@@ -435,7 +535,7 @@
           </div>
         </div>
       </div>
-      <div class="card-item">
+      <div class="card-item" data-height-inches="67" data-profile-age-days="38">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=400" alt="">
           <div class="card-fade"></div>
@@ -488,24 +588,80 @@
 (function () {
   const toggle = document.getElementById('explore-filter-toggle');
   const menu = document.getElementById('explore-filter-menu');
-  const sortSelect = document.getElementById('explore-sort');
   const grid = document.querySelector('.cards-grid');
-  if (!toggle || !menu || !sortSelect || !grid) return;
+  if (!toggle || !menu || !grid) return;
 
-  const originalCards = Array.from(grid.querySelectorAll('.card-item'));
-  const originalOrder = new Map(originalCards.map((card, index) => [card, index]));
+  const minAge = document.getElementById('age-min');
+  const maxAge = document.getElementById('age-max');
+  const minOutput = document.getElementById('age-min-output');
+  const maxOutput = document.getElementById('age-max-output');
+  const heightFilter = document.getElementById('height-filter');
+  const ratingFilter = document.getElementById('rating-filter');
+  const reviewCountFilter = document.getElementById('review-count-filter');
+  const profileAgeFilter = document.getElementById('profile-age-filter');
+  const sortSelect = document.getElementById('explore-sort');
+  const searchInput = document.getElementById('profile-search');
+  const resultCount = document.getElementById('filter-result-count');
+  const resetButton = document.getElementById('reset-explore-filters');
+
+  const cards = Array.from(grid.querySelectorAll('.card-item'));
+  const originalOrder = new Map(cards.map((card, index) => [card, index]));
+
+  function cardData(card) {
+    const nameLine = card.querySelector('h2')?.textContent || '';
+    const statsLine = card.querySelector('.stats')?.textContent || '';
+    const ageMatch = nameLine.match(/,\s*(\d{1,3})\b/);
+    const ratingMatch = statsLine.match(/([0-5](?:\.\d+)?)/);
+    const reviewsMatch = statsLine.match(/\((\d+)\s+reviews?\)/i);
+    return {
+      age: ageMatch ? Number(ageMatch[1]) : null,
+      rating: ratingMatch ? Number(ratingMatch[1]) : null,
+      reviews: reviewsMatch ? Number(reviewsMatch[1]) : null,
+      height: Number(card.dataset.heightInches || 0),
+      profileAgeDays: Number(card.dataset.profileAgeDays || 0),
+      name: nameLine.toLowerCase()
+    };
+  }
+
+  function ratingMatches(rating, band) {
+    if (band === 'any') return true;
+    if (rating === null) return false;
+    if (band === '5') return rating >= 4.8;
+    if (band === '4') return rating >= 4 && rating < 4.8;
+    if (band === '3') return rating >= 3 && rating < 4;
+    if (band === '2') return rating >= 2 && rating < 3;
+    if (band === '1') return rating >= 1 && rating < 2;
+    return true;
+  }
+
+  function heightMatches(height, range) {
+    if (range === 'any') return true;
+    if (!height) return false;
+    if (range === 'under-60') return height < 60;
+    if (range === '60-71') return height >= 60 && height < 72;
+    if (range === 'under-72') return height < 72;
+    if (range === '72-plus') return height >= 72;
+    return true;
+  }
+
+  function updateAgeLabels() {
+    minOutput.textContent = minAge.value;
+    maxOutput.textContent = maxAge.value;
+  }
 
   function closeMenu() {
     menu.classList.remove('is-open');
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-label', 'Open explore filters');
   }
+
   toggle.addEventListener('click', function () {
     const willOpen = !menu.classList.contains('is-open');
     menu.classList.toggle('is-open', willOpen);
     toggle.setAttribute('aria-expanded', String(willOpen));
     toggle.setAttribute('aria-label', willOpen ? 'Close explore filters' : 'Open explore filters');
   });
+
   document.addEventListener('click', function (event) {
     if (!event.target.closest('.explore-header')) closeMenu();
   });
@@ -515,24 +671,74 @@
       toggle.focus();
     }
   });
-  sortSelect.addEventListener('change', function () {
-    const cards = Array.from(grid.querySelectorAll('.card-item'));
-    cards.sort(function (a, b) {
-      if (sortSelect.value === 'rating') {
-        const rating = function (card) {
-          const text = card.querySelector('.stats')?.textContent || '';
-          return Number((text.match(/\d+(?:\.\d+)?/) || [0])[0]);
-        };
-        return rating(b) - rating(a);
-      }
-      if (sortSelect.value === 'name') {
-        const name = function (card) { return (card.querySelector('h2')?.textContent || '').trim().toLowerCase(); };
-        return name(a).localeCompare(name(b));
-      }
-      return originalOrder.get(a) - originalOrder.get(b);
+
+  function applyFilters() {
+    const ageLow = Number(minAge.value);
+    const ageHigh = Number(maxAge.value);
+    const searchTerm = (searchInput?.value || '').trim().toLowerCase();
+
+    const visibleCards = [];
+    cards.forEach(function (card) {
+      const data = cardData(card);
+      const ageOk = data.age !== null && data.age >= ageLow && data.age <= ageHigh;
+      const heightOk = heightMatches(data.height, heightFilter.value);
+      const ratingOk = ratingMatches(data.rating, ratingFilter.value);
+      const reviewsOk = reviewCountFilter.value === 'any' ||
+        (reviewCountFilter.value === 'few' && data.reviews !== null && data.reviews >= 1 && data.reviews <= 10) ||
+        (reviewCountFilter.value === 'many' && data.reviews !== null && data.reviews >= 11);
+      const profileAgeOk = profileAgeFilter.value === 'any' ||
+        (profileAgeFilter.value === 'new' && data.profileAgeDays <= 30) ||
+        (profileAgeFilter.value === 'established' && data.profileAgeDays > 30);
+      const searchOk = !searchTerm || data.name.includes(searchTerm);
+      const show = ageOk && heightOk && ratingOk && reviewsOk && profileAgeOk && searchOk;
+      card.hidden = !show;
+      if (show) visibleCards.push({card, data});
     });
-    cards.forEach(card => grid.appendChild(card));
+
+    const mode = sortSelect.value;
+    visibleCards.sort(function (a, b) {
+      if (mode === 'rating-high') return (b.data.rating ?? -1) - (a.data.rating ?? -1);
+      if (mode === 'rating-low') return (a.data.rating ?? 99) - (b.data.rating ?? 99);
+      if (mode === 'reviews-high') return (b.data.reviews ?? -1) - (a.data.reviews ?? -1);
+      if (mode === 'reviews-low') return (a.data.reviews ?? 999) - (b.data.reviews ?? 999);
+      if (mode === 'newest') return a.data.profileAgeDays - b.data.profileAgeDays;
+      if (mode === 'oldest') return b.data.profileAgeDays - a.data.profileAgeDays;
+      return originalOrder.get(a.card) - originalOrder.get(b.card);
+    });
+    visibleCards.forEach(item => grid.appendChild(item.card));
+    cards.filter(card => card.hidden).forEach(card => grid.appendChild(card));
+    resultCount.textContent = visibleCards.length + (visibleCards.length === 1 ? ' profile found' : ' profiles found');
+    updateAgeLabels();
+  }
+
+  minAge.addEventListener('input', function () {
+    if (Number(minAge.value) > Number(maxAge.value) - 1) minAge.value = Number(maxAge.value) - 1;
+    applyFilters();
   });
+  maxAge.addEventListener('input', function () {
+    if (Number(maxAge.value) < Number(minAge.value) + 1) maxAge.value = Number(minAge.value) + 1;
+    applyFilters();
+  });
+
+  [heightFilter, ratingFilter, reviewCountFilter, profileAgeFilter, sortSelect].forEach(control => {
+    control.addEventListener('change', applyFilters);
+  });
+  searchInput?.addEventListener('input', applyFilters);
+
+  resetButton.addEventListener('click', function () {
+    minAge.value = 25;
+    maxAge.value = 100;
+    heightFilter.value = 'any';
+    ratingFilter.value = 'any';
+    reviewCountFilter.value = 'any';
+    profileAgeFilter.value = 'any';
+    sortSelect.value = 'recommended';
+    if (searchInput) searchInput.value = '';
+    applyFilters();
+  });
+
+  updateAgeLabels();
+  applyFilters();
 })();
 </script>
 
