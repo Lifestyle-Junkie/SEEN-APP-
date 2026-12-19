@@ -62,7 +62,7 @@
     #card-container {
       position: absolute;
       top: 110px;
-      bottom: calc(76px + env(safe-area-inset-bottom, 0px) + 12px);
+      bottom: calc(76px + env(safe-area-inset-bottom, 0px) + 30px);
       left: 12px;
       right: 12px;
       max-width: 420px;
@@ -97,18 +97,37 @@
       justify-items: center;
     }
     .button .icon { width: 26px; height: 26px; color: white; }
+    /* Swipe labels stay fully inside the card, including while it rotates. */
     .choice-btn {
       position: absolute;
-      top: 40%;
-      transform: translateY(-50%);
-      font-size: 3.5rem;
+      top: 36%;
+      box-sizing: border-box;
+      max-width: 42%;
+      padding: 3px 8px;
+      border: 3px solid currentColor;
+      border-radius: 9px;
+      font-size: clamp(2rem, 8vw, 3.25rem);
+      line-height: 1;
       font-weight: 900;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      text-align: center;
       opacity: 0;
       pointer-events: none;
-      z-index: 50;
+      z-index: 100;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.55);
+      background: rgba(0,0,0,0.18);
     }
-    .nope { left: 20px; color: var(--clr-red); transform: rotate(-15deg); }
-    .like { right: 20px; color: var(--clr-green); transform: rotate(15deg); }
+    .nope {
+      left: clamp(12px, 5%, 20px);
+      color: var(--clr-red);
+      transform: translateY(-50%) rotate(-12deg);
+    }
+    .like {
+      right: clamp(12px, 5%, 20px);
+      color: var(--clr-green);
+      transform: translateY(-50%) rotate(12deg);
+    }
     #video-overlay {
       position: absolute;
       inset: 0;
