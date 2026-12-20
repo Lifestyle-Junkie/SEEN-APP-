@@ -167,6 +167,53 @@
       color: var(--clr-green);
       transform: translateY(-50%) rotate(10deg);
     }
+    .swipe-actions {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:30px;
+      margin-top:12px;
+      padding-bottom:2px;
+    }
+    .swipe-action {
+      width:43px;
+      height:43px;
+      display:grid;
+      place-items:center;
+      border-radius:50%;
+      background:rgba(255,255,255,.055);
+      border:1px solid rgba(255,255,255,.16);
+      transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
+      cursor:pointer;
+    }
+    .swipe-action svg { width:20px; height:20px; }
+    .pass-action { color:#fb7185; }
+    .like-action { color:#86efac; }
+    .pass-action:hover { background:rgba(251,113,133,.13); box-shadow:0 0 16px rgba(251,113,133,.2); }
+    .like-action:hover { background:rgba(134,239,172,.13); box-shadow:0 0 16px rgba(134,239,172,.2); }
+    .swipe-action:active { transform:scale(.92); }
+    .swipe-action:focus-visible { outline:2px solid #c4b5fd; outline-offset:3px; }
+    #discover-empty-state {
+      position:absolute; inset:0; z-index:150; border-radius:28px;
+      background:radial-gradient(circle at 50% 30%,rgba(167,139,250,.17),transparent 48%),#09080f;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      padding:28px; text-align:center; border:1px solid rgba(196,181,253,.18);
+    }
+    #discover-empty-state[hidden] { display:none !important; }
+    .empty-deck-mark { width:54px;height:54px;border-radius:50%;display:grid;place-items:center;
+      color:#c4b5fd;border:1px solid rgba(196,181,253,.4);font-size:25px;margin-bottom:16px; }
+    #discover-empty-state h2 { font-size:22px;font-weight:900;color:#fff; }
+    #discover-empty-state p { font-size:12px;color:#aaa;margin-top:7px; }
+    #reset-discover-deck { margin-top:20px;padding:10px 18px;border-radius:999px;background:#c4b5fd;color:#171226;font-size:11px;font-weight:900;letter-spacing:.8px; }
+    #discover-toast {
+      position:fixed;z-index:5000;left:20px;right:20px;bottom:calc(88px + env(safe-area-inset-bottom,0px));
+      max-width:390px;margin:0 auto;padding:12px 16px;border-radius:14px;
+      border:1px solid rgba(196,181,253,.28);background:rgba(18,15,28,.96);
+      box-shadow:0 12px 30px rgba(0,0,0,.35);color:#f5f0ff;font-size:11px;font-weight:700;
+      text-align:center;opacity:0;transform:translateY(8px);pointer-events:none;
+      transition:opacity .2s ease,transform .2s ease;
+    }
+    #discover-toast.is-visible { opacity:1;transform:translateY(0); }
     /* Glassmorphism for the swipe profile card */
     #main-card {
       isolation: isolate;
@@ -461,12 +508,27 @@
           <button id="btn-video" class="hover:text-white underline underline-offset-4">Watch Video</button>
           <button id="btn-reviews" class="hover:text-white underline underline-offset-4">Reviews (12)</button>
         </div>
+        <div class="swipe-actions" aria-label="Profile actions">
+          <button type="button" id="btn-pass" class="swipe-action pass-action" aria-label="Pass on this profile" title="Pass">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
+          </button>
+          <button type="button" id="btn-like" class="swipe-action like-action" aria-label="Like this profile" title="Like">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8.2-4.8-10.2-10.1C.2 6.6 2.5 3 6.4 3c2.3 0 4.1 1.3 5.6 3.2C13.5 4.3 15.3 3 17.6 3c3.9 0 6.2 3.6 4.6 7.9C20.2 16.2 12 21 12 21Z"/></svg>
+          </button>
+        </div>
       </div>
     </div>
     <div class="choice-btn nope">NOPE</div>
     <div class="choice-btn like">LIKE</div>
   </article>
+  <div id="discover-empty-state" hidden>
+    <div class="empty-deck-mark">✓</div>
+    <h2>You're all caught up.</h2>
+    <p>You've viewed all the demo profiles.</p>
+    <button type="button" id="reset-discover-deck">Start over</button>
+  </div>
 </div>
+<div id="discover-toast" role="status" aria-live="polite"></div>
 
 <nav class="nav-bar">
   <div class="button-container">
@@ -564,24 +626,56 @@
   const bioContent = document.getElementById('bio-content');
   const reviewsContent = document.getElementById('reviews-content');
   const btnBack = document.getElementById('btn-back');
+  const passButton = document.getElementById('btn-pass');
+  const likeButton = document.getElementById('btn-like');
+  const emptyDeck = document.getElementById('discover-empty-state');
+  const resetDeckButton = document.getElementById('reset-discover-deck');
+  const toast = document.getElementById('discover-toast');
+  const profiles = [
+    {id:'maya',name:'Maya',age:25,location:'Fort Lauderdale',rating:'4.9',image:'https://i.pravatar.cc/600?img=47',bio:'Weekend beach walks, little coffee shops, and spontaneous road trips. Looking for genuine conversation and good energy.',reviews:['Easy to talk to and full of positive energy.','Made the whole group feel welcome.','Thoughtful, funny, and always on time.']},
+    {id:'jordan',name:'Jordan',age:27,location:'Miami',rating:'4.8',image:'https://i.pravatar.cc/600?img=12',bio:'Creative director who loves live music, trying new restaurants, and finding the best hidden spots in the city.',reviews:['Great conversation and even better recommendations.','A genuinely kind person.','Fun, easygoing, and respectful.']},
+    {id:'camila',name:'Camila',age:24,location:'Hollywood',rating:'5.0',image:'https://i.pravatar.cc/600?img=44',bio:'Pilates in the morning, tacos after work, and always planning the next little adventure.',reviews:['So welcoming and easy to be around.','Great sense of humor.','Kind, upbeat, and authentic.']},
+    {id:'ethan',name:'Ethan',age:26,location:'Boca Raton',rating:'4.9',image:'https://i.pravatar.cc/600?img=13',bio:'Engineer by day, amateur chef by night. I enjoy good food, long drives, and conversations that go somewhere.',reviews:['Very considerate and a great listener.','Funny without trying too hard.','Would happily meet again.']},
+    {id:'sophia',name:'Sophia',age:23,location:'Miami Beach',rating:'4.8',image:'https://i.pravatar.cc/600?img=49',bio:'Art museums, vintage finds, sunset views, and making playlists for every occasion.',reviews:['Creative, warm, and easy to talk to.','Makes everyone feel included.','A wonderful person to meet.']},
+    {id:'noah',name:'Noah',age:28,location:'Davie',rating:'4.7',image:'https://i.pravatar.cc/600?img=14',bio:'Fitness, photography, and finding new food spots. Big fan of low-pressure plans and good conversation.',reviews:['Very down to earth.','Positive attitude and great company.','Respectful and friendly.']},
+    {id:'isabella',name:'Isabella',age:26,location:'Plantation',rating:'5.0',image:'https://i.pravatar.cc/600?img=45',bio:'Bookstores, brunch, beach days, and trying something new every month. Here for real connections.',reviews:['A great listener and very thoughtful.','Easy to laugh with.','Genuine from the first hello.']},
+    {id:'miles',name:'Miles',age:25,location:'Pompano Beach',rating:'4.8',image:'https://i.pravatar.cc/600?img=15',bio:'Designer, sneaker enthusiast, and always down to explore somewhere new. Coffee is my love language.',reviews:['Chill, funny, and respectful.','Great taste in music and food.','Very easygoing.']},
+    {id:'ava',name:'Ava',age:24,location:'Coral Springs',rating:'4.9',image:'https://i.pravatar.cc/600?img=48',bio:'Dog person, sunset chaser, and fan of meaningful conversations. Let’s find a new favorite place.',reviews:['Thoughtful and kind.','Great energy all around.','An absolute pleasure to meet.']},
+    {id:'lucas',name:'Lucas',age:29,location:'Weston',rating:'4.7',image:'https://i.pravatar.cc/600?img=16',bio:'Entrepreneur, weekend cyclist, and curious about just about everything. Always learning something new.',reviews:['Engaging conversation and very polite.','Good sense of humor.','A lovely person to spend time with.']},
+    {id:'nina',name:'Nina',age:27,location:'Aventura',rating:'4.9',image:'https://i.pravatar.cc/600?img=43',bio:'A little fashion, a little travel, and a lot of trying new places. Looking for someone intentional.',reviews:['Stylish, warm, and thoughtful.','Very easy to connect with.','Wonderful energy.']},
+    {id:'kai',name:'Kai',age:26,location:'Fort Lauderdale',rating:'4.8',image:'https://i.pravatar.cc/600?img=18',bio:'Ocean lover, music fan, and amateur photographer. Better at planning adventures than choosing a movie.',reviews:['Fun and relaxed company.','Great conversations.','Kind and considerate.']}
+  ];
 
-  btnVideo.onclick = () => {
-    videoOverlay.style.display = 'grid';
-    reviewBubbles.style.display = 'none';
-    btnBack.style.display = 'block';
-    bioContent.style.display = 'none';
-    reviewsContent.classList.add('hidden');
+  const DISCOVER_INDEX_KEY = 'seen_demo_discover_index';
+  let currentIndex = Number(localStorage.getItem(DISCOVER_INDEX_KEY) || 0);
+  if (!Number.isInteger(currentIndex) || currentIndex < 0) currentIndex = 0;
+  let currentProfile = null;
+  let startX = 0;
+  let currentX = 0;
+  let isDragging = false;
+  let toastTimer = null;
+
+  function readArray(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(value) ? value : [];
+    } catch (error) { return []; }
   }
 
-  btnReviews.onclick = () => {
-    bioContent.style.display = 'none';
-    reviewsContent.classList.remove('hidden');
-    videoOverlay.style.display = 'none';
-    reviewBubbles.style.display = 'block';
-    btnBack.style.display = 'block';
+  function writeArray(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (error) { console.warn('Could not save demo activity.', error); return false; }
   }
 
-  btnBack.onclick = () => {
+  function showToast(message) {
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2300);
+  }
+
+  function resetCardPanels() {
     videoOverlay.style.display = 'none';
     reviewBubbles.style.display = 'none';
     bioContent.style.display = 'block';
@@ -589,44 +683,169 @@
     btnBack.style.display = 'none';
   }
 
-  // Drag logic
-  let startX = 0, currentX = 0, isDragging = false;
+  function renderProfile(profile) {
+    currentProfile = profile;
+    if (!profile) {
+      card.hidden = true;
+      emptyDeck.hidden = false;
+      return;
+    }
+    card.hidden = false;
+    emptyDeck.hidden = true;
+    resetCardPanels();
 
-  function handleStart(e) {
-    if (e.target.closest('button')) return;
-    startX = e.type.includes('mouse') ? e.pageX : e.touches[0].clientX;
+    const photo = card.querySelector('.swipe-card-media > img');
+    const videoPhoto = videoOverlay.querySelector('img');
+    photo.src = profile.image;
+    photo.alt = profile.name + ', ' + profile.age;
+    videoPhoto.src = profile.image;
+    videoPhoto.alt = profile.name;
+    card.querySelector('.swipe-card-details h2').textContent = profile.name + ', ' + profile.age;
+    card.querySelector('.swipe-rating-pill').textContent = profile.rating;
+    bioContent.textContent = profile.bio;
+    btnReviews.textContent = 'Reviews (' + profile.reviews.length + ')';
+    reviewsContent.innerHTML = '';
+    profile.reviews.forEach((review, index) => {
+      const item = document.createElement('div');
+      item.className = 'pb-2 border-b border-white/5';
+      item.appendChild(document.createTextNode('"' + review + '"'));
+      const meta = document.createElement('span');
+      meta.className = 'block text-[10px] text-purple-400';
+      meta.textContent = '- SEEN member ' + (index + 1) + ' ★★★★★';
+      item.appendChild(meta);
+      reviewsContent.appendChild(item);
+    });
+    reviewBubbles.innerHTML = '';
+    profile.reviews.slice(0, 3).forEach((review, index) => {
+      const bubble = document.createElement('div');
+      bubble.className = 'review-bubble';
+      bubble.style.top = ['15%','40%','68%'][index];
+      bubble.style.left = index === 1 ? 'auto' : '8%';
+      bubble.style.right = index === 1 ? '8%' : 'auto';
+      bubble.textContent = '"' + review + '" ★';
+      reviewBubbles.appendChild(bubble);
+    });
+  }
+
+  function createMatchedChat(profile) {
+    const chat = {
+      id: profile.id,
+      name: profile.name,
+      age: profile.age,
+      location: profile.location,
+      bio: profile.bio,
+      avatar: profile.image,
+      preview: 'You matched! Say hello 👋',
+      href: 'Texting.html?id=' + encodeURIComponent(profile.id) + '&name=' + encodeURIComponent(profile.name),
+      demo: true
+    };
+
+    const chats = readArray('seen_chats');
+    const existing = chats.findIndex(item => String(item.id || item.name) === profile.id);
+    if (existing >= 0) chats[existing] = {...chats[existing], ...chat};
+    else chats.unshift(chat);
+    writeArray('seen_chats', chats);
+
+    const matches = readArray('seen_demo_matches');
+    if (!matches.some(item => item.id === profile.id)) {
+      matches.unshift({...chat, createdAt: new Date().toISOString()});
+      writeArray('seen_demo_matches', matches);
+    }
+  }
+
+  function handleDecision(liked) {
+    if (!currentProfile || isDragging) return;
+    const profile = currentProfile;
+    card.style.transition = 'transform .42s ease, opacity .42s ease';
+    card.style.transform = liked ? 'translateX(145%) rotate(28deg)' : 'translateX(-145%) rotate(-28deg)';
+    card.style.opacity = '0';
+
+    if (liked) {
+      const sent = readArray('seen_demo_outgoing_requests');
+      sent.unshift({id:profile.id,name:profile.name,avatar:profile.image,status:'sent',createdAt:new Date().toISOString()});
+      writeArray('seen_demo_outgoing_requests', sent.filter((item,index,array)=>array.findIndex(x=>x.id===item.id)===index));
+      showToast('Request sent to ' + profile.name + '…');
+      // Demo profiles automatically accept so the full match-to-message flow can be tested.
+      setTimeout(() => {
+        createMatchedChat(profile);
+        showToast(profile.name + ' accepted your request. You matched!');
+        window.dispatchEvent(new StorageEvent('storage',{key:'seen_chats'}));
+      }, 650);
+    } else {
+      showToast('Passed on ' + profile.name);
+    }
+
+    setTimeout(() => {
+      currentIndex += 1;
+      localStorage.setItem(DISCOVER_INDEX_KEY, String(currentIndex));
+      card.style.transition = '';
+      card.style.transform = '';
+      card.style.opacity = '';
+      renderProfile(profiles[currentIndex] || null);
+    }, 460);
+  }
+
+  btnVideo.onclick = () => {
+    videoOverlay.style.display = 'grid';
+    reviewBubbles.style.display = 'none';
+    btnBack.style.display = 'block';
+    bioContent.style.display = 'none';
+    reviewsContent.classList.add('hidden');
+  };
+  btnReviews.onclick = () => {
+    bioContent.style.display = 'none';
+    reviewsContent.classList.remove('hidden');
+    videoOverlay.style.display = 'none';
+    reviewBubbles.style.display = 'block';
+    btnBack.style.display = 'block';
+  };
+  btnBack.onclick = resetCardPanels;
+  passButton.addEventListener('click', () => handleDecision(false));
+  likeButton.addEventListener('click', () => handleDecision(true));
+  resetDeckButton.addEventListener('click', () => {
+    currentIndex = 0;
+    localStorage.setItem(DISCOVER_INDEX_KEY, '0');
+    renderProfile(profiles[0]);
+  });
+
+  function handleStart(event) {
+    if (event.target.closest('button')) return;
+    if (event.type.includes('mouse')) {
+      if (event.button !== 0) return;
+      startX = event.pageX;
+    } else {
+      startX = event.touches[0].clientX;
+    }
+    currentX = startX;
     isDragging = true;
     card.style.transition = 'none';
   }
-
-  function handleMove(e) {
+  function handleMove(event) {
     if (!isDragging) return;
-    currentX = e.type.includes('mouse') ? e.pageX : e.touches[0].clientX;
+    currentX = event.type.includes('mouse') ? event.pageX : event.touches[0].clientX;
     const diff = currentX - startX;
-    card.style.transform = `translateX(${diff}px) rotate(${diff/15}deg)`;
-    document.querySelector('.nope').style.opacity = diff < -60 ? 1 : 0;
-    document.querySelector('.like').style.opacity = diff > 60 ? 1 : 0;
+    card.style.transform = 'translateX(' + diff + 'px) rotate(' + (diff / 15) + 'deg)';
+    card.querySelector('.nope').style.opacity = diff < -60 ? '1' : '0';
+    card.querySelector('.like').style.opacity = diff > 60 ? '1' : '0';
   }
-
   function handleEnd() {
     if (!isDragging) return;
     isDragging = false;
     const diff = currentX - startX;
-    card.style.transition = 'transform 0.45s ease';
-    if (Math.abs(diff) > 120) {
-      card.classList.add(diff > 0 ? 'gone-right' : 'gone-left');
-    } else {
-      card.style.transform = '';
-    }
-    document.querySelectorAll('.choice-btn').forEach(el => el.style.opacity = '0');
+    card.style.transition = '';
+    card.querySelectorAll('.choice-btn').forEach(element => element.style.opacity = '0');
+    if (Math.abs(diff) > 120) handleDecision(diff > 0);
+    else card.style.transform = '';
   }
 
-  card.addEventListener('touchstart', handleStart);
-  card.addEventListener('touchmove', handleMove);
+  card.addEventListener('touchstart', handleStart, {passive:true});
+  card.addEventListener('touchmove', handleMove, {passive:true});
   card.addEventListener('touchend', handleEnd);
   card.addEventListener('mousedown', handleStart);
   window.addEventListener('mousemove', handleMove);
   window.addEventListener('mouseup', handleEnd);
+
+  renderProfile(profiles[currentIndex] || null);
 </script>
 </body>
 </html>
