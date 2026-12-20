@@ -55,7 +55,7 @@ SEEN_AI_MODEL=gpt-6.3-astra
 
 Use an OpenAI API key with billing enabled and a vision-capable model that supports JSON output. Keep the key only in Railway Variables; never put it in `api-config.js`, GitHub Pages, or browser JavaScript. The default model example above follows OpenAI's current image-input documentation: https://developers.openai.com/api/docs/guides/images-vision
 
-Without both variables, the SEEN AI screen still loads, but the API returns a setup message and does not charge points. The action prices are 25 points for the first analysis, 10 for regenerate, 5 for changing style, and 10 for refining one suggestion. Points are charged only after a usable AI result is returned.
+Without both variables, the SEEN AI screen still loads, but the API returns a setup message and does not charge points. The PWA manifest also registers SEEN as an image share target on compatible installed devices; screenshot upload remains available in browsers that do not support incoming app shares. The action prices are 25 points for the first analysis, 10 for regenerate, 5 for changing style, and 10 for refining one suggestion. Points are charged only after a usable AI result is returned.
 
 ## 3. Add private review-media storage
 
