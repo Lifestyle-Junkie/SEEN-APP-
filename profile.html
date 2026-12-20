@@ -917,21 +917,23 @@
   </div>
 </div>
 
-<input type="file" id="photo-upload" hidden accept="image/*">
+<input type="file" id="photo-upload" accept="image/*" aria-label="Choose a profile photo" style="position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;">
 
 <script>
 (function () {
   'use strict';
 
-  const POINTS_KEY = 'seen_profile_points';
-  const CLAIMED_KEY = 'seen_profile_points_claimed';
-  const DAILY_KEY = 'seen_profile_daily_checkin';
-  const BIO_KEY = 'seen_profile_bio';
-  const TAGS_KEY = 'seen_profile_interests';
-  const PHOTO_KEY = 'seen_profile_photos';
-  const DEFAULT_PROFILE_PHOTO = 'https://randomuser.me/api/portraits/women/44.jpg';
-
+  const KEYS = {
+    points: 'seen_profile_points',
+    claimed: 'seen_profile_points_claimed',
+    daily: 'seen_profile_daily_checkin',
+    bio: 'seen_profile_bio',
+    tags: 'seen_profile_interests',
+    photos: 'seen_profile_photos'
+  };
+  const DEFAULT_PHOTO = 'https://randomuser.me/api/portraits/women/44.jpg';
   const byId = id => document.getElementById(id);
+
   const bioText = byId('bioText');
   const editBioBtn = byId('editBioBtn');
   const tagInput = byId('tagInput');
@@ -939,7 +941,21 @@
   const tagContainer = byId('tagContainer');
   const uploadInput = byId('photo-upload');
   const photoSlots = [byId('slot-1'), byId('slot-2'), byId('slot-3')];
+
+  const cropModal = byId('photoCropModal');
+  const cropStage = byId('photo-crop-stage');
+  const cropImage = byId('photo-crop-image');
+  const cropZoom = byId('photo-crop-zoom');
+  const cropApply = byId('apply-photo-crop');
+
+  let photos = loadPhotos();
   let currentSlotIndex = null;
+  let pendingPhotoUrl = null;
+  let cropZoomValue = 1;
+  let cropOffsetX = 0;
+  let cropOffsetY = 0;
+  let cropLayout = null;
+  let cropDrag = null;
 
   function readJSON(key, fallback) {
     try {
@@ -950,7 +966,7 @@
     }
   }
 
-  function saveJSON(key, value) {
+  function writeJSON(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
       return true;
@@ -959,18 +975,55 @@
     }
   }
 
-  function getPoints() {
-    const value = Number(localStorage.getItem(POINTS_KEY) || 0);
+  function loadPhotos() {
+    const saved = readJSON(KEYS.photos, null);
+    if (saved === null) return [DEFAULT_PHOTO, null, null];
+    return [0, 1, 2].map(index =>
+      Array.isArray(saved) && typeof saved[index] === 'string' && saved[index]
+        ? saved[index]
+        : null
+    );
+  }
+
+  function savePhotos() {
+    if (writeJSON(KEYS.photos, photos)) return true;
+    alert('Your browser could not save this image. Try a smaller photo or remove an older one.');
+    return false;
+  }
+
+  function pointsBalance() {
+    const value = Number(localStorage.getItem(KEYS.points) || 0);
     return Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
   }
 
-  function getClaimed() {
-    const value = readJSON(CLAIMED_KEY, []);
+  function claimedRewards() {
+    const value = readJSON(KEYS.claimed, []);
     return Array.isArray(value) ? value : [];
   }
 
+  function awardOnce(id, amount) {
+    const claimed = claimedRewards();
+    if (claimed.includes(id)) return false;
+    claimed.push(id);
+    writeJSON(KEYS.claimed, claimed);
+    try {
+      localStorage.setItem(KEYS.points, String(pointsBalance() + amount));
+    } catch (error) {
+      console.warn('Could not save reward points.', error);
+      return false;
+    }
+    return true;
+  }
+
+  function dateKeyToday() {
+    const now = new Date();
+    return now.getFullYear() + '-' +
+      String(now.getMonth() + 1).padStart(2, '0') + '-' +
+      String(now.getDate()).padStart(2, '0');
+  }
+
   function renderPoints() {
-    const points = getPoints();
+    const points = pointsBalance();
     const tiers = [
       { name: 'NEWCOMER', floor: 0, next: 250, nextName: 'RISING' },
       { name: 'RISING', floor: 250, next: 750, nextName: 'SPOTLIGHT' },
@@ -995,92 +1048,23 @@
       byId('points-progress').setAttribute('aria-valuenow', String(Math.round(percent)));
     }
 
-    const now = new Date();
-    const dateKey = now.getFullYear() + '-' +
-      String(now.getMonth() + 1).padStart(2, '0') + '-' +
-      String(now.getDate()).padStart(2, '0');
-    function cancelPhotoCrop() {
-    closeCropEditor();
-  }
-
-  byId('cancel-photo-crop').addEventListener('click', cancelPhotoCrop);
-  byId('cancel-photo-crop-secondary').addEventListener('click', cancelPhotoCrop);
-
-  cropApply.addEventListener('click', function () {
-    if (currentSlotIndex === null || !cropLayout) return;
-    cropApply.disabled = true;
-    try {
-      const cropped = buildCroppedPhoto();
-      const slotIndex = currentSlotIndex;
-      const previous = photos[slotIndex];
-      photos[slotIndex] = cropped;
-
-      if (savePhotos()) {
-        renderPhotoSlots();
-        updateDashboard();
-        closeCropEditor();
-      } else {
-        photos[slotIndex] = previous;
-      }
-    } catch (error) {
-      alert(error.message || 'Could not crop this photo.');
-    } finally {
-      cropApply.disabled = false;
-    }
-  });
-
-  cropModal.addEventListener('click', function (event) {
-    if (event.target === cropModal) closeCropEditor();
-  });
-
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && cropModal.classList.contains('is-open')) {
-      closeCropEditor();
-    }
-  });
-
-  window.addEventListener('resize', function () {
-    if (cropModal.classList.contains('is-open')) updateCropLayout();
-  });
-
-  const dailyButton = byId('claim-daily-points');
+    const dailyButton = byId('claim-daily-points');
     if (dailyButton) {
-      const claimedToday = localStorage.getItem(DAILY_KEY) === dateKey;
+      const claimedToday = localStorage.getItem(KEYS.daily) === dateKeyToday();
       dailyButton.disabled = claimedToday;
       dailyButton.textContent = claimedToday ? 'CLAIMED TODAY' : 'CLAIM +10';
     }
   }
 
-  function setPoints(value) {
+  function savePoints(value) {
     try {
-      localStorage.setItem(POINTS_KEY, String(Math.max(0, Math.floor(value))));
+      localStorage.setItem(KEYS.points, String(Math.max(0, Math.floor(value))));
+      renderPoints();
+      return true;
     } catch (error) {
-      console.warn('Unable to save SEEN points in this browser.', error);
+      alert('Your points could not be saved in this browser.');
+      return false;
     }
-    renderPoints();
-  }
-
-  function awardOnce(id, amount) {
-    const claimed = getClaimed();
-    if (claimed.includes(id)) return false;
-    claimed.push(id);
-    saveJSON(CLAIMED_KEY, claimed);
-    setPoints(getPoints() + amount);
-    return true;
-  }
-
-  let photos = loadPhotos();
-
-  function loadPhotos() {
-    const saved = readJSON(PHOTO_KEY, null);
-    if (saved === null) return [DEFAULT_PROFILE_PHOTO, null, null];
-    return [0, 1, 2].map(index =>
-      typeof saved[index] === 'string' && saved[index] ? saved[index] : null
-    );
-  }
-
-  function photoCount() {
-    return photos.filter(Boolean).length;
   }
 
   function bioIsComplete() {
@@ -1092,56 +1076,61 @@
     return tagContainer ? tagContainer.querySelectorAll('.tag').length : 0;
   }
 
+  function photoCount() {
+    return photos.filter(Boolean).length;
+  }
+
   function updateDashboard() {
     const count = interestCount();
-    const photosFilled = photoCount();
+    const filledPhotos = photoCount();
     const bioDone = bioIsComplete();
     const interestsDone = count >= 3;
+    const claimed = claimedRewards();
 
     if (byId('interest-count-stat')) byId('interest-count-stat').textContent = String(count);
-    if (byId('photo-count-stat')) byId('photo-count-stat').textContent = String(photosFilled);
-    if (byId('gallery-count-label')) byId('gallery-count-label').textContent = photosFilled + ' OF 3';
+    if (byId('photo-count-stat')) byId('photo-count-stat').textContent = String(filledPhotos);
+    if (byId('gallery-count-label')) byId('gallery-count-label').textContent = filledPhotos + ' OF 3';
 
     const completion = 10 +
       (bioDone ? 35 : 0) +
       (interestsDone ? 30 : Math.min(15, count * 5)) +
-      (photosFilled > 1 ? 25 : 0);
+      (filledPhotos > 1 ? 25 : 0);
     if (byId('profile-completion-stat')) {
       byId('profile-completion-stat').textContent = Math.min(100, completion) + '%';
     }
 
-    const claimed = getClaimed();
-    const bioTask = byId('bio-points-task');
-    const interestTask = byId('interest-points-task');
-    if (bioTask) {
-      bioTask.classList.toggle('is-complete', bioDone || claimed.includes('bio'));
+    if (byId('bio-points-task')) {
+      byId('bio-points-task').classList.toggle('is-complete', bioDone || claimed.includes('bio'));
       byId('bio-task-reward').textContent = claimed.includes('bio')
         ? 'EARNED ✓'
         : (bioDone ? 'COMPLETE' : '+40 PTS');
     }
-    if (interestTask) {
-      interestTask.classList.toggle('is-complete', interestsDone || claimed.includes('interests'));
+    if (byId('interest-points-task')) {
+      byId('interest-points-task').classList.toggle('is-complete', interestsDone || claimed.includes('interests'));
       byId('interest-task-reward').textContent = claimed.includes('interests')
         ? 'EARNED ✓'
         : (interestsDone ? 'COMPLETE' : '+25 PTS');
     }
     if (byId('gallery-points-task')) {
-      byId('gallery-points-task').classList.toggle('is-complete', photosFilled > 1);
+      byId('gallery-points-task').classList.toggle('is-complete', filledPhotos > 1);
     }
 
-    if (bioDone && awardOnce('bio', 40) && byId('bio-task-reward')) {
+    if (bioDone) awardOnce('bio', 40);
+    if (interestsDone) awardOnce('interests', 25);
+    renderPoints();
+
+    if (claimedRewards().includes('bio') && byId('bio-task-reward')) {
       byId('bio-task-reward').textContent = 'EARNED ✓';
     }
-    if (interestsDone && awardOnce('interests', 25) && byId('interest-task-reward')) {
+    if (claimedRewards().includes('interests') && byId('interest-task-reward')) {
       byId('interest-task-reward').textContent = 'EARNED ✓';
     }
-    renderPoints();
   }
 
   function saveTags() {
-    const tags = Array.from(tagContainer.querySelectorAll('.tag span'))
+    const values = Array.from(tagContainer.querySelectorAll('.tag span'))
       .map(node => node.textContent);
-    saveJSON(TAGS_KEY, tags);
+    writeJSON(KEYS.tags, values);
   }
 
   function createTag(value) {
@@ -1167,6 +1156,7 @@
   }
 
   function addTag() {
+    if (!tagInput || !tagContainer) return;
     let value = tagInput.value.trim().replace(/^#+/, '');
     if (!value) return;
     value = '#' + value.replace(/\s+/g, '');
@@ -1182,14 +1172,6 @@
     tagInput.value = '';
     saveTags();
     updateDashboard();
-  }
-
-  function savePhotos() {
-    if (!saveJSON(PHOTO_KEY, photos)) {
-      alert('Your browser could not save this photo. Try a smaller image or remove an older photo.');
-      return false;
-    }
-    return true;
   }
 
   function updateMainAvatar() {
@@ -1210,8 +1192,8 @@
     photoSlots.forEach((slot, index) => {
       if (!slot) return;
       slot.innerHTML = '';
-
       const source = photos[index];
+
       slot.classList.toggle('has-photo', Boolean(source));
       slot.style.border = source ? 'none' : '';
       slot.setAttribute('role', 'button');
@@ -1234,12 +1216,13 @@
         remove.setAttribute('aria-label', 'Delete photo ' + (index + 1));
         remove.addEventListener('click', function (event) {
           event.stopPropagation();
+          const previous = photos[index];
           photos[index] = null;
           if (savePhotos()) {
             renderPhotoSlots();
             updateDashboard();
           } else {
-            photos[index] = source;
+            photos[index] = previous;
           }
         });
         slot.appendChild(remove);
@@ -1278,24 +1261,12 @@
   function openPhotoPicker(index) {
     currentSlotIndex = index;
     if (!uploadInput) {
-      alert('Photo upload is unavailable on this page.');
+      alert('Photo upload input is missing. Please refresh the page.');
       return;
     }
     uploadInput.value = '';
     uploadInput.click();
   }
-
-  const cropModal = byId('photoCropModal');
-  const cropStage = byId('photo-crop-stage');
-  const cropImage = byId('photo-crop-image');
-  const cropZoom = byId('photo-crop-zoom');
-  const cropApply = byId('apply-photo-crop');
-  let pendingPhotoUrl = null;
-  let cropZoomValue = 1;
-  let cropOffsetX = 0;
-  let cropOffsetY = 0;
-  let cropLayout = null;
-  let cropDrag = null;
 
   function closeCropEditor() {
     if (cropModal) {
@@ -1304,7 +1275,7 @@
     }
     if (pendingPhotoUrl) URL.revokeObjectURL(pendingPhotoUrl);
     pendingPhotoUrl = null;
-    cropImage.removeAttribute('src');
+    if (cropImage) cropImage.removeAttribute('src');
     cropLayout = null;
     cropDrag = null;
     currentSlotIndex = null;
@@ -1312,7 +1283,8 @@
   }
 
   function updateCropLayout() {
-    if (!cropImage.naturalWidth || !cropStage.clientWidth) return;
+    if (!cropImage || !cropImage.naturalWidth || !cropStage || !cropStage.clientWidth) return;
+
     const stageWidth = cropStage.clientWidth;
     const stageHeight = cropStage.clientHeight;
     const inset = Math.min(22, Math.floor(Math.min(stageWidth, stageHeight) * 0.08));
@@ -1320,6 +1292,7 @@
     const cropY = inset;
     const cropWidth = stageWidth - inset * 2;
     const cropHeight = stageHeight - inset * 2;
+
     const fitScale = Math.max(cropWidth / cropImage.naturalWidth, cropHeight / cropImage.naturalHeight);
     const scale = fitScale * cropZoomValue;
     const imageWidth = cropImage.naturalWidth * scale;
@@ -1334,6 +1307,7 @@
 
     cropOffsetX = left - (cropX + (cropWidth - imageWidth) / 2);
     cropOffsetY = top - (cropY + (cropHeight - imageHeight) / 2);
+
     cropImage.style.width = imageWidth + 'px';
     cropImage.style.height = imageHeight + 'px';
     cropImage.style.left = left + 'px';
@@ -1343,6 +1317,11 @@
 
   function openCropEditor(file) {
     return new Promise((resolve, reject) => {
+      if (!cropImage || !cropModal || !cropStage || !cropZoom) {
+        reject(new Error('The photo editor could not load. Refresh the page and try again.'));
+        return;
+      }
+
       pendingPhotoUrl = URL.createObjectURL(file);
       cropImage.onload = function () {
         cropZoomValue = 1;
@@ -1363,55 +1342,151 @@
   }
 
   function buildCroppedPhoto() {
-    if (!cropLayout || !cropImage.naturalWidth) {
+    if (!cropLayout || !cropImage || !cropImage.naturalWidth) {
       throw new Error('Select a photo before applying the crop.');
     }
+
     const { cropWidth, cropHeight, cropX, cropY, scale, left, top } = cropLayout;
     const sourceX = Math.max(0, Math.min(cropImage.naturalWidth, (cropX - left) / scale));
     const sourceY = Math.max(0, Math.min(cropImage.naturalHeight, (cropY - top) / scale));
     const sourceWidth = Math.min(cropImage.naturalWidth - sourceX, cropWidth / scale);
     const sourceHeight = Math.min(cropImage.naturalHeight - sourceY, cropHeight / scale);
+
     const output = document.createElement('canvas');
     output.width = 640;
     output.height = 640;
     const context = output.getContext('2d');
     if (!context) throw new Error('Photo editing is not supported in this browser.');
-    context.drawImage(cropImage, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, output.width, output.height);
+
+    context.drawImage(
+      cropImage, sourceX, sourceY, sourceWidth, sourceHeight,
+      0, 0, output.width, output.height
+    );
     return output.toDataURL('image/jpeg', 0.84);
   }
 
-  cropZoom.addEventListener('input', function () {
-    cropZoomValue = Number(cropZoom.value) || 1;
-    updateCropLayout();
-  });
+  // Restore existing profile text and interests.
+  if (bioText) {
+    const savedBio = localStorage.getItem(KEYS.bio);
+    if (savedBio) bioText.textContent = savedBio;
 
-  cropStage.addEventListener('pointerdown', function (event) {
-    if (!cropImage.naturalWidth) return;
-    cropDrag = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      offsetX: cropOffsetX,
-      offsetY: cropOffsetY
-    };
-    cropStage.classList.add('is-dragging');
-    cropStage.setPointerCapture(event.pointerId);
-  });
-
-  cropStage.addEventListener('pointermove', function (event) {
-    if (!cropDrag || cropDrag.pointerId !== event.pointerId) return;
-    cropOffsetX = cropDrag.offsetX + event.clientX - cropDrag.startX;
-    cropOffsetY = cropDrag.offsetY + event.clientY - cropDrag.startY;
-    updateCropLayout();
-  });
-
-  function stopCropDrag(event) {
-    if (!cropDrag || cropDrag.pointerId !== event.pointerId) return;
-    cropDrag = null;
-    cropStage.classList.remove('is-dragging');
+    bioText.addEventListener('blur', function () {
+      try {
+        localStorage.setItem(KEYS.bio, bioText.textContent.trim());
+      } catch (error) {
+        console.warn('Could not save the profile bio.', error);
+      }
+      bioText.contentEditable = 'false';
+      updateDashboard();
+    });
   }
-  cropStage.addEventListener('pointerup', stopCropDrag);
-  cropStage.addEventListener('pointercancel', stopCropDrag);
+
+  const savedTags = readJSON(KEYS.tags, []);
+  if (Array.isArray(savedTags) && tagContainer) {
+    savedTags.forEach(value => {
+      if (typeof value === 'string' && value.trim()) createTag(value);
+    });
+  }
+
+  if (editBioBtn && bioText) {
+    editBioBtn.addEventListener('click', function () {
+      if (bioText.textContent.trim() === 'Write your bio here...') bioText.textContent = '';
+      bioText.contentEditable = 'true';
+      bioText.focus();
+      const range = document.createRange();
+      const selection = window.getSelection();
+      range.selectNodeContents(bioText);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+  }
+
+  if (addTagBtn) addTagBtn.addEventListener('click', addTag);
+  if (tagInput) {
+    tagInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addTag();
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-jump]').forEach(button => {
+    button.addEventListener('click', function () {
+      const target = byId(button.dataset.jump);
+      if (!target) return;
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (target === bioText) {
+        bioText.contentEditable = 'true';
+        window.setTimeout(() => bioText.focus(), 250);
+      } else if (target === tagInput) {
+        window.setTimeout(() => tagInput.focus(), 250);
+      }
+    });
+  });
+
+  photoSlots.forEach((slot, index) => {
+    if (!slot) return;
+    slot.addEventListener('click', function (event) {
+      if (event.target.closest('.photo-remove-btn')) return;
+      openPhotoPicker(index);
+    });
+    slot.addEventListener('keydown', function (event) {
+      if ((event.key === 'Enter' || event.key === ' ') && event.target === slot) {
+        event.preventDefault();
+        openPhotoPicker(index);
+      }
+    });
+  });
+
+  const avatarControl = byId('identity-avatar-control');
+  if (avatarControl) {
+    avatarControl.addEventListener('click', () => openPhotoPicker(0));
+    avatarControl.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openPhotoPicker(0);
+      }
+    });
+  }
+
+  if (cropZoom) {
+    cropZoom.addEventListener('input', function () {
+      cropZoomValue = Number(cropZoom.value) || 1;
+      updateCropLayout();
+    });
+  }
+
+  if (cropStage) {
+    cropStage.addEventListener('pointerdown', function (event) {
+      if (!cropImage || !cropImage.naturalWidth) return;
+      cropDrag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        offsetX: cropOffsetX,
+        offsetY: cropOffsetY
+      };
+      cropStage.classList.add('is-dragging');
+      if (cropStage.setPointerCapture) cropStage.setPointerCapture(event.pointerId);
+    });
+
+    cropStage.addEventListener('pointermove', function (event) {
+      if (!cropDrag || cropDrag.pointerId !== event.pointerId) return;
+      cropOffsetX = cropDrag.offsetX + event.clientX - cropDrag.startX;
+      cropOffsetY = cropDrag.offsetY + event.clientY - cropDrag.startY;
+      updateCropLayout();
+    });
+
+    function stopCropDrag(event) {
+      if (!cropDrag || cropDrag.pointerId !== event.pointerId) return;
+      cropDrag = null;
+      cropStage.classList.remove('is-dragging');
+    }
+    cropStage.addEventListener('pointerup', stopCropDrag);
+    cropStage.addEventListener('pointercancel', stopCropDrag);
+  }
 
   if (uploadInput) {
     uploadInput.addEventListener('change', async function (event) {
@@ -1434,24 +1509,69 @@
     });
   }
 
+  function cancelPhotoCrop() {
+    closeCropEditor();
+  }
+  const cancelCropButton = byId('cancel-photo-crop');
+  const cancelCropSecondary = byId('cancel-photo-crop-secondary');
+  if (cancelCropButton) cancelCropButton.addEventListener('click', cancelPhotoCrop);
+  if (cancelCropSecondary) cancelCropSecondary.addEventListener('click', cancelPhotoCrop);
+
+  if (cropApply) {
+    cropApply.addEventListener('click', function () {
+      if (currentSlotIndex === null || !cropLayout) return;
+      cropApply.disabled = true;
+
+      try {
+        const cropped = buildCroppedPhoto();
+        const slotIndex = currentSlotIndex;
+        const previous = photos[slotIndex];
+        photos[slotIndex] = cropped;
+
+        if (savePhotos()) {
+          renderPhotoSlots();
+          updateDashboard();
+          closeCropEditor();
+        } else {
+          photos[slotIndex] = previous;
+        }
+      } catch (error) {
+        alert(error.message || 'Could not crop this photo.');
+      } finally {
+        cropApply.disabled = false;
+      }
+    });
+  }
+
+  if (cropModal) {
+    cropModal.addEventListener('click', function (event) {
+      if (event.target === cropModal) closeCropEditor();
+    });
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && cropModal && cropModal.classList.contains('is-open')) {
+      closeCropEditor();
+    }
+  });
+
+  window.addEventListener('resize', function () {
+    if (cropModal && cropModal.classList.contains('is-open')) updateCropLayout();
+  });
+
   const dailyButton = byId('claim-daily-points');
   if (dailyButton) {
     dailyButton.addEventListener('click', function () {
-      const now = new Date();
-      const dateKey = now.getFullYear() + '-' +
-        String(now.getMonth() + 1).padStart(2, '0') + '-' +
-        String(now.getDate()).padStart(2, '0');
-
-      if (localStorage.getItem(DAILY_KEY) === dateKey) return;
+      const today = dateKeyToday();
+      if (localStorage.getItem(KEYS.daily) === today) return;
 
       try {
-        localStorage.setItem(DAILY_KEY, dateKey);
+        localStorage.setItem(KEYS.daily, today);
       } catch (error) {
         alert('Your daily points could not be saved in this browser.');
         return;
       }
-
-      setPoints(getPoints() + 10);
+      savePoints(pointsBalance() + 10);
     });
   }
 
@@ -1477,7 +1597,7 @@
 
       byId('previewModal').style.display = 'grid';
       if (bioText) {
-        try { localStorage.setItem(BIO_KEY, bioText.textContent.trim()); } catch (error) { /* Storage may be unavailable. */ }
+        try { localStorage.setItem(KEYS.bio, bioText.textContent.trim()); } catch (error) {}
       }
       saveTags();
       updateDashboard();
@@ -1486,12 +1606,11 @@
 
   const closePreview = byId('closePreview');
   if (closePreview) {
-    closePreview.addEventListener('click', () => {
+    closePreview.addEventListener('click', function () {
       byId('previewModal').style.display = 'none';
     });
   }
 
-  // Initialize photo controls, points, and dashboard after all helpers exist.
   renderPhotoSlots();
   renderPoints();
   updateDashboard();
