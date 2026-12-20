@@ -471,15 +471,6 @@
       color:#fff; background:rgba(8,8,14,.72); font-size:23px; line-height:1;
       cursor:pointer; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
     }
-    .profile-gallery-arrow {
-      position:absolute; top:50%; z-index:6; width:38px; height:52px;
-      transform:translateY(-50%); border:0; border-radius:12px;
-      color:#fff; background:rgba(8,8,14,.24); font-size:30px; line-height:1;
-      text-shadow:0 2px 8px #000; cursor:pointer;
-    }
-    .profile-gallery-arrow:active { background:rgba(8,8,14,.55); }
-    .profile-gallery-arrow.prev { left:8px; }
-    .profile-gallery-arrow.next { right:8px; }
     .profile-photo-count {
       position:absolute; top:calc(env(safe-area-inset-top, 0px) + 26px); left:50%;
       z-index:3; transform:translateX(-50%); padding:4px 9px;
@@ -1006,8 +997,6 @@
       });
       progress.appendChild(segment);
     });
-    item.querySelector('.profile-gallery-arrow.prev').hidden = photos.length < 2;
-    item.querySelector('.profile-gallery-arrow.next').hidden = photos.length < 2;
   }
 
   function advanceFeedPhoto(item,direction) {
@@ -1086,8 +1075,6 @@
       <span class="profile-photo-count"></span>
       <span class="profile-swipe-cue pass">PASS</span>
       <span class="profile-swipe-cue like">LIKE</span>
-      <button class="profile-gallery-arrow prev" type="button" aria-label="Previous photo">‹</button>
-      <button class="profile-gallery-arrow next" type="button" aria-label="Next photo">›</button>
       <span class="profile-gallery-hint">Swipe left to pass · right to like · scroll for more</span>
     `;
 
@@ -1135,8 +1122,6 @@
     info.append(nameRow,location,distance,bio,tag,actions);
     item.append(gallery,info);
 
-    item.querySelector('.profile-gallery-arrow.prev').addEventListener('click',() => advanceFeedPhoto(item,-1));
-    item.querySelector('.profile-gallery-arrow.next').addEventListener('click',() => advanceFeedPhoto(item,1));
     item.querySelector('.profile-gallery-photo').addEventListener('click',() => advanceFeedPhoto(item,1));
 
     gallery.addEventListener('pointerdown',event => {
