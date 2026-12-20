@@ -511,6 +511,44 @@
       }
     }
 
+      .meet-check-panel {
+      flex: 0 0 auto;
+      padding: 11px 14px;
+      border-top: 1px solid rgba(196,181,253,.16);
+      background: linear-gradient(135deg,rgba(34,27,52,.96),rgba(9,8,15,.98));
+      max-height: 42vh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .meet-check-panel[hidden], .meet-review-box[hidden] { display:none !important; }
+    .meet-check-kicker { color:#c4b5fd; font-size:8px; font-weight:900; letter-spacing:1.4px; }
+    .meet-check-title { color:#fff; font-size:12px; font-weight:900; margin-top:3px; }
+    .meet-check-copy { color:#aaa4b8; font-size:9px; line-height:1.45; margin-top:3px; }
+    .meet-check-action {
+      margin-top:8px; padding:8px 12px; border-radius:10px;
+      background:#c4b5fd; color:#171226; font-size:9px; font-weight:900;
+      letter-spacing:.5px; cursor:pointer;
+    }
+    .meet-check-status {
+      color:#d9d1ef; font-size:9px; line-height:1.5; margin-top:7px;
+    }
+    .meet-check-status a { color:#c4b5fd; font-weight:900; text-decoration:underline; margin-left:4px; }
+    .meet-review-box { margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,.1); }
+    .meet-review-box h4 { color:#fff; font-size:11px; font-weight:900; }
+    .meet-review-box p { color:#aaa4b8; font-size:9px; margin-top:3px; }
+    .meet-review-box select, .meet-review-box textarea {
+      display:block; width:100%; margin-top:7px; padding:8px 10px;
+      color:#f7f3ff; background:#11101a; border:1px solid rgba(196,181,253,.2);
+      border-radius:9px; font-size:10px; outline:none;
+    }
+    .meet-review-box textarea { min-height:54px; resize:vertical; }
+    .meet-review-box select:focus, .meet-review-box textarea:focus { border-color:#c4b5fd; }
+    .meet-review-actions { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+    .meet-review-secondary {
+      margin-top:8px; padding:7px 10px; border:1px solid rgba(196,181,253,.25);
+      color:#c4b5fd; border-radius:9px; font-size:8px; font-weight:800; cursor:pointer;
+    }
+    .meet-review-result { margin-top:8px; padding:8px 10px; border-radius:9px; background:rgba(196,181,253,.08); color:#e7ddff; font-size:9px; }
   </style>
 </head>
 <body>
@@ -582,6 +620,31 @@
     <div class="messages" id="chat-messages">
       <div class="messages-content" role="log" aria-live="polite" aria-relevant="additions text"></div>
     </div>
+    <section class="meet-check-panel" id="meet-check-panel" hidden aria-label="Meeting confirmation and reviews">
+      <div class="meet-check-kicker">SEEN MEET CHECK</div>
+      <div class="meet-check-title" id="meet-check-title">Did you meet in person?</div>
+      <p class="meet-check-copy" id="meet-check-copy">Both people must confirm independently before a review can be left.</p>
+      <button type="button" class="meet-check-action" id="send-meet-check">Ask if you met</button>
+      <div class="meet-check-status" id="meet-check-status" aria-live="polite"></div>
+      <div class="meet-review-box" id="meet-review-box" hidden>
+        <h4>Meeting verified. Leave a review.</h4>
+        <p>Only verified meetups can receive reviews on SEEN.</p>
+        <div id="meet-review-form">
+          <select id="meet-review-rating" aria-label="Your rating">
+            <option value="5">★★★★★ — 5 stars</option>
+            <option value="4">★★★★☆ — 4 stars</option>
+            <option value="3">★★★☆☆ — 3 stars</option>
+            <option value="2">★★☆☆☆ — 2 stars</option>
+            <option value="1">★☆☆☆☆ — 1 star</option>
+          </select>
+          <textarea id="meet-review-text" maxlength="500" placeholder="How was your experience?"></textarea>
+          <button type="button" class="meet-check-action" id="submit-meet-review">Submit review</button>
+        </div>
+        <div class="meet-review-result" id="meet-review-result" hidden></div>
+        <button type="button" class="meet-review-secondary" id="simulate-contact-review" hidden>TEST: Simulate their review</button>
+        <div class="meet-review-result" id="contact-review-result" hidden></div>
+      </div>
+    </section>
     <div class="message-box">
       <textarea type="text" class="message-input" placeholder="Type message..."></textarea>
       <button type="submit" class="message-submit">Send</button>
@@ -630,8 +693,22 @@
       headerAvatar.src = `https://i.pravatar.cc/150?u=${encodeURIComponent(contactName.toLowerCase())}`;
       headerAvatar.alt = contactName;
     }
-    const contactAvatarUrl = `https://i.pravatar.cc/150?u=${encodeURIComponent(contactName.toLowerCase())}`;
-    const contactProfilePhotoUrl = `https://i.pravatar.cc/500?u=${encodeURIComponent(contactName.toLowerCase())}`;
+    const matchId = urlParams.get('id') || contactName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    function readStoredList(key) {
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(value) ? value : [];
+      } catch (error) { return []; }
+    }
+    function writeStoredList(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+      catch (error) { console.warn('Could not save demo meeting data.', error); return false; }
+    }
+    const matchedProfile = readStoredList('seen_demo_matches').find(item =>
+      String(item.id) === String(matchId) || String(item.name || '').toLowerCase() === contactName.toLowerCase()
+    ) || null;
+    const contactAvatarUrl = (matchedProfile && matchedProfile.avatar) || `https://i.pravatar.cc/150?u=${encodeURIComponent(contactName.toLowerCase())}`;
+    const contactProfilePhotoUrl = (matchedProfile && matchedProfile.avatar) || `https://i.pravatar.cc/500?u=${encodeURIComponent(contactName.toLowerCase())}`;
     const profileBackdrop = document.getElementById('contact-profile-backdrop');
     const profileName = document.getElementById('contact-profile-name');
     const profilePhoto = document.getElementById('contact-profile-photo');
@@ -639,9 +716,9 @@
     const profileStatusText = document.getElementById('contact-profile-status-text');
     const profileMeta = document.getElementById('contact-profile-meta');
     const profileBio = document.getElementById('contact-profile-bio');
-    const profileAge = urlParams.get('age');
-    const profileLocation = urlParams.get('location');
-    const profileDescription = urlParams.get('bio');
+    const profileAge = urlParams.get('age') || (matchedProfile && matchedProfile.age ? String(matchedProfile.age) : '');
+    const profileLocation = urlParams.get('location') || (matchedProfile && matchedProfile.location) || '';
+    const profileDescription = urlParams.get('bio') || (matchedProfile && matchedProfile.bio) || '';
 
     profileName.textContent = contactName;
     profilePhoto.src = contactProfilePhotoUrl;
@@ -686,6 +763,134 @@
     profileBackdrop.addEventListener('click', event => {
       if (event.target === profileBackdrop) closeContactProfile();
     });
+    // Demo meeting verification: both sides must independently confirm YES.
+    const meetPanel = document.getElementById('meet-check-panel');
+    const sendMeetCheckButton = document.getElementById('send-meet-check');
+    const meetStatus = document.getElementById('meet-check-status');
+    const meetReviewBox = document.getElementById('meet-review-box');
+    const meetReviewForm = document.getElementById('meet-review-form');
+    const meetReviewRating = document.getElementById('meet-review-rating');
+    const meetReviewText = document.getElementById('meet-review-text');
+    const submitMeetReview = document.getElementById('submit-meet-review');
+    const simulateContactReview = document.getElementById('simulate-contact-review');
+    const MEETINGS_KEY = 'seen_demo_meeting_checks';
+
+    function getMeetings() { return readStoredList(MEETINGS_KEY); }
+    function saveMeetings(meetings) { return writeStoredList(MEETINGS_KEY, meetings); }
+    function currentMeeting() {
+      return getMeetings().find(item => String(item.matchId) === String(matchId)) || null;
+    }
+    function refreshMeetPanel() {
+      if (!meetPanel) return;
+      meetPanel.hidden = !matchedProfile;
+      if (!matchedProfile) return;
+
+      const meeting = currentMeeting();
+      meetReviewBox.hidden = !(meeting && meeting.status === 'verified');
+      if (!meeting) {
+        sendMeetCheckButton.hidden = false;
+        sendMeetCheckButton.textContent = 'Ask if you met';
+        meetStatus.textContent = 'When you are ready, send a meeting check. Your match will be asked to confirm too.';
+        return;
+      }
+
+      sendMeetCheckButton.hidden = true;
+      if (meeting.status === 'not_met') {
+        meetStatus.textContent = 'You indicated that you have not met yet. No review is available.';
+      } else if (meeting.status === 'verified') {
+        meetStatus.textContent = 'Both you and ' + contactName + ' confirmed the meetup. Reviews are unlocked.';
+      } else if (meeting.userConfirmed === true && meeting.otherConfirmed !== true) {
+        meetStatus.textContent = 'You confirmed that you met. Waiting for ' + contactName + ' to confirm.';
+      } else if (meeting.otherConfirmed === true && meeting.userConfirmed !== true) {
+        meetStatus.textContent = contactName + ' confirmed that you met. Please confirm in Notifications.';
+      } else {
+        meetStatus.textContent = 'Meeting check sent. Confirm independently in Notifications when you are ready.';
+      }
+
+      if (meeting.status === 'verified') {
+        const ownReview = meeting.userReview;
+        const theirReview = meeting.otherReview;
+        meetReviewForm.hidden = Boolean(ownReview);
+        const ownResult = document.getElementById('meet-review-result');
+        ownResult.hidden = !ownReview;
+        ownResult.textContent = ownReview
+          ? 'Your review: ' + ownReview.rating + '/5 — ' + ownReview.comment
+          : '';
+        simulateContactReview.hidden = !ownReview || Boolean(theirReview);
+        const otherResult = document.getElementById('contact-review-result');
+        otherResult.hidden = !theirReview;
+        otherResult.textContent = theirReview
+          ? contactName + "'s review: " + theirReview.rating + '/5 — ' + theirReview.comment
+          : (ownReview ? 'Your review is saved. The other person can leave theirs independently.' : '');
+      }
+    }
+
+    if (meetPanel && matchedProfile) {
+      refreshMeetPanel();
+    }
+    if (sendMeetCheckButton) sendMeetCheckButton.addEventListener('click', function () {
+      if (!matchedProfile) return;
+      const meetings = getMeetings();
+      const existingIndex = meetings.findIndex(item => String(item.matchId) === String(matchId));
+      const record = {
+        id: 'meet-' + matchId,
+        matchId: matchId,
+        name: contactName,
+        avatar: contactAvatarUrl,
+        status: 'pending',
+        userConfirmed: null,
+        otherConfirmed: null,
+        userReview: null,
+        otherReview: null,
+        createdAt: new Date().toISOString()
+      };
+      if (existingIndex >= 0) meetings[existingIndex] = record;
+      else meetings.unshift(record);
+      if (!saveMeetings(meetings)) return;
+
+      const unread = readStoredList('seen_activity_unread');
+      if (!unread.includes(record.id)) unread.unshift(record.id);
+      writeStoredList('seen_activity_unread', unread);
+      window.dispatchEvent(new StorageEvent('storage', {key:'seen_activity_unread'}));
+      refreshMeetPanel();
+      meetStatus.innerHTML = 'Meeting check sent. <a href="notification.html">Open Notifications</a> to confirm.';
+    });
+
+    if (submitMeetReview) submitMeetReview.addEventListener('click', function () {
+      const comment = meetReviewText.value.trim();
+      if (comment.length < 8) {
+        alert('Please write at least a few words about your experience.');
+        meetReviewText.focus();
+        return;
+      }
+      const meetings = getMeetings();
+      const index = meetings.findIndex(item => String(item.matchId) === String(matchId));
+      if (index < 0 || meetings[index].status !== 'verified') return;
+      meetings[index].userReview = {
+        rating: Number(meetReviewRating.value) || 5,
+        comment: comment,
+        createdAt: new Date().toISOString()
+      };
+      if (saveMeetings(meetings)) refreshMeetPanel();
+    });
+
+    if (simulateContactReview) simulateContactReview.addEventListener('click', function () {
+      const meetings = getMeetings();
+      const index = meetings.findIndex(item => String(item.matchId) === String(matchId));
+      if (index < 0 || meetings[index].status !== 'verified' || !meetings[index].userReview) return;
+      meetings[index].otherReview = {
+        rating: 5,
+        comment: 'Had a great time meeting you. Great conversation and energy!',
+        createdAt: new Date().toISOString(),
+        demo: true
+      };
+      if (saveMeetings(meetings)) refreshMeetPanel();
+    });
+
+    window.addEventListener('storage', event => {
+      if (event.key === MEETINGS_KEY || event.key === 'seen_demo_matches') refreshMeetPanel();
+    });
+
     var $messages = $('.messages-content'),
         d, h, m,
         i = 0;
