@@ -92,6 +92,24 @@
     .action-pill { padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
     .liked { background: var(--clr-green); color: black; }
     .request { background: #a78bfa; color: white; }
+    .meet-check-card {
+      background:linear-gradient(135deg,rgba(167,139,250,.15),rgba(255,255,255,.045));
+      border:1px solid rgba(196,181,253,.26);
+      border-radius:20px;
+      padding:15px;
+      margin:0 0 14px;
+    }
+    .meet-check-card .meet-heading { color:#fff;font-weight:800;font-size:13px; }
+    .meet-check-card .meet-copy { color:#b9b2ca;font-size:10px;line-height:1.5;margin-top:5px; }
+    .meet-check-actions { display:flex;flex-wrap:wrap;gap:8px;margin-top:12px; }
+    .meet-check-actions button,.meet-check-actions a {
+      border:1px solid rgba(196,181,253,.28);
+      border-radius:999px;padding:8px 12px;font-size:9px;font-weight:900;
+      text-decoration:none;cursor:pointer;
+    }
+    .meet-yes-button,.meet-review-link { background:#c4b5fd;color:#171226; }
+    .meet-no-button,.meet-sim-button { background:rgba(255,255,255,.06);color:#e5ddf7; }
+    .meet-check-note { color:#c4b5fd;font-size:9px;margin-top:9px; }
     .nav-bar {
       position: fixed;
       bottom: 0;
@@ -274,6 +292,7 @@
     </div>
     <div class="action-pill request" onclick="acceptRequest('Mia', 'mia', 'Hey cutie, let\'s talk')">Approve</div>
   </div>
+  <div id="meeting-check-notifications" aria-live="polite"></div>
 </div>
 
 <nav class="nav-bar">
@@ -286,59 +305,171 @@
 </nav>
 
 <script>
-  // Recent Activity is marked as read as soon as the page is opened.
-  // This is separate from any Approve action on an individual chat request.
+  const MEETINGS_KEY = 'seen_demo_meeting_checks';
+  const ACTIVITY_KEY = 'seen_activity_unread';
+
+  function readList(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(value) ? value : [];
+    } catch (error) { return []; }
+  }
+  function writeList(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (error) { console.warn('Could not save notification state.', error); return false; }
+  }
+  function saveMeetingRecords(meetings) { return writeList(MEETINGS_KEY, meetings); }
+
+  function buildActionButton(label, action, className, meetingId) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.dataset.action = action;
+    button.dataset.meetingId = meetingId;
+    button.className = className;
+    return button;
+  }
+
+  function renderMeetingNotifications() {
+    const container = document.getElementById('meeting-check-notifications');
+    if (!container) return;
+    container.innerHTML = '';
+    const meetings = readList(MEETINGS_KEY);
+    meetings.forEach(meeting => {
+      const card = document.createElement('section');
+      card.className = 'meet-check-card';
+      card.dataset.notificationId = meeting.id || ('meet-' + meeting.matchId);
+
+      const heading = document.createElement('div');
+      heading.className = 'meet-heading';
+      const copy = document.createElement('p');
+      copy.className = 'meet-copy';
+      const actions = document.createElement('div');
+      actions.className = 'meet-check-actions';
+
+      if (meeting.status === 'verified') {
+        heading.textContent = 'You and ' + meeting.name + ' confirmed you met.';
+        copy.textContent = 'The meetup is verified. Both people can now leave an independent review.';
+        const link = document.createElement('a');
+        link.className = 'meet-review-link';
+        link.textContent = meeting.userReview ? 'View your review' : 'Leave a review';
+        link.href = 'Texting.html?id=' + encodeURIComponent(meeting.matchId) + '&name=' + encodeURIComponent(meeting.name) + '&review=1';
+        actions.appendChild(link);
+        if (meeting.userReview && !meeting.otherReview) {
+          const note = document.createElement('div');
+          note.className = 'meet-check-note';
+          note.textContent = 'Your review is saved. Waiting for ' + meeting.name + ' to leave theirs.';
+          card.appendChild(note);
+        }
+        if (meeting.otherReview) {
+          const note = document.createElement('div');
+          note.className = 'meet-check-note';
+          note.textContent = 'Both reviews have been submitted.';
+          card.appendChild(note);
+        }
+      } else if (meeting.status === 'not_met' || meeting.userConfirmed === false) {
+        heading.textContent = 'Meetup not confirmed';
+        copy.textContent = 'You indicated that you have not met ' + meeting.name + '. Reviews remain locked.';
+      } else if (meeting.userConfirmed === true && meeting.otherConfirmed === true) {
+        heading.textContent = 'Meetup verified';
+        copy.textContent = 'Both people confirmed. Reviews are now unlocked.';
+      } else if (meeting.userConfirmed === true) {
+        heading.textContent = 'Did you and ' + meeting.name + ' meet?';
+        copy.textContent = 'You confirmed yes. We are waiting for ' + meeting.name + ' to confirm independently.';
+        actions.appendChild(buildActionButton('TEST: Simulate ' + meeting.name + ' says YES', 'simulate-yes', 'meet-sim-button', meeting.matchId));
+      } else {
+        heading.textContent = 'Did you and ' + meeting.name + ' meet in person?';
+        copy.textContent = 'Both people must confirm independently. Reviews stay locked until both select yes.';
+        actions.appendChild(buildActionButton('Yes, we met', 'confirm-yes', 'meet-yes-button', meeting.matchId));
+        actions.appendChild(buildActionButton('No, not yet', 'confirm-no', 'meet-no-button', meeting.matchId));
+      }
+
+      card.append(heading, copy, actions);
+      container.appendChild(card);
+    });
+    container.hidden = meetings.length === 0;
+  }
+
+  function updateMeeting(meetingId, action) {
+    const meetings = readList(MEETINGS_KEY);
+    const index = meetings.findIndex(item => String(item.matchId) === String(meetingId));
+    if (index < 0) return;
+    const meeting = {...meetings[index]};
+
+    if (action === 'confirm-yes') {
+      meeting.userConfirmed = true;
+      meeting.status = meeting.otherConfirmed === true ? 'verified' : 'waiting_other';
+    } else if (action === 'confirm-no') {
+      meeting.userConfirmed = false;
+      meeting.status = 'not_met';
+    } else if (action === 'simulate-yes' && meeting.userConfirmed === true) {
+      meeting.otherConfirmed = true;
+      meeting.status = 'verified';
+      meeting.otherConfirmedAt = new Date().toISOString();
+    }
+
+    meetings[index] = meeting;
+    if (saveMeetingRecords(meetings)) {
+      renderMeetingNotifications();
+      window.dispatchEvent(new StorageEvent('storage', {key:MEETINGS_KEY}));
+    }
+  }
+
+  document.getElementById('meeting-check-notifications').addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    updateMeeting(button.dataset.meetingId, button.dataset.action);
+  });
+
+  renderMeetingNotifications();
+
+  // Mark the notifications visible on this page as read.
   (function () {
-    const ACTIVITY_KEY = 'seen_activity_unread';
     const visibleIds = new Set(
-      Array.from(document.querySelectorAll('.notif-card[data-notification-id]'))
+      Array.from(document.querySelectorAll('.notif-card[data-notification-id], .meet-check-card[data-notification-id]'))
         .map(card => card.dataset.notificationId)
         .filter(Boolean)
     );
-
-    let unread = [];
-    try {
-      const saved = localStorage.getItem(ACTIVITY_KEY);
-      const parsed = saved ? JSON.parse(saved) : [];
-      unread = Array.isArray(parsed) ? parsed : [];
-    } catch (error) {
-      unread = [];
-    }
-
-    const stillUnread = unread.filter(id => !visibleIds.has(id));
-    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(stillUnread));
+    const stillUnread = readList(ACTIVITY_KEY).filter(id => !visibleIds.has(id));
+    writeList(ACTIVITY_KEY, stillUnread);
   })();
+
+  window.addEventListener('storage', event => {
+    if (event.key === MEETINGS_KEY || event.key === null) renderMeetingNotifications();
+  });
 
   // Swipe back to discover
   let touchstartX = 0;
   let touchendX = 0;
-  window.addEventListener('touchstart', e => { touchstartX = e.changedTouches[0].screenX; }, false);
-  window.addEventListener('touchend', e => {
-    touchendX = e.changedTouches[0].screenX;
+  window.addEventListener('touchstart', event => { touchstartX = event.changedTouches[0].screenX; }, false);
+  window.addEventListener('touchend', event => {
+    touchendX = event.changedTouches[0].screenX;
     if (touchendX > touchstartX + 100) window.location.href = 'discover.html';
   }, false);
 
-  // Accept request → save to sessionStorage + remove card (no redirect)
   function acceptRequest(name, avatarId, previewMsg = "New connection! Say hi 👋") {
-    let chats = JSON.parse(sessionStorage.getItem('seen_chats') || '[]');
-    const exists = chats.some(c => c.name === name);
-    if (!exists) {
-      chats.unshift({
-        name,
-        avatar: `https://i.pravatar.cc/150?u=${avatarId}`,
-        preview: previewMsg,
-        href: `Texting.html?name=${encodeURIComponent(name)}`
-      });
-      sessionStorage.setItem('seen_chats', JSON.stringify(chats));
-    }
+    const safeId = String(avatarId || name.toLowerCase().replace(/[^a-z0-9]+/g,'-'));
+    const avatar = 'https://i.pravatar.cc/500?u=' + encodeURIComponent(safeId);
+    const chat = {
+      id:safeId,name:name,avatar:avatar,preview:previewMsg,
+      href:'Texting.html?id='+encodeURIComponent(safeId)+'&name='+encodeURIComponent(name),
+      demo:true
+    };
+    const chats = readList('seen_chats');
+    if (!chats.some(item => String(item.id || item.name) === safeId)) chats.unshift(chat);
+    writeList('seen_chats', chats);
 
-    // Remove card with smooth fade
-    const card = document.querySelector(`.notif-card[data-id="${avatarId}"]`);
+    const matches = readList('seen_demo_matches');
+    if (!matches.some(item => String(item.id) === safeId)) matches.unshift({...chat,createdAt:new Date().toISOString()});
+    writeList('seen_demo_matches', matches);
+
+    const card = document.querySelector('.notif-card[data-id="' + safeId + '"]');
     if (card) {
       card.style.transition = 'opacity 0.3s ease';
       card.style.opacity = '0';
       setTimeout(() => card.remove(), 300);
     }
+    window.location.href = chat.href;
   }
 </script>
 </body>
