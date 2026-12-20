@@ -511,13 +511,14 @@
       color:#c4b5fd; background:rgba(124,58,237,.1); font-size:8px;
       font-weight:800; letter-spacing:.8px; text-transform:uppercase;
     }
-    .profile-feed-actions { display:flex; gap:12px; margin-top:12px; }
+    .profile-feed-actions { display:flex; gap:8px; margin-top:12px; }
     .profile-feed-action {
-      flex:1; min-height:42px; border:1px solid rgba(255,255,255,.16);
+      flex:1; min-width:0; min-height:42px; border:1px solid rgba(255,255,255,.16);
       border-radius:13px; color:#fff; background:rgba(255,255,255,.06);
       font:800 11px 'Poppins',sans-serif; cursor:pointer;
     }
     .profile-feed-action.pass { color:#ff9baa; border-color:rgba(255,130,151,.3); }
+    .profile-feed-action.rewind { color:#d8caff; border-color:rgba(196,181,253,.38); font-size:9px; }
     .profile-feed-action.like {
       color:#d8ffe8; border-color:rgba(124,242,176,.32);
       background:rgba(34,197,94,.12);
@@ -564,6 +565,8 @@
     .profile-preview-distance { margin-top:7px; color:#fff; font-size:10px; font-weight:800; }
 
 </style>
+<script src="api-config.js"></script>
+<script src="api-client.js"></script>
 </head>
 <body>
 <div class="app-container">
@@ -956,6 +959,7 @@
   let feedTouch = null;
   let feedCards = [];
   let decisionsMade = new Set();
+  let lastExploreActionPromise = Promise.resolve();
 
   function profileDetailsFromCard(card) {
     const title = card.querySelector('.card-info h2')?.textContent.trim() || '';
@@ -1029,6 +1033,39 @@
     }
   }
 
+  async function performExploreRewind() {
+    if (!window.SEEN_API || !SEEN_API.getToken()) {
+      alert('Sign in to use Rewind with your SEEN points.');
+      return;
+    }
+    try {
+      await lastExploreActionPromise;
+      const result = await SEEN_API.rewind();
+      const profileName = result.action.profileId;
+      if (result.action.page === 'explore') {
+        const item = feedCards.find(candidate => candidate._profile && candidate._profile.name === profileName);
+        if (!item) {
+          alert('Your last NOPE was restored. Reopen Explore to see that profile again.');
+          return;
+        }
+        item.dataset.decided = 'false';
+        item.classList.remove('is-liked','is-passed','drag-like','drag-pass');
+        const info = item.querySelector('.profile-preview-info');
+        const oldTag = info && info.querySelector('.profile-preview-demo-tag');
+        if (oldTag) oldTag.textContent = '✦ Demo profile';
+        const records = JSON.parse(localStorage.getItem('seen_explore_decisions') || '[]');
+        const key = 'explore-' + profileName.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+        localStorage.setItem('seen_explore_decisions',JSON.stringify(Array.isArray(records) ? records.filter(entry => entry.id !== key) : []));
+        item.scrollIntoView({behavior:'smooth',block:'start'});
+        alert('Rewind complete. 100 points used.');
+      } else {
+        window.location.href = 'discover.html?rewindProfile=' + encodeURIComponent(profileName);
+      }
+    } catch (error) {
+      alert(error.message || 'Your last swipe could not be rewound.');
+    }
+  }
+
   function decideOnFeedProfile(item,liked) {
     if (!item || item.dataset.decided === 'true') return;
     item.dataset.decided = 'true';
@@ -1037,6 +1074,16 @@
     const profile = item._profile;
     if (profile) {
       saveExploreDecision(profile,liked);
+      if (window.SEEN_API && SEEN_API.getToken()) {
+        lastExploreActionPromise = SEEN_API.recordDiscoveryAction({
+          page:'explore',
+          profileId:profile.name,
+          action:liked ? 'like' : 'nope'
+        }).catch(error => {
+          console.warn('Explore action could not be synced to the points ledger.',error);
+          throw error;
+        });
+      }
       const status = document.createElement('span');
       status.className = 'profile-preview-demo-tag';
       status.textContent = liked ? '✓ Liked in demo' : 'Nope in demo';
@@ -1115,9 +1162,14 @@
     like.type = 'button';
     like.className = 'profile-feed-action like';
     like.textContent = 'LIKE →';
+    const rewind = document.createElement('button');
+    rewind.type = 'button';
+    rewind.className = 'profile-feed-action rewind';
+    rewind.textContent = '↶ REWIND · 100';
+    rewind.addEventListener('click',() => performExploreRewind());
     pass.addEventListener('click',() => decideOnFeedProfile(item,false));
     like.addEventListener('click',() => decideOnFeedProfile(item,true));
-    actions.append(pass,like);
+    actions.append(pass,rewind,like);
 
     info.append(nameRow,location,distance,bio,tag,actions);
     item.append(gallery,info);
@@ -1372,6 +1424,24 @@
 
   updateAgeLabels();
   applyFilters();
+
+  const rewindProfileName = new URLSearchParams(window.location.search).get('rewindProfile');
+  if (rewindProfileName) {
+    const targetCard = cards.find(card => {
+      const profile = profileDetailsFromCard(card);
+      return profile && profile.name === rewindProfileName;
+    });
+    if (targetCard) {
+      openDummyProfile(targetCard);
+      const targetItem = feedCards.find(item => item._profile && item._profile.name === rewindProfileName);
+      if (targetItem) {
+        targetItem.dataset.decided = 'false';
+        targetItem.classList.remove('is-liked','is-passed','drag-like','drag-pass');
+        targetItem.scrollIntoView({behavior:'smooth',block:'start'});
+      }
+      window.history.replaceState({},'',window.location.pathname);
+    }
+  }
 })();
 </script>
 
