@@ -308,6 +308,46 @@
     #previewModal .profile-preview-media img {
       filter: saturate(0.94) contrast(1.02);
     }
+    #previewModal .preview-photo-tabs {
+      position: absolute;
+      z-index: 30;
+      top: 13px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #previewModal .preview-photo-tabs[hidden] { display: none !important; }
+    #previewModal .preview-photo-tab {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 28px;
+      padding: 0 5px;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 8px;
+      background: rgba(10,8,18,.56);
+      color: rgba(255,255,255,.86);
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: .8px;
+      text-align: center;
+      white-space: nowrap;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+      transition: background 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+    #previewModal .preview-photo-tab[aria-selected="true"] {
+      border-color: rgba(221,214,254,.95);
+      background: rgba(196,181,253,.96);
+      color: #181226;
+      box-shadow: 0 0 13px rgba(196,181,253,.32);
+    }
+    #previewModal .preview-photo-tab:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
     #previewModal .profile-preview-photo-glass {
       background:
         linear-gradient(to top, rgba(9,7,16,0.58), transparent 68%),
@@ -862,6 +902,7 @@
           <div class="absolute inset-[2px] profile-preview-surface bg-gradient-to-b from-gray-950 to-black rounded-3xl flex flex-col overflow-hidden">
             <div class="relative h-[60%] profile-preview-media">
               <img id="previewImg" src="" class="w-full h-full object-cover" alt="profile" />
+              <div id="previewPhotoTabs" class="preview-photo-tabs" role="tablist" aria-label="Profile photos" hidden></div>
               <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent profile-preview-photo-glass"></div>
             </div>
             <div class="flex-1 p-5 flex flex-col z-10 profile-preview-details">
@@ -1575,16 +1616,65 @@
     });
   }
 
+  let previewPhotoIndex = 0;
+
+  function renderPreviewPhotos(requestedIndex = 0) {
+    const previewImage = byId('previewImg');
+    const previewTabs = byId('previewPhotoTabs');
+    if (!previewImage || !previewTabs) return;
+
+    const availablePhotos = photos.filter(source => typeof source === 'string' && source);
+    if (!availablePhotos.length) {
+      previewPhotoIndex = 0;
+      previewImage.removeAttribute('src');
+      previewImage.hidden = true;
+      previewTabs.innerHTML = '';
+      previewTabs.hidden = true;
+      previewImage.closest('.profile-preview-media').classList.add('is-empty-photo');
+      return;
+    }
+
+    previewPhotoIndex = Math.max(0, Math.min(requestedIndex, availablePhotos.length - 1));
+    previewImage.src = availablePhotos[previewPhotoIndex];
+    previewImage.alt = 'Profile photo ' + (previewPhotoIndex + 1) + ' of ' + availablePhotos.length;
+    previewImage.hidden = false;
+    previewImage.closest('.profile-preview-media').classList.remove('is-empty-photo');
+
+    previewTabs.innerHTML = '';
+    previewTabs.hidden = availablePhotos.length < 2;
+    availablePhotos.forEach((source, index) => {
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'preview-photo-tab';
+      tab.id = 'preview-photo-tab-' + (index + 1);
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-controls', 'previewImg');
+      tab.setAttribute('aria-selected', String(index === previewPhotoIndex));
+      tab.setAttribute('aria-label', 'Show photo ' + (index + 1) + ' of ' + availablePhotos.length);
+      tab.tabIndex = index === previewPhotoIndex ? 0 : -1;
+      tab.textContent = 'PHOTO ' + (index + 1);
+      tab.addEventListener('click', () => renderPreviewPhotos(index));
+      tab.addEventListener('keydown', event => {
+        let nextIndex = previewPhotoIndex;
+        if (event.key === 'ArrowRight') nextIndex = (previewPhotoIndex + 1) % availablePhotos.length;
+        else if (event.key === 'ArrowLeft') nextIndex = (previewPhotoIndex - 1 + availablePhotos.length) % availablePhotos.length;
+        else if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = availablePhotos.length - 1;
+        else return;
+        event.preventDefault();
+        renderPreviewPhotos(nextIndex);
+        const nextTab = byId('preview-photo-tab-' + (nextIndex + 1));
+        if (nextTab) nextTab.focus();
+      });
+      previewTabs.appendChild(tab);
+    });
+  }
+
   const previewButton = byId('saveAndPreview');
   if (previewButton) {
     previewButton.addEventListener('click', function () {
       if (bioText) byId('previewBio').textContent = bioText.textContent.trim();
-
-      const previewImage = byId('previewImg');
-      const previewMedia = previewImage.closest('.profile-preview-media');
-      previewImage.src = photos[0] || '';
-      previewImage.hidden = !photos[0];
-      previewMedia.classList.toggle('is-empty-photo', !photos[0]);
+      renderPreviewPhotos(0);
 
       const hashContainer = byId('previewHashtags');
       hashContainer.innerHTML = '';
