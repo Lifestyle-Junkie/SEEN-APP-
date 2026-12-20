@@ -16,7 +16,7 @@ In the Railway `seen-api` service:
 6. Open **Settings → Deploy**. Clear any custom **Start Command** if present. The Dockerfile starts the service and runs `npm run migrate` before `npm start`.
 7. Save the settings and redeploy the latest commit.
 
-The build now runs inside `node:26.13.0-bookworm-slim`, where Node and npm are already installed. See the official Node image: https://hub.docker.com/_/node
+The build now runs inside `node:26.15.1-bookworm-slim`, where Node and npm are already installed. See the official Node image: https://hub.docker.com/_/node
 
 ## 1. Create the Railway project
 
