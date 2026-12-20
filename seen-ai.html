@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09080f">
+  <title>SEEN AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#09080f;--panel:#15121e;--panel2:#1d1828;--purple:#c4b5fd;--purple2:#a78bfa;--muted:#91899f;--line:rgba(196,181,253,.16);--white:#f8f6fc}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:#000;color:var(--white);font-family:Poppins,system-ui,sans-serif}
+    body{min-height:100dvh;overflow:hidden}
+    button,input{font:inherit}
+    button{touch-action:manipulation}
+    .app-shell{position:relative;width:100%;max-width:480px;height:100dvh;margin:0 auto;background:radial-gradient(circle at 50% -12%,rgba(124,58,237,.17),transparent 34%),#09080f;overflow:hidden}
+    .scroll-area{height:100%;overflow-y:auto;padding:0 17px 118px;scrollbar-width:none}
+    .scroll-area::-webkit-scrollbar{display:none}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:24px 2px 18px}
+    .brand{font-size:25px;font-weight:900;letter-spacing:1.8px;line-height:1}
+    .brand span{color:var(--purple)}
+    .tagline{font-size:9px;color:#8d849f;letter-spacing:1.1px;margin-top:7px;text-transform:uppercase}
+    .wallet-pill{display:flex;align-items:center;gap:7px;border:1px solid rgba(196,181,253,.25);background:rgba(167,139,250,.1);padding:8px 11px;border-radius:99px;color:#e8ddff;font-size:11px;font-weight:800;white-space:nowrap}
+    .wallet-pill svg{width:15px;height:15px;color:var(--purple)}
+    .intro{padding:10px 1px 16px}
+    .eyebrow{font-size:9px;letter-spacing:1.8px;font-weight:800;color:#bda8ed;text-transform:uppercase}
+    h1{font-size:27px;line-height:1.15;letter-spacing:-.8px;margin:7px 0 8px;font-weight:900}
+    .intro p{font-size:11px;color:#a9a1b8;line-height:1.65;margin:0;max-width:360px}
+    .panel{border:1px solid var(--line);background:linear-gradient(150deg,rgba(34,27,48,.96),rgba(16,14,23,.98));border-radius:21px;padding:16px;margin-bottom:14px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+    .panel-heading{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+    .step{width:27px;height:27px;border-radius:9px;display:grid;place-items:center;background:rgba(167,139,250,.17);color:#d9ccff;font-size:11px;font-weight:900;flex:0 0 27px}
+    .panel h2{font-size:13px;margin:0;font-weight:800}
+    .subcopy{font-size:9px;color:#91899f;line-height:1.5;margin:0 0 13px 37px}
+    .upload-zone{min-height:150px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;border:1.5px dashed rgba(196,181,253,.42);border-radius:16px;background:rgba(167,139,250,.055);text-align:center;padding:16px;cursor:pointer;transition:border-color .2s,background .2s}
+    .upload-zone.dragging{border-color:#e1d6ff;background:rgba(167,139,250,.14)}
+    .upload-zone svg{width:31px;height:31px;color:var(--purple)}
+    .upload-title{font-size:11px;font-weight:800;color:#eee8fb}
+    .upload-note{font-size:9px;color:#928aa2}
+    .preview-wrap{position:relative;width:100%;display:none;margin-top:12px}
+    .preview-wrap.visible{display:block}
+    .preview-image{display:block;width:100%;max-height:280px;object-fit:contain;border-radius:13px;background:#09080f;border:1px solid rgba(255,255,255,.1)}
+    .preview-actions{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:10px}
+    .preview-caption{font-size:9px;color:#9a92a8}
+    .text-button{border:0;background:none;color:#cabbf7;font-size:10px;font-weight:800;padding:6px 2px;cursor:pointer}
+    .field-label{font-size:10px;font-weight:800;color:#eee8fb;margin:17px 0 9px}
+    .side-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    .side-choice,.tone-choice{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:#bcb4cb;border-radius:10px;padding:9px 6px;font-size:9px;font-weight:700;cursor:pointer;min-width:0}
+    .side-choice.selected,.tone-choice.selected{border-color:rgba(196,181,253,.72);background:rgba(167,139,250,.18);color:#f0eaff;box-shadow:inset 0 0 0 1px rgba(196,181,253,.08)}
+    .tone-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    .tone-choice{padding:10px 4px}
+    .action-row{display:flex;align-items:center;gap:10px;margin-top:18px}
+    .primary-button{flex:1;border:0;border-radius:13px;padding:14px 12px;background:linear-gradient(110deg,#c4b5fd,#a78bfa);color:#171121;font-size:11px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(124,58,237,.2);transition:filter .15s,transform .15s}
+    .primary-button:disabled,.secondary-button:disabled,.text-button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+    .primary-button:not(:disabled):active,.secondary-button:not(:disabled):active{transform:scale(.985)}
+    .cost-note{font-size:8px;color:#978ea5;line-height:1.45;max-width:88px;text-align:right}
+    .status{font-size:10px;line-height:1.5;min-height:17px;margin:9px 2px 0;color:#cbbcff}
+    .status.error{color:#ff9aaa}
+    .privacy{display:flex;gap:8px;align-items:flex-start;color:#827a90;font-size:8px;line-height:1.55;margin:11px 2px 0}
+    .privacy svg{width:14px;height:14px;flex:0 0 14px;color:#9d8bc5;margin-top:1px}
+    .results{margin:0 0 20px}
+    .results-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:17px 1px 10px}
+    .results-head h2{font-size:15px;font-weight:900;margin:0}
+    .result-count{font-size:8px;color:#cdbdff;border:1px solid rgba(196,181,253,.25);border-radius:99px;padding:5px 8px;white-space:nowrap}
+    .summary{font-size:9px;color:#a59bb5;line-height:1.55;margin:0 2px 10px}
+    .reply-card{padding:14px;border:1px solid rgba(196,181,253,.15);background:linear-gradient(140deg,#1d1928,#13111a);border-radius:16px;margin-bottom:9px}
+    .reply-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+    .reply-number{font-size:8px;letter-spacing:1px;color:#bfa9ed;font-weight:900;text-transform:uppercase}
+    .reply-angle{font-size:8px;color:#8f87a0}
+    .reply-text{font-size:13px;font-weight:600;line-height:1.55;color:#f5f0ff;white-space:pre-wrap;overflow-wrap:anywhere}
+    .reply-actions{display:flex;justify-content:flex-end;gap:16px;border-top:1px solid rgba(255,255,255,.07);margin-top:12px;padding-top:9px}
+    .reply-actions button{border:0;background:none;color:#cabbf7;font-size:9px;font-weight:800;display:flex;align-items:center;gap:5px;padding:4px 0;cursor:pointer}
+    .reply-actions button svg{width:13px;height:13px}
+    .results-tools{display:flex;gap:8px;margin:12px 0}
+    .secondary-button{flex:1;border:1px solid rgba(196,181,253,.3);background:rgba(167,139,250,.1);color:#e6ddfa;border-radius:12px;padding:11px 7px;font-size:9px;font-weight:800;cursor:pointer}
+    .secondary-button span{color:#bba6f5}
+    .empty-note{font-size:9px;color:#857d93;text-align:center;padding:10px 4px}
+    .nav-bar{position:absolute;bottom:0;left:0;right:0;height:calc(76px + env(safe-area-inset-bottom,0px));padding:0 12px env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;background:rgba(7,6,11,.94);backdrop-filter:blur(22px);border-top:1px solid rgba(255,255,255,.1);z-index:20}
+    .nav-button{appearance:none;border:0;background:none;color:#8d849f;width:100%;height:54px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .nav-button svg{width:25px;height:25px;filter:drop-shadow(0 0 4px rgba(167,139,250,.2))}
+    .nav-button.active{color:#c4b5fd;filter:drop-shadow(0 0 7px rgba(196,181,253,.7))}
+    .nav-button.ai-nav{color:#c4b5fd}
+    .home-indicator{position:absolute;width:134px;height:5px;border-radius:99px;background:#fff;opacity:.28;bottom:calc(env(safe-area-inset-bottom,0px) + 5px);left:50%;transform:translateX(-50%)}
+    .signin-note{display:none;border:1px solid rgba(255,196,134,.2);background:rgba(255,196,134,.07);color:#e8c8a6;border-radius:12px;padding:10px 12px;font-size:9px;line-height:1.5;margin-bottom:12px}
+    @media(min-width:700px){.app-shell{border-left:1px solid rgba(255,255,255,.04);border-right:1px solid rgba(255,255,255,.04)}}
+    @media(max-width:360px){.scroll-area{padding-left:12px;padding-right:12px}.panel{padding:13px}.brand{font-size:22px}.tone-grid{gap:5px}.tone-choice{font-size:8px}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="scroll-area">
+      <header class="topbar">
+        <div><div class="brand">SEEN <span>AI</span></div><div class="tagline">Your next move starts here</div></div>
+        <div class="wallet-pill" aria-label="Points balance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span id="wallet-balance">— PTS</span></div>
+      </header>
+      <section class="intro">
+        <div class="eyebrow">CONVERSATION COACH</div>
+        <h1>What should you<br>say next?</h1>
+        <p>Drop in a screenshot. SEEN AI reads the context and gives you three ways to respond. You choose what to send.</p>
+      </section>
+
+      <div class="signin-note" id="signin-note">Sign in to your SEEN account to use your points. <a href="index.html" style="color:#d8c3ff;font-weight:800">Sign in</a></div>
+
+      <section class="panel" aria-labelledby="upload-heading">
+        <div class="panel-heading"><span class="step">01</span><h2 id="upload-heading">Upload your conversation</h2></div>
+        <p class="subcopy">Choose a screenshot from iMessage, Instagram, Snapchat, WhatsApp, or another app.</p>
+        <input id="screenshot-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <div class="upload-zone" id="upload-zone" role="button" tabindex="0" aria-label="Upload a conversation screenshot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          <div class="upload-title">Tap to upload screenshot</div>
+          <div class="upload-note">PNG, JPG, or WEBP · One screenshot at a time</div>
+        </div>
+        <div class="preview-wrap" id="preview-wrap">
+          <img class="preview-image" id="preview-image" alt="Selected conversation screenshot preview">
+          <div class="preview-actions"><span class="preview-caption">Screenshot ready for analysis</span><button class="text-button" type="button" id="remove-image">Remove screenshot</button></div>
+        </div>
+
+        <div class="field-label">Which side has your messages?</div>
+        <div class="side-grid" id="side-grid">
+          <button type="button" class="side-choice" data-side="left">Left side</button>
+          <button type="button" class="side-choice" data-side="right">Right side</button>
+          <button type="button" class="side-choice selected" data-side="unsure">Not sure</button>
+        </div>
+
+        <div class="field-label">Choose your response style</div>
+        <div class="tone-grid" id="tone-grid">
+          <button type="button" class="tone-choice selected" data-tone="Smooth">Smooth</button>
+          <button type="button" class="tone-choice" data-tone="Funny">Funny</button>
+          <button type="button" class="tone-choice" data-tone="Confident">Confident</button>
+          <button type="button" class="tone-choice" data-tone="Romantic">Romantic</button>
+          <button type="button" class="tone-choice" data-tone="Playful">Playful</button>
+          <button type="button" class="tone-choice" data-tone="Mysterious">Mysterious</button>
+          <button type="button" class="tone-choice" data-tone="Genuine">Genuine</button>
+          <button type="button" class="tone-choice" data-tone="Savage">Savage</button>
+          <button type="button" class="tone-choice" data-tone="Keep it going">Keep it going</button>
+        </div>
+        <div class="action-row">
+          <button type="button" class="primary-button" id="analyze-button" disabled>Generate 3 responses ✨ · 25 PTS</button>
+          <div class="cost-note">Charged only after a successful result.</div>
+        </div>
+        <p class="status" id="status-message" role="status" aria-live="polite"></p>
+        <p class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg><span>SEEN does not save your screenshot or create an AI chat history. The image is sent securely to the AI provider to generate suggestions. Hide personal details before uploading.</span></p>
+      </section>
+
+      <section class="results" id="results-section" hidden>
+        <div class="results-head"><h2>Your suggested responses</h2><span class="result-count">3 OPTIONS</span></div>
+        <p class="summary" id="conversation-summary"></p>
+        <div id="reply-list"></div>
+        <div class="results-tools">
+          <button type="button" class="secondary-button" id="regenerate-button">↻ Regenerate <span>· 10 PTS</span></button>
+          <button type="button" class="secondary-button" id="style-button" hidden>✧ Apply style <span>· 5 PTS</span></button>
+        </div>
+        <p class="empty-note">Copy the response you like. SEEN AI never sends a message for you.</p>
+      </section>
+      <div style="height:6px"></div>
+    </div>
+
+    <nav class="nav-bar" aria-label="Main navigation">
+      <button class="nav-button" type="button" aria-label="Home" onclick="window.location.href='discover.html'"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 10.7 12 3l9 7.7v9.1a1.2 1.2 0 0 1-1.2 1.2h-5.1v-6.1H9.3V21H4.2A1.2 1.2 0 0 1 3 19.8z"/></svg></button>
+      <button class="nav-button" type="button" aria-label="Explore" onclick="window.location.href='Explore.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
+      <button class="nav-button active ai-nav" type="button" aria-label="SEEN AI" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.7 6.3L20 11l-6.3 1.7L12 19l-1.7-6.3L4 11l6.3-1.7L12 3Z"/><path d="m19 14 .7 2.3L22 17l-2.3.7L19 20l-.7-2.3L16 17l2.3-.7L19 14Z"/></svg></button>
+      <button class="nav-button" type="button" aria-label="Profile" onclick="window.location.href='profile.html'"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5a5.5 5.5 0 0 1 3.1 10 9 9 0 0 1 5.9 8.2.75.75 0 0 1-1.5 0 7.5 7.5 0 0 0-15 0 .75.75 0 0 1-1.5 0 9 9 0 0 1 5.9-8.2A5.5 5.5 0 0 1 12 2.5Z"/></svg></button>
+      <button class="nav-button" type="button" aria-label="Store" onclick="window.location.href='store.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6"/><circle cx="10" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg></button>
+      <div class="home-indicator" aria-hidden="true"></div>
+    </nav>
+  </div>
+
+  <script src="api-config.js"></script>
+  <script src="api-client.js"></script>
+  <script>
+    (function(){
+      'use strict';
+      const fileInput=document.getElementById('screenshot-input');
+      const uploadZone=document.getElementById('upload-zone');
+      const previewWrap=document.getElementById('preview-wrap');
+      const previewImage=document.getElementById('preview-image');
+      const analyzeButton=document.getElementById('analyze-button');
+      const statusMessage=document.getElementById('status-message');
+      const walletBalance=document.getElementById('wallet-balance');
+      const resultsSection=document.getElementById('results-section');
+      const replyList=document.getElementById('reply-list');
+      const summaryText=document.getElementById('conversation-summary');
+      const regenerateButton=document.getElementById('regenerate-button');
+      const styleButton=document.getElementById('style-button');
+      const signinNote=document.getElementById('signin-note');
+      let imageData='';
+      let previewUrl='';
+      let selectedTone='Smooth';
+      let lastTone='';
+      let mySide='unsure';
+      let replies=[];
+      let busy=false;
+
+      function setStatus(message,isError){
+        statusMessage.textContent=message||'';
+        statusMessage.classList.toggle('error',Boolean(isError));
+      }
+      function makeRequestId(){
+        if(window.crypto&&typeof window.crypto.randomUUID==='function')return window.crypto.randomUUID();
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});
+      }
+      function hasAccount(){
+        return Boolean(window.SEEN_API&&SEEN_API.isConfigured()&&SEEN_API.getToken());
+      }
+      async function refreshWallet(){
+        if(!window.SEEN_API||!SEEN_API.isConfigured()||!SEEN_API.getToken()){
+          walletBalance.textContent='SIGN IN';
+          signinNote.style.display='block';
+          return;
+        }
+        signinNote.style.display='none';
+        try{
+          const result=await SEEN_API.getWallet();
+          walletBalance.textContent=Number(result.wallet.balance).toLocaleString()+' PTS';
+        }catch(error){
+          walletBalance.textContent='— PTS';
+          setStatus(error.message,true);
+        }
+      }
+      function setBusy(next){
+        busy=next;
+        analyzeButton.disabled=busy||!imageData||!hasAccount();
+        regenerateButton.disabled=busy||!imageData;
+        styleButton.disabled=busy||!imageData;
+        document.querySelectorAll('.reply-actions button').forEach(button=>button.disabled=busy);
+        analyzeButton.textContent=busy?'Analyzing your screenshot…':'Generate 3 responses ✨ · 25 PTS';
+      }
+      function resetResults(){
+        replies=[];
+        lastTone='';
+        resultsSection.hidden=true;
+        replyList.replaceChildren();
+        styleButton.hidden=true;
+      }
+      function removeScreenshot(){
+        imageData='';
+        if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl='';}
+        previewImage.removeAttribute('src');
+        previewWrap.classList.remove('visible');
+        fileInput.value='';
+        resetResults();
+        analyzeButton.disabled=true;
+        setStatus('');
+      }
+      function loadScreenshot(file){
+        if(!file)return;
+        if(!['image/png','image/jpeg','image/webp'].includes(file.type)){
+          setStatus('Choose a PNG, JPG, or WEBP image.',true);
+          return;
+        }
+        if(file.size>12*1024*1024){
+          setStatus('That image is too large. Choose a screenshot under 12 MB.',true);
+          return;
+        }
+        setStatus('Preparing your screenshot…');
+        const objectUrl=URL.createObjectURL(file);
+        const image=new Image();
+        image.onload=function(){
+          try{
+            const maxDimension=1600;
+            const scale=Math.min(1,maxDimension/Math.max(image.naturalWidth,image.naturalHeight));
+            const canvas=document.createElement('canvas');
+            canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+            canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+            const context=canvas.getContext('2d',{alpha:false});
+            if(!context)throw new Error('Image processing is unavailable in this browser.');
+            context.fillStyle='#ffffff';
+            context.fillRect(0,0,canvas.width,canvas.height);
+            context.drawImage(image,0,0,canvas.width,canvas.height);
+            let data=canvas.toDataURL('image/jpeg',0.82);
+            if(data.length>5_000_000)data=canvas.toDataURL('image/jpeg',0.68);
+            if(data.length>5_300_000)throw new Error('This screenshot is still too large. Try cropping it and uploading again.');
+            if(previewUrl)URL.revokeObjectURL(previewUrl);
+            previewUrl=objectUrl;
+            imageData=data;
+            previewImage.src=previewUrl;
+            previewWrap.classList.add('visible');
+            resetResults();
+            setStatus('Screenshot ready. Choose your side and style, then generate your replies.');
+            setBusy(false);
+          }catch(error){
+            URL.revokeObjectURL(objectUrl);
+            setStatus(error.message||'Could not prepare that screenshot.',true);
+          }
+        };
+        image.onerror=function(){
+          URL.revokeObjectURL(objectUrl);
+          setStatus('That image could not be opened. Try another screenshot.',true);
+        };
+        image.src=objectUrl;
+      }
+      uploadZone.addEventListener('click',()=>fileInput.click());
+      uploadZone.addEventListener('keydown',event=>{
+        if(event.key==='Enter'||event.key===' '){event.preventDefault();fileInput.click();}
+      });
+      fileInput.addEventListener('change',event=>loadScreenshot(event.target.files&&event.target.files[0]));
+      document.getElementById('remove-image').addEventListener('click',removeScreenshot);
+      ['dragenter','dragover'].forEach(type=>uploadZone.addEventListener(type,event=>{
+        event.preventDefault();uploadZone.classList.add('dragging');
+      }));
+      ['dragleave','drop'].forEach(type=>uploadZone.addEventListener(type,event=>{
+        event.preventDefault();uploadZone.classList.remove('dragging');
+      }));
+      uploadZone.addEventListener('drop',event=>loadScreenshot(event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0]));
+
+      document.getElementById('side-grid').addEventListener('click',event=>{
+        const button=event.target.closest('[data-side]');
+        if(!button)return;
+        mySide=button.dataset.side;
+        document.querySelectorAll('.side-choice').forEach(item=>item.classList.toggle('selected',item===button));
+      });
+      document.getElementById('tone-grid').addEventListener('click',event=>{
+        const button=event.target.closest('[data-tone]');
+        if(!button)return;
+        selectedTone=button.dataset.tone;
+        document.querySelectorAll('.tone-choice').forEach(item=>item.classList.toggle('selected',item===button));
+        updateStyleButton();
+      });
+      function updateStyleButton(){
+        styleButton.hidden=!replies.length||selectedTone===lastTone;
+        styleButton.innerHTML='✧ Apply '+selectedTone+' <span>· 5 PTS</span>';
+      }
+      function renderReplies(summary){
+        summaryText.textContent=summary||'Here are three possible ways to keep the conversation moving.';
+        replyList.replaceChildren();
+        replies.forEach((reply,index)=>{
+          const card=document.createElement('article');
+          card.className='reply-card';
+          const top=document.createElement('div');top.className='reply-top';
+          const number=document.createElement('span');number.className='reply-number';number.textContent='OPTION 0'+(index+1);
+          const angle=document.createElement('span');angle.className='reply-angle';angle.textContent=reply.angle||'Alternative approach';
+          top.append(number,angle);
+          const body=document.createElement('div');body.className='reply-text';body.textContent=reply.text;
+          const actions=document.createElement('div');actions.className='reply-actions';
+          const copy=document.createElement('button');copy.type='button';copy.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg> Copy';
+          copy.addEventListener('click',()=>copyReply(reply.text,copy));
+          const refine=document.createElement('button');refine.type='button';refine.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m14 5 5 5M4 20l4.2-1 10.9-10.9a2.1 2.1 0 0 0-3-3L5.2 16 4 20Z"/></svg> Refine · 10 PTS';
+          refine.addEventListener('click',()=>runAction('refine',{selectedResponse:reply.text,selectedIndex:index}));
+          actions.append(copy,refine);
+          card.append(top,body,actions);
+          replyList.append(card);
+        });
+        resultsSection.hidden=false;
+        updateStyleButton();
+      }
+      async function copyReply(text,button){
+        try{
+          await navigator.clipboard.writeText(text);
+          button.textContent='✓ Copied';
+        }catch(error){
+          const field=document.createElement('textarea');
+          field.value=text;field.style.position='fixed';field.style.opacity='0';
+          document.body.append(field);field.select();
+          const copied=document.execCommand('copy');field.remove();
+          button.textContent=copied?'✓ Copied':'Copy manually';
+        }
+      }
+      async function runAction(action,options){
+        if(busy)return;
+        if(!imageData){setStatus('Upload a screenshot first.',true);return;}
+        if(!hasAccount()){setStatus('Sign in to use SEEN AI and your points.',true);signinNote.style.display='block';return;}
+        const settings=options||{};
+        const payload={
+          action:action,
+          tone:selectedTone,
+          imageData:imageData,
+          requestId:makeRequestId(),
+          mySide:mySide,
+          previousResponses:replies.map(reply=>reply.text).slice(0,3)
+        };
+        if(settings.selectedResponse)payload.selectedResponse=settings.selectedResponse;
+        setBusy(true);
+        setStatus(action==='refine'?'Refining your selected response…':'SEEN AI is reading the screenshot and writing your suggestions…');
+        try{
+          const result=await SEEN_API.seenAIRespond(payload);
+          walletBalance.textContent=Number(result.balance).toLocaleString()+' PTS';
+          if(action==='refine'){
+            if(typeof settings.selectedIndex==='number'&&replies[settings.selectedIndex]){
+              replies[settings.selectedIndex]={angle:'Refined',text:result.refinedResponse};
+            }
+            renderReplies(result.summary||'Here is a more natural version of that response.');
+            setStatus('Response refined. '+result.cost+' points used.');
+          }else{
+            replies=result.suggestions.map(item=>({angle:item.angle,text:item.text}));
+            lastTone=selectedTone;
+            renderReplies(result.summary);
+            setStatus('Your three responses are ready. '+result.cost+' points used.');
+          }
+        }catch(error){
+          setStatus(error.message||'SEEN AI could not complete that request.',true);
+          await refreshWallet();
+        }finally{
+          setBusy(false);
+          updateStyleButton();
+        }
+      }
+      analyzeButton.addEventListener('click',()=>runAction('analyze'));
+      regenerateButton.addEventListener('click',()=>runAction('regenerate'));
+      styleButton.addEventListener('click',()=>runAction('change_style'));
+      document.addEventListener('visibilitychange',()=>{
+        if(document.visibilityState==='hidden'&&previewUrl){
+          // Keep the screenshot only in this page's memory so the user can refine or regenerate.
+        }
+      });
+      refreshWallet();
+      setBusy(false);
+    })();
+  </script>
+</body>
+</html>
