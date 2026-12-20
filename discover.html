@@ -1029,6 +1029,9 @@
           image.alt = 'Photo attached to review ' + (index + 1);
           image.loading = 'lazy';
           image.decoding = 'async';
+          image.tabIndex = 0;
+          image.setAttribute('role','button');
+          image.setAttribute('aria-label','Expand review photo ' + (index + 1));
           gallery.appendChild(image);
         });
         media.append(mediaTitle,gallery);
