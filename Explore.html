@@ -1039,7 +1039,7 @@
       saveExploreDecision(profile,liked);
       const status = document.createElement('span');
       status.className = 'profile-preview-demo-tag';
-      status.textContent = liked ? '✓ Liked in demo' : 'Passed in demo';
+      status.textContent = liked ? '✓ Liked in demo' : 'Nope in demo';
       const info = item.querySelector('.profile-preview-info');
       const oldTag = info.querySelector('.profile-preview-demo-tag');
       if (oldTag) oldTag.replaceWith(status);
@@ -1073,9 +1073,9 @@
       <div class="profile-gallery-shade"></div>
       <div class="profile-gallery-progress" aria-label="Profile photos"></div>
       <span class="profile-photo-count"></span>
-      <span class="profile-swipe-cue pass">PASS</span>
+      <span class="profile-swipe-cue pass">NOPE</span>
       <span class="profile-swipe-cue like">LIKE</span>
-      <span class="profile-gallery-hint">Swipe left to pass · right to like · scroll for more</span>
+      <span class="profile-gallery-hint">Swipe left for nope · right to like · scroll for more</span>
     `;
 
     const info = document.createElement('div');
@@ -1110,7 +1110,7 @@
     const pass = document.createElement('button');
     pass.type = 'button';
     pass.className = 'profile-feed-action pass';
-    pass.textContent = '← PASS';
+    pass.textContent = '← NOPE';
     const like = document.createElement('button');
     like.type = 'button';
     like.className = 'profile-feed-action like';
