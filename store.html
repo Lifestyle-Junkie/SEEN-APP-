@@ -106,6 +106,10 @@ button:disabled{opacity:.48;cursor:not-allowed}
   <section class="panel" id="redeem-points">
     <h2 class="section-title">Use your points</h2>
     <p class="section-sub">Spend points on tools that help you get another chance or get noticed.</p>
+    <article class="card daily" style="margin-bottom:12px">
+      <div class="daily-copy"><strong>Daily check-in · +10 points</strong><span>Claim once per day. Points are added directly to your account wallet.</span></div>
+      <button class="primary" id="claim-daily-points" type="button">CLAIM +10</button>
+    </article>
     <article class="card" style="margin-bottom:12px">
       <div class="card-kicker">Undo your last pass</div><h3>Rewind · 100 points</h3>
       <p>Undo your most recent NOPE in Explore or Discover. Rewind is available from the swipe screen and only works on your latest NOPE.</p>
@@ -177,6 +181,12 @@ button:disabled{opacity:.48;cursor:not-allowed}
     }else{
       status.style.display='none';
       document.querySelectorAll('[data-duration]').forEach(button=>{button.disabled=false;button.textContent='ACTIVATE';});
+    }
+    const dailyButton=document.getElementById('claim-daily-points');
+    if(dailyButton){
+      const claimed=Boolean(wallet.rewards&&wallet.rewards.dailyCheckin);
+      dailyButton.disabled=claimed;
+      dailyButton.textContent=claimed?'CLAIMED TODAY':'CLAIM +10';
     }
     renderTransactions();
   }
