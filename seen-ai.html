@@ -85,6 +85,14 @@
     @media(min-width:700px){.app-shell{border-left:1px solid rgba(255,255,255,.04);border-right:1px solid rgba(255,255,255,.04)}}
     @media(max-width:360px){.scroll-area{padding-left:12px;padding-right:12px}.panel{padding:13px}.brand{font-size:22px}.tone-grid{gap:5px}.tone-choice{font-size:8px}}
   </style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('service-worker.js').catch(function () {});
+      });
+    }
+  </script>
 </head>
 <body>
   <div class="app-shell">
@@ -402,8 +410,52 @@
           // Keep the screenshot only in this page's memory so the user can refine or regenerate.
         }
       });
+      async function takeSharedScreenshot(){
+        const query=new URLSearchParams(window.location.search);
+        if(query.get('shareError')==='1'){
+          setStatus('The other app did not share an image. Save a screenshot and upload it here instead.',true);
+          history.replaceState(null,'',window.location.pathname);
+          return;
+        }
+        if(query.get('shared')!=='1')return;
+        try{
+          const database=await new Promise((resolve,reject)=>{
+            const request=indexedDB.open('seen-share-bridge',1);
+            request.onupgradeneeded=()=>{
+              if(!request.result.objectStoreNames.contains('incoming'))request.result.createObjectStore('incoming');
+            };
+            request.onsuccess=()=>resolve(request.result);
+            request.onerror=()=>reject(request.error);
+          });
+          const entry=await new Promise((resolve,reject)=>{
+            const transaction=database.transaction('incoming','readwrite');
+            const store=transaction.objectStore('incoming');
+            const request=store.get('latest');
+            let shared=null;
+            request.onsuccess=()=>{shared=request.result||null;store.delete('latest');};
+            request.onerror=()=>reject(request.error);
+            transaction.oncomplete=()=>resolve(shared);
+            transaction.onerror=()=>reject(transaction.error);
+            transaction.onabort=()=>reject(transaction.error);
+          });
+          database.close();
+          if(entry&&entry.file&&Date.now()-entry.createdAt<10*60*1000){
+            const file=new File([entry.file],entry.name||'shared-screenshot.jpg',{type:entry.file.type||'image/jpeg'});
+            loadScreenshot(file);
+            setStatus('Screenshot shared to SEEN. Review it, choose your style, and generate replies.');
+          }else{
+            setStatus('No recent shared screenshot was found. Upload an image from your device instead.',true);
+          }
+        }catch(error){
+          setStatus('Could not open the shared screenshot. Please upload it from your device instead.',true);
+        }finally{
+          history.replaceState(null,'',window.location.pathname);
+        }
+      }
+
       refreshWallet();
       setBusy(false);
+      takeSharedScreenshot();
     })();
   </script>
 </body>
