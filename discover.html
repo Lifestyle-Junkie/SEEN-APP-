@@ -408,6 +408,45 @@
       align-self:flex-start;margin:10px 0 8px;
       flex:0 0 auto;
     }
+    /* Review browsing should scroll vertically without triggering card swipes. */
+    #main-card.showing-reviews,
+    #main-card.showing-reviews .swipe-card-surface,
+    #main-card.showing-reviews .swipe-card-details,
+    #main-card.showing-reviews .swipe-bio-panel,
+    #main-card.showing-reviews #reviews-content {
+      touch-action:pan-y;
+    }
+    #main-card.showing-reviews #reviews-content {
+      overscroll-behavior-y:contain;
+      cursor:auto;
+    }
+    .discover-review-photos img {
+      cursor:zoom-in;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .review-photo-lightbox {
+      position:fixed;inset:0;z-index:5000;
+      display:grid;place-items:center;
+      padding:calc(env(safe-area-inset-top,0px) + 58px) 16px calc(env(safe-area-inset-bottom,0px) + 30px);
+      background:rgba(0,0,0,.94);
+      -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+    }
+    .review-photo-lightbox[hidden] { display:none !important; }
+    .review-photo-lightbox img {
+      display:block;max-width:100%;max-height:100%;width:auto;height:auto;
+      object-fit:contain;border-radius:12px;
+      box-shadow:0 18px 60px rgba(0,0,0,.6);
+    }
+    .review-photo-lightbox-close {
+      position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px;
+      width:42px;height:42px;border:1px solid rgba(255,255,255,.24);
+      border-radius:50%;background:rgba(255,255,255,.1);color:#fff;
+      font-size:25px;line-height:1;cursor:pointer;
+    }
+    .review-photo-lightbox-caption {
+      position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+      color:rgba(255,255,255,.72);font-size:10px;text-align:center;
+    }
 
     #video-overlay {
       position: absolute;
@@ -668,6 +707,12 @@
   </div>
 </div>
 <div id="discover-toast" role="status" aria-live="polite"></div>
+
+<div id="review-photo-lightbox" class="review-photo-lightbox" role="dialog" aria-modal="true" aria-label="Expanded review photo" hidden>
+  <button type="button" class="review-photo-lightbox-close" id="review-photo-lightbox-close" aria-label="Close expanded photo">×</button>
+  <img id="review-photo-lightbox-image" alt="Expanded review photo">
+  <span class="review-photo-lightbox-caption">Tap outside the photo or close to return to reviews</span>
+</div>
 
 <nav class="nav-bar">
   <div class="button-container">
@@ -1147,6 +1192,9 @@
     reviewsContent.classList.add('hidden');
   };
   btnReviews.onclick = () => {
+    isDragging = false;
+    card.style.transition = '';
+    card.style.transform = '';
     card.classList.add('showing-reviews');
     bioContent.style.display = 'none';
     reviewsContent.classList.remove('hidden');
@@ -1168,7 +1216,8 @@
   });
 
   function handleStart(event) {
-    if (isDeciding || event.target.closest('button')) return;
+    if (isDeciding || card.classList.contains('showing-reviews') ||
+        event.target.closest('button') || event.target.closest('#reviews-content')) return;
     if (event.type.includes('mouse')) {
       if (event.button !== 0) return;
       startX = event.pageX;
@@ -1180,7 +1229,7 @@
     card.style.transition = 'none';
   }
   function handleMove(event) {
-    if (!isDragging) return;
+    if (!isDragging || card.classList.contains('showing-reviews')) return;
     currentX = event.type.includes('mouse') ? event.pageX : event.touches[0].clientX;
     const diff = currentX - startX;
     card.style.transform = 'translateX(' + diff + 'px) rotate(' + (diff / 15) + 'deg)';
@@ -1228,6 +1277,53 @@
   card.addEventListener('mousedown', handleStart);
   window.addEventListener('mousemove', handleMove);
   window.addEventListener('mouseup', handleEnd);
+
+  const reviewPhotoLightbox = document.getElementById('review-photo-lightbox');
+  const reviewPhotoLightboxImage = document.getElementById('review-photo-lightbox-image');
+  const reviewPhotoLightboxClose = document.getElementById('review-photo-lightbox-close');
+  let reviewPhotoReturnFocus = null;
+
+  function closeReviewPhotoLightbox() {
+    if (!reviewPhotoLightbox || reviewPhotoLightbox.hidden) return;
+    reviewPhotoLightbox.hidden = true;
+    reviewPhotoLightbox.setAttribute('aria-hidden','true');
+    reviewPhotoLightboxImage.removeAttribute('src');
+    if (reviewPhotoReturnFocus && typeof reviewPhotoReturnFocus.focus === 'function') {
+      reviewPhotoReturnFocus.focus({preventScroll:true});
+    }
+    reviewPhotoReturnFocus = null;
+  }
+
+  function openReviewPhotoLightbox(image) {
+    if (!image || !image.src) return;
+    reviewPhotoReturnFocus = image;
+    reviewPhotoLightboxImage.src = image.currentSrc || image.src;
+    reviewPhotoLightboxImage.alt = image.alt || 'Expanded review photo';
+    reviewPhotoLightbox.hidden = false;
+    reviewPhotoLightbox.setAttribute('aria-hidden','false');
+    reviewPhotoLightboxClose.focus();
+  }
+
+  reviewsContent.addEventListener('click',event => {
+    const image = event.target.closest('.discover-review-photos img');
+    if (!image) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openReviewPhotoLightbox(image);
+  });
+  reviewsContent.addEventListener('keydown',event => {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('.discover-review-photos img')) {
+      event.preventDefault();
+      openReviewPhotoLightbox(event.target);
+    }
+  });
+  reviewPhotoLightboxClose.addEventListener('click',closeReviewPhotoLightbox);
+  reviewPhotoLightbox.addEventListener('click',event => {
+    if (event.target === reviewPhotoLightbox) closeReviewPhotoLightbox();
+  });
+  document.addEventListener('keydown',event => {
+    if (event.key === 'Escape') closeReviewPhotoLightbox();
+  });
 
   renderProfile(profiles[currentIndex] || null);
 </script>
