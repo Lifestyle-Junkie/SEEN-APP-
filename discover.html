@@ -233,9 +233,39 @@
       flex: 0 0 55%;
       min-height: 0;
       overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
     }
-    .swipe-card-media img {
+    .swipe-card-media > img {
       filter: saturate(0.94) contrast(1.02);
+      pointer-events: none;
+    }
+    .discover-photo-progress {
+      position:absolute;
+      z-index:55;
+      top:12px;
+      left:13px;
+      right:13px;
+      display:flex;
+      gap:4px;
+      height:3px;
+      pointer-events:none;
+    }
+    .discover-photo-segment {
+      display:block;
+      flex:1 1 0;
+      min-width:0;
+      height:3px;
+      border-radius:99px;
+      background:rgba(255,255,255,.52);
+      box-shadow:0 1px 5px rgba(0,0,0,.35);
+    }
+    .discover-photo-segment.is-active { background:#fff; }
+    .swipe-card-media .swipe-photo-hint {
+      position:absolute;z-index:55;right:14px;bottom:15px;
+      color:rgba(255,255,255,.8);font-size:8px;font-weight:800;
+      letter-spacing:1px;text-shadow:0 1px 5px #000;pointer-events:none;
     }
     .swipe-photo-glass {
       background:
@@ -264,11 +294,53 @@
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
     }
     .swipe-bio-panel {
+      min-height:0;
+      padding:13px !important;
       background: linear-gradient(135deg, rgba(255,255,255,0.10), rgba(20,16,32,0.38)) !important;
       border: 1px solid rgba(255,255,255,0.16) !important;
       -webkit-backdrop-filter: blur(18px) saturate(130%);
       backdrop-filter: blur(18px) saturate(130%);
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    #bio-content, #reviews-content {
+      min-height:0;
+      font-size:15px !important;
+      line-height:1.7 !important;
+      color:rgba(255,255,255,.91) !important;
+      overscroll-behavior:contain;
+      -webkit-overflow-scrolling:touch;
+      scrollbar-width:thin;
+      scrollbar-color:rgba(196,181,253,.45) transparent;
+    }
+    #bio-content { padding-right:5px; }
+    #reviews-content { padding-right:5px; }
+    .discover-review-card {
+      padding:10px 0 12px;
+      border-bottom:1px solid rgba(255,255,255,.09);
+    }
+    .discover-review-card:last-child { border-bottom:0; }
+    .discover-review-meta {
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      color:#c4b5fd;font-size:10px;font-weight:800;margin-bottom:5px;
+    }
+    .discover-review-stars { color:#f8d477;letter-spacing:1px;white-space:nowrap; }
+    .discover-review-copy {
+      color:rgba(255,255,255,.9);font-size:13px;line-height:1.6;
+      overflow-wrap:anywhere;
+    }
+    .discover-review-photos { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px; }
+    .discover-review-photos img {
+      width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:9px;
+      border:1px solid rgba(196,181,253,.2);filter:none !important;
+    }
+    .discover-review-audio {
+      display:block;width:100%;height:34px;margin-top:9px;
+      filter:invert(.88) hue-rotate(220deg) saturate(.8);
+    }
+    .discover-review-attachment-label {
+      display:inline-block;margin-top:7px;margin-right:6px;
+      padding:3px 6px;border-radius:6px;
+      background:rgba(196,181,253,.11);color:#cfc1ff;font-size:8px;font-weight:900;
     }
 
     #video-overlay {
@@ -463,9 +535,10 @@
     <div class="absolute inset-[2px] swipe-card-surface rounded-3xl flex flex-col overflow-hidden">
       <button id="btn-back" class="absolute top-4 left-4 z-50 bg-black/50 p-2 rounded-full hidden">← Back</button>
    
-      <div class="relative h-[55%] swipe-card-media">
+      <div class="relative h-[55%] swipe-card-media" id="discover-card-media" role="button" tabindex="0" aria-label="Show next profile photo">
         <img src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=500" class="w-full h-full object-cover" alt="profile" />
-     
+        <div class="discover-photo-progress" id="discover-photo-progress" aria-hidden="true"></div>
+        <span class="swipe-photo-hint">TAP TO VIEW PHOTOS</span>
         <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent swipe-photo-glass"></div>
         <div id="review-bubbles" class="absolute inset-0 hidden pointer-events-none">
           <div class="review-bubble" style="top: 15%; left: 8%;">
@@ -632,24 +705,29 @@
   const resetDeckButton = document.getElementById('reset-discover-deck');
   const toast = document.getElementById('discover-toast');
   const profiles = [
-    {id:'maya',name:'Maya',age:25,location:'Fort Lauderdale',rating:'4.9',image:'https://i.pravatar.cc/600?img=47',bio:'Weekend beach walks, little coffee shops, and spontaneous road trips. Looking for genuine conversation and good energy.',reviews:['Easy to talk to and full of positive energy.','Made the whole group feel welcome.','Thoughtful, funny, and always on time.']},
-    {id:'jordan',name:'Jordan',age:27,location:'Miami',rating:'4.8',image:'https://i.pravatar.cc/600?img=12',bio:'Creative director who loves live music, trying new restaurants, and finding the best hidden spots in the city.',reviews:['Great conversation and even better recommendations.','A genuinely kind person.','Fun, easygoing, and respectful.']},
-    {id:'camila',name:'Camila',age:24,location:'Hollywood',rating:'5.0',image:'https://i.pravatar.cc/600?img=44',bio:'Pilates in the morning, tacos after work, and always planning the next little adventure.',reviews:['So welcoming and easy to be around.','Great sense of humor.','Kind, upbeat, and authentic.']},
-    {id:'ethan',name:'Ethan',age:26,location:'Boca Raton',rating:'4.9',image:'https://i.pravatar.cc/600?img=13',bio:'Engineer by day, amateur chef by night. I enjoy good food, long drives, and conversations that go somewhere.',reviews:['Very considerate and a great listener.','Funny without trying too hard.','Would happily meet again.']},
-    {id:'sophia',name:'Sophia',age:23,location:'Miami Beach',rating:'4.8',image:'https://i.pravatar.cc/600?img=49',bio:'Art museums, vintage finds, sunset views, and making playlists for every occasion.',reviews:['Creative, warm, and easy to talk to.','Makes everyone feel included.','A wonderful person to meet.']},
-    {id:'noah',name:'Noah',age:28,location:'Davie',rating:'4.7',image:'https://i.pravatar.cc/600?img=14',bio:'Fitness, photography, and finding new food spots. Big fan of low-pressure plans and good conversation.',reviews:['Very down to earth.','Positive attitude and great company.','Respectful and friendly.']},
-    {id:'isabella',name:'Isabella',age:26,location:'Plantation',rating:'5.0',image:'https://i.pravatar.cc/600?img=45',bio:'Bookstores, brunch, beach days, and trying something new every month. Here for real connections.',reviews:['A great listener and very thoughtful.','Easy to laugh with.','Genuine from the first hello.']},
-    {id:'miles',name:'Miles',age:25,location:'Pompano Beach',rating:'4.8',image:'https://i.pravatar.cc/600?img=15',bio:'Designer, sneaker enthusiast, and always down to explore somewhere new. Coffee is my love language.',reviews:['Chill, funny, and respectful.','Great taste in music and food.','Very easygoing.']},
-    {id:'ava',name:'Ava',age:24,location:'Coral Springs',rating:'4.9',image:'https://i.pravatar.cc/600?img=48',bio:'Dog person, sunset chaser, and fan of meaningful conversations. Let’s find a new favorite place.',reviews:['Thoughtful and kind.','Great energy all around.','An absolute pleasure to meet.']},
-    {id:'lucas',name:'Lucas',age:29,location:'Weston',rating:'4.7',image:'https://i.pravatar.cc/600?img=16',bio:'Entrepreneur, weekend cyclist, and curious about just about everything. Always learning something new.',reviews:['Engaging conversation and very polite.','Good sense of humor.','A lovely person to spend time with.']},
-    {id:'nina',name:'Nina',age:27,location:'Aventura',rating:'4.9',image:'https://i.pravatar.cc/600?img=43',bio:'A little fashion, a little travel, and a lot of trying new places. Looking for someone intentional.',reviews:['Stylish, warm, and thoughtful.','Very easy to connect with.','Wonderful energy.']},
-    {id:'kai',name:'Kai',age:26,location:'Fort Lauderdale',rating:'4.8',image:'https://i.pravatar.cc/600?img=18',bio:'Ocean lover, music fan, and amateur photographer. Better at planning adventures than choosing a movie.',reviews:['Fun and relaxed company.','Great conversations.','Kind and considerate.']}
+    {id:'maya',name:'Maya',age:25,location:'Fort Lauderdale',rating:'4.9',image:'https://i.pravatar.cc/600?img=47',photos:['https://i.pravatar.cc/600?img=47','https://i.pravatar.cc/600?img=49','https://i.pravatar.cc/600?img=44','https://i.pravatar.cc/600?img=45'],bio:'Weekend beach walks, little coffee shops, and spontaneous road trips. Looking for genuine conversation and good energy. I love finding a new brunch spot, spending time near the water, and making everyday plans feel like little adventures.',reviews:['Easy to talk to and full of positive energy.','Made the whole group feel welcome.','Thoughtful, funny, and always on time.']},
+    {id:'jordan',name:'Jordan',age:27,location:'Miami',rating:'4.8',image:'https://i.pravatar.cc/600?img=12',photos:['https://i.pravatar.cc/600?img=12','https://i.pravatar.cc/600?img=11','https://i.pravatar.cc/600?img=14'],bio:'Creative director who loves live music, trying new restaurants, and finding the best hidden spots in the city. Weekends usually involve a concert, a camera, or looking for somewhere I have never eaten before.',reviews:['Great conversation and even better recommendations.','A genuinely kind person.','Fun, easygoing, and respectful.']},
+    {id:'camila',name:'Camila',age:24,location:'Hollywood',rating:'5.0',image:'https://i.pravatar.cc/600?img=44',photos:['https://i.pravatar.cc/600?img=44','https://i.pravatar.cc/600?img=43','https://i.pravatar.cc/600?img=41','https://i.pravatar.cc/600?img=42'],bio:'Pilates in the morning, tacos after work, and always planning the next little adventure. I am happiest outdoors, trying a new recipe, or finding a cozy spot to catch up with friends.',reviews:['So welcoming and easy to be around.','Great sense of humor.','Kind, upbeat, and authentic.']},
+    {id:'ethan',name:'Ethan',age:26,location:'Boca Raton',rating:'4.9',image:'https://i.pravatar.cc/600?img=13',photos:['https://i.pravatar.cc/600?img=13','https://i.pravatar.cc/600?img=15','https://i.pravatar.cc/600?img=16'],bio:'Engineer by day, amateur chef by night. I enjoy good food, long drives, and conversations that go somewhere. Always testing a new recipe, exploring a new place, or planning a low-key weekend.',reviews:['Very considerate and a great listener.','Funny without trying too hard.','Would happily meet again.']},
+    {id:'sophia',name:'Sophia',age:23,location:'Miami Beach',rating:'4.8',image:'https://i.pravatar.cc/600?img=49',photos:['https://i.pravatar.cc/600?img=49','https://i.pravatar.cc/600?img=48','https://i.pravatar.cc/600?img=47','https://i.pravatar.cc/600?img=46'],bio:'Art museums, vintage finds, sunset views, and making playlists for every occasion. I like slow mornings, exploring creative neighborhoods, and collecting memories from little trips around South Florida.',reviews:['Creative, warm, and easy to talk to.','Makes everyone feel included.','A wonderful person to meet.']},
+    {id:'noah',name:'Noah',age:28,location:'Davie',rating:'4.7',image:'https://i.pravatar.cc/600?img=14',photos:['https://i.pravatar.cc/600?img=14','https://i.pravatar.cc/600?img=17','https://i.pravatar.cc/600?img=18'],bio:'Fitness, photography, and finding new food spots. Big fan of low-pressure plans and good conversation. Usually outside on a trail, looking for a new coffee shop, or working on a photography project.',reviews:['Very down to earth.','Positive attitude and great company.','Respectful and friendly.']},
+    {id:'isabella',name:'Isabella',age:26,location:'Plantation',rating:'5.0',image:'https://i.pravatar.cc/600?img=45',photos:['https://i.pravatar.cc/600?img=45','https://i.pravatar.cc/600?img=46','https://i.pravatar.cc/600?img=49','https://i.pravatar.cc/600?img=44'],bio:'Bookstores, brunch, beach days, and trying something new every month. Here for real connections. My ideal day is a new restaurant, a walk through a pretty neighborhood, and a playlist that lasts the whole drive home.',reviews:['A great listener and very thoughtful.','Easy to laugh with.','Genuine from the first hello.']},
+    {id:'miles',name:'Miles',age:25,location:'Pompano Beach',rating:'4.8',image:'https://i.pravatar.cc/600?img=15',photos:['https://i.pravatar.cc/600?img=15','https://i.pravatar.cc/600?img=18','https://i.pravatar.cc/600?img=13'],bio:'Designer, sneaker enthusiast, and always down to explore somewhere new. Coffee is my love language. I am into design, live shows, discovering local spots, and making spontaneous plans.',reviews:['Chill, funny, and respectful.','Great taste in music and food.','Very easygoing.']},
+    {id:'ava',name:'Ava',age:24,location:'Coral Springs',rating:'4.9',image:'https://i.pravatar.cc/600?img=48',photos:['https://i.pravatar.cc/600?img=48','https://i.pravatar.cc/600?img=47','https://i.pravatar.cc/600?img=49'],bio:'Dog person, sunset chaser, and fan of meaningful conversations. Let’s find a new favorite place. I love weekend markets, road trips, and a good movie recommendation.',reviews:['Thoughtful and kind.','Great energy all around.','An absolute pleasure to meet.']},
+    {id:'lucas',name:'Lucas',age:29,location:'Weston',rating:'4.7',image:'https://i.pravatar.cc/600?img=16',photos:['https://i.pravatar.cc/600?img=16','https://i.pravatar.cc/600?img=17','https://i.pravatar.cc/600?img=14','https://i.pravatar.cc/600?img=15'],bio:'Entrepreneur, weekend cyclist, and curious about just about everything. Always learning something new. I enjoy thoughtful conversations, finding local hidden gems, and staying active without taking life too seriously.',reviews:['Engaging conversation and very polite.','Good sense of humor.','A lovely person to spend time with.']},
+    {id:'nina',name:'Nina',age:27,location:'Aventura',rating:'4.9',image:'https://i.pravatar.cc/600?img=43',photos:['https://i.pravatar.cc/600?img=43','https://i.pravatar.cc/600?img=41','https://i.pravatar.cc/600?img=42'],bio:'A little fashion, a little travel, and a lot of trying new places. Looking for someone intentional. I love a beautiful dinner spot, weekend getaways, and meeting people who are curious about life.',reviews:['Stylish, warm, and thoughtful.','Very easy to connect with.','Wonderful energy.']},
+    {id:'kai',name:'Kai',age:26,location:'Fort Lauderdale',rating:'4.8',image:'https://i.pravatar.cc/600?img=18',photos:['https://i.pravatar.cc/600?img=18','https://i.pravatar.cc/600?img=19','https://i.pravatar.cc/600?img=20','https://i.pravatar.cc/600?img=21'],bio:'Ocean lover, music fan, and amateur photographer. Better at planning adventures than choosing a movie. Most weekends I am near the water, checking out live music, or trying a new place to eat.',reviews:['Fun and relaxed company.','Great conversations.','Kind and considerate.']}
   ];
 
   const DISCOVER_INDEX_KEY = 'seen_demo_discover_index';
   let currentIndex = Number(localStorage.getItem(DISCOVER_INDEX_KEY) || 0);
   if (!Number.isInteger(currentIndex) || currentIndex < 0) currentIndex = 0;
   let currentProfile = null;
+  let currentPhotoIndex = 0;
+  let profilePhotoUrls = [];
+  let suppressPhotoClick = false;
+  let reviewObjectUrls = [];
+  let reviewLoadToken = 0;
   let startX = 0;
   let currentX = 0;
   let isDragging = false;
@@ -684,8 +762,165 @@
     btnBack.style.display = 'none';
   }
 
+  const photoProgress = document.getElementById('discover-photo-progress');
+  const photoMedia = document.getElementById('discover-card-media');
+  const REVIEW_DB_NAME = 'seen-demo-community';
+  const REVIEW_STORE_NAME = 'reviews';
+
+  function openDiscoverReviewDatabase() {
+    return new Promise((resolve,reject) => {
+      if (!window.indexedDB) { reject(new Error('Review storage is unavailable.')); return; }
+      const request = indexedDB.open(REVIEW_DB_NAME,1);
+      request.onupgradeneeded = function () {
+        if (!request.result.objectStoreNames.contains(REVIEW_STORE_NAME)) {
+          request.result.createObjectStore(REVIEW_STORE_NAME,{keyPath:'id'});
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Could not open reviews.'));
+    });
+  }
+
+  async function getSavedReviews(profileId) {
+    const database = await openDiscoverReviewDatabase();
+    return new Promise((resolve,reject) => {
+      const transaction = database.transaction(REVIEW_STORE_NAME,'readonly');
+      const request = transaction.objectStore(REVIEW_STORE_NAME).getAll();
+      request.onsuccess = () => {
+        const matches = request.result.filter(review => String(review.profileId) === String(profileId));
+        database.close();
+        resolve(matches.sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))));
+      };
+      request.onerror = () => { const error=request.error;database.close();reject(error || new Error('Could not load reviews.')); };
+    });
+  }
+
+  function clearReviewObjectUrls() {
+    reviewObjectUrls.forEach(url => URL.revokeObjectURL(url));
+    reviewObjectUrls = [];
+  }
+
+  function renderDiscoverPhoto() {
+    if (!currentProfile || !profilePhotoUrls.length) return;
+    const photo = card.querySelector('.swipe-card-media > img');
+    const source = profilePhotoUrls[currentPhotoIndex];
+    photo.src = source;
+    photo.alt = currentProfile.name + ', photo ' + (currentPhotoIndex + 1) + ' of ' + profilePhotoUrls.length;
+    videoOverlay.querySelector('img').src = source;
+    photoProgress.innerHTML = '';
+    profilePhotoUrls.forEach((item,index) => {
+      const segment = document.createElement('span');
+      segment.className = 'discover-photo-segment' + (index === currentPhotoIndex ? ' is-active' : '');
+      photoProgress.appendChild(segment);
+    });
+    if (photoMedia) photoMedia.setAttribute('aria-label','View photo ' + (currentPhotoIndex + 1) + ' of ' + profilePhotoUrls.length + '. Tap for next photo.');
+  }
+
+  function advanceDiscoverPhoto() {
+    if (!currentProfile || profilePhotoUrls.length < 2) return;
+    currentPhotoIndex = (currentPhotoIndex + 1) % profilePhotoUrls.length;
+    renderDiscoverPhoto();
+  }
+
+  function renderReviewCards(profile,reviews) {
+    reviewsContent.innerHTML = '';
+    const baseReviews = profile.reviews.map((comment,index) => ({
+      author:'SEEN member ' + (index + 1),rating:5,comment:comment,photos:[],voiceNote:null,createdAt:''
+    }));
+    const allReviews = baseReviews.concat(reviews || []);
+    if (!allReviews.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No reviews yet. Be the first to share a verified experience.';
+      reviewsContent.appendChild(empty);
+    }
+
+    allReviews.forEach(review => {
+      const item = document.createElement('article');
+      item.className = 'discover-review-card';
+
+      const meta = document.createElement('div');
+      meta.className = 'discover-review-meta';
+      const author = document.createElement('span');
+      author.textContent = review.author || 'SEEN member';
+      const stars = document.createElement('span');
+      stars.className = 'discover-review-stars';
+      const rating = Math.max(1,Math.min(5,Number(review.rating)||5));
+      stars.textContent = '★'.repeat(rating) + '☆'.repeat(5-rating);
+      meta.append(author,stars);
+
+      const copy = document.createElement('p');
+      copy.className = 'discover-review-copy';
+      copy.textContent = review.comment || '';
+      item.append(meta,copy);
+
+      const attachments = document.createElement('div');
+      if (Array.isArray(review.photos) && review.photos.length) {
+        attachments.className = 'discover-review-photos';
+        review.photos.forEach((source,index) => {
+          const image = document.createElement('img');
+          image.src = source;
+          image.alt = 'Photo attached to review ' + (index + 1);
+          image.loading = 'lazy';
+          attachments.appendChild(image);
+        });
+        item.appendChild(attachments);
+        const label = document.createElement('span');
+        label.className = 'discover-review-attachment-label';
+        label.textContent = review.photos.length + (review.photos.length === 1 ? ' PHOTO' : ' PHOTOS');
+        item.appendChild(label);
+      }
+
+      if (review.voiceNote instanceof Blob) {
+        const audio = document.createElement('audio');
+        audio.className = 'discover-review-audio';
+        audio.controls = true;
+        audio.preload = 'none';
+        const audioUrl = URL.createObjectURL(review.voiceNote);
+        reviewObjectUrls.push(audioUrl);
+        audio.src = audioUrl;
+        item.appendChild(audio);
+        const label = document.createElement('span');
+        label.className = 'discover-review-attachment-label';
+        label.textContent = 'VOICE MEMO';
+        item.appendChild(label);
+      }
+      reviewsContent.appendChild(item);
+    });
+
+    const userRatings = (reviews || []).map(review => Number(review.rating)).filter(value => value>=1&&value<=5);
+    if (userRatings.length) {
+      const baseRating = Number(profile.rating)||5;
+      const combined = (baseRating * 3 + userRatings.reduce((sum,value)=>sum+value,0)) / (3 + userRatings.length);
+      card.querySelector('.swipe-rating-pill').textContent = combined.toFixed(1) + ' ★';
+    }
+    btnReviews.textContent = 'Reviews (' + allReviews.length + ')';
+
+    reviewBubbles.innerHTML = '';
+    allReviews.slice(0,3).forEach((review,index) => {
+      const bubble = document.createElement('div');
+      bubble.className = 'review-bubble';
+      bubble.style.top = ['15%','40%','68%'][index];
+      bubble.style.left = index === 1 ? 'auto' : '8%';
+      bubble.style.right = index === 1 ? '8%' : 'auto';
+      bubble.textContent = '"' + (review.comment || '').slice(0,72) + (review.photos && review.photos.length ? ' 📷' : '') + (review.voiceNote instanceof Blob ? ' 🎙' : '') + '" ★';
+      reviewBubbles.appendChild(bubble);
+    });
+  }
+
+  async function loadProfileReviews(profile,token) {
+    try {
+      const savedReviews = await getSavedReviews(profile.id);
+      if (token !== reviewLoadToken || currentProfile !== profile) return;
+      renderReviewCards(profile,savedReviews);
+    } catch (error) {
+      console.warn('Could not load community reviews for this demo profile.',error);
+      if (token === reviewLoadToken) renderReviewCards(profile,[]);
+    }
+  }
+
   function renderProfile(profile) {
     currentProfile = profile;
+    clearReviewObjectUrls();
     if (!profile) {
       card.hidden = true;
       emptyDeck.hidden = false;
@@ -695,37 +930,16 @@
     emptyDeck.hidden = true;
     resetCardPanels();
 
-    const photo = card.querySelector('.swipe-card-media > img');
-    const videoPhoto = videoOverlay.querySelector('img');
-    photo.src = profile.image;
-    photo.alt = profile.name + ', ' + profile.age;
-    videoPhoto.src = profile.image;
-    videoPhoto.alt = profile.name;
+    currentPhotoIndex = 0;
+    profilePhotoUrls = Array.isArray(profile.photos) && profile.photos.length ? profile.photos : [profile.image];
+    renderDiscoverPhoto();
+
     card.querySelector('.swipe-card-details h2').textContent = profile.name + ', ' + profile.age;
-    card.querySelector('.swipe-rating-pill').textContent = profile.rating;
+    card.querySelector('.swipe-rating-pill').textContent = profile.rating + ' ★';
     bioContent.textContent = profile.bio;
-    btnReviews.textContent = 'Reviews (' + profile.reviews.length + ')';
-    reviewsContent.innerHTML = '';
-    profile.reviews.forEach((review, index) => {
-      const item = document.createElement('div');
-      item.className = 'pb-2 border-b border-white/5';
-      item.appendChild(document.createTextNode('"' + review + '"'));
-      const meta = document.createElement('span');
-      meta.className = 'block text-[10px] text-purple-400';
-      meta.textContent = '- SEEN member ' + (index + 1) + ' ★★★★★';
-      item.appendChild(meta);
-      reviewsContent.appendChild(item);
-    });
-    reviewBubbles.innerHTML = '';
-    profile.reviews.slice(0, 3).forEach((review, index) => {
-      const bubble = document.createElement('div');
-      bubble.className = 'review-bubble';
-      bubble.style.top = ['15%','40%','68%'][index];
-      bubble.style.left = index === 1 ? 'auto' : '8%';
-      bubble.style.right = index === 1 ? '8%' : 'auto';
-      bubble.textContent = '"' + review + '" ★';
-      reviewBubbles.appendChild(bubble);
-    });
+    const token = ++reviewLoadToken;
+    renderReviewCards(profile,[]);
+    loadProfileReviews(profile,token);
   }
 
   function createMatchedChat(profile) {
@@ -848,8 +1062,32 @@
     const diff = currentX - startX;
     card.style.transition = '';
     card.querySelectorAll('.choice-btn').forEach(element => element.style.opacity = '0');
-    if (Math.abs(diff) > 120) handleDecision(diff > 0);
-    else card.style.transform = '';
+    if (Math.abs(diff) > 120) {
+      suppressPhotoClick = true;
+      handleDecision(diff > 0);
+    } else card.style.transform = '';
+  }
+
+  if (photoMedia) {
+    photoMedia.addEventListener('click', function (event) {
+      if (suppressPhotoClick || isDeciding || event.target.closest('#video-overlay')) {
+        suppressPhotoClick = false;
+        return;
+      }
+      advanceDiscoverPhoto();
+    });
+    photoMedia.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        advanceDiscoverPhoto();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        if (profilePhotoUrls.length > 1) {
+          currentPhotoIndex = (currentPhotoIndex - 1 + profilePhotoUrls.length) % profilePhotoUrls.length;
+          renderDiscoverPhoto();
+        }
+      }
+    });
   }
 
   card.addEventListener('touchstart', handleStart, {passive:true});
