@@ -8,6 +8,24 @@ import { creditPoints, debitPoints, ensureWallet } from '../points.js';
 const router = Router();
 router.use(requireAuth);
 
+const gameQuestions = [
+  { id:'planet',prompt:'Which planet is the largest in our solar system?',options:[{id:'a',text:'Mars'},{id:'b',text:'Jupiter'},{id:'c',text:'Venus'}],answerId:'b' },
+  { id:'ocean',prompt:'Which ocean is the largest?',options:[{id:'a',text:'Pacific Ocean'},{id:'b',text:'Atlantic Ocean'},{id:'c',text:'Indian Ocean'}],answerId:'a' },
+  { id:'color',prompt:'Which two colors make green when mixed?',options:[{id:'a',text:'Red and blue'},{id:'b',text:'Yellow and blue'},{id:'c',text:'Red and yellow'}],answerId:'b' },
+  { id:'days',prompt:'How many days are in a leap year?',options:[{id:'a',text:'365'},{id:'b',text:'366'},{id:'c',text:'364'}],answerId:'b' },
+  { id:'hexagon',prompt:'How many sides does a hexagon have?',options:[{id:'a',text:'Five'},{id:'b',text:'Seven'},{id:'c',text:'Six'}],answerId:'c' },
+  { id:'light',prompt:'What is the closest star to Earth?',options:[{id:'a',text:'The Sun'},{id:'b',text:'Sirius'},{id:'c',text:'Polaris'}],answerId:'a' }
+];
+
+function shuffled(values) {
+  const result = [...values];
+  for (let index=result.length-1; index>0; index--) {
+    const swap = Math.floor(Math.random()*(index+1));
+    [result[index],result[swap]] = [result[swap],result[index]];
+  }
+  return result;
+}
+
 const boostOptions = new Map([
   [30,125], [60,225], [180,550], [360,950], [720,1650], [1440,2700]
 ]);
@@ -176,6 +194,87 @@ router.post('/boost', async (req, res) => {
   if (result.active) return res.status(409).json({ error:'Your Front & Center boost is already active.',endsAt:result.endsAt });
   if (result.insufficient) return res.status(402).json({ error:'You do not have enough points for this boost.',balance:result.balance });
   return res.status(201).json(result);
+});
+
+
+router.post('/games/start', async (req,res) => {
+  const result = await withTransaction(async client => {
+    await ensureWallet(client,req.user.id);
+    await client.query('SELECT user_id FROM point_wallets WHERE user_id=$1 FOR UPDATE',[req.user.id]);
+    const used = await client.query(
+      "SELECT COUNT(*)::int AS count FROM point_game_sessions WHERE user_id=$1 AND created_at>=date_trunc('day',NOW())",
+      [req.user.id]
+    );
+    if (used.rows[0].count >= 2) return { limitReached:true };
+
+    const questions = shuffled(gameQuestions).slice(0,3).map(question => ({
+      ...question,
+      options:shuffled(question.options)
+    }));
+    const sessionId = newId();
+    const inserted = await client.query(
+      "INSERT INTO point_game_sessions (id,user_id,questions,expires_at) VALUES ($1,$2,$3::jsonb,NOW()+INTERVAL '10 minutes') RETURNING expires_at",
+      [sessionId,req.user.id,JSON.stringify(questions)]
+    );
+    return {
+      sessionId,
+      expiresAt:inserted.rows[0].expires_at,
+      questions:questions.map(({answerId,...question})=>question),
+      playsRemaining:Math.max(0,1-used.rows[0].count)
+    };
+  });
+  if(result.limitReached) return res.status(429).json({error:'You have used both Quick Quiz plays for today. Come back tomorrow.'});
+  return res.status(201).json(result);
+});
+
+router.post('/games/complete', async (req,res) => {
+  const parsed = z.object({
+    sessionId:z.string().uuid(),
+    answers:z.array(z.object({
+      questionId:z.string().min(1).max(40),
+      optionId:z.string().min(1).max(10)
+    }).strict()).length(3)
+  }).strict().safeParse(req.body);
+  if(!parsed.success) return res.status(400).json({error:'Complete all three quiz questions to submit your game.'});
+
+  const result = await withTransaction(async client => {
+    const sessionResult = await client.query(
+      'SELECT id,questions,expires_at,completed_at FROM point_game_sessions WHERE id=$1 AND user_id=$2 FOR UPDATE',
+      [parsed.data.sessionId,req.user.id]
+    );
+    if(!sessionResult.rowCount) return {error:'This Quick Quiz could not be found.'};
+    const session = sessionResult.rows[0];
+    if(session.completed_at) return {error:'This Quick Quiz has already been completed.'};
+    if(new Date(session.expires_at).getTime()<=Date.now()) return {error:'This Quick Quiz expired. Start a new round.'};
+
+    const questions = Array.isArray(session.questions) ? session.questions : [];
+    const answerMap = new Map(parsed.data.answers.map(answer=>[answer.questionId,answer.optionId]));
+    if(questions.length!==3 || answerMap.size!==3 || questions.some(question=>!answerMap.has(question.id))) {
+      return {error:'Your answers do not match this Quick Quiz.'};
+    }
+    for(const question of questions) {
+      const selected = answerMap.get(question.id);
+      if(!question.options.some(option=>option.id===selected)) return {error:'One of your answers is invalid.'};
+    }
+
+    const score = questions.reduce((total,question)=>total+(answerMap.get(question.id)===question.answerId?1:0),0);
+    const reward = await creditPoints(
+      client,req.user.id,5,'mini_game','Completed Quick Quiz','mini-game:'+session.id,
+      {sessionId:session.id,score,total:questions.length}
+    );
+    await client.query(
+      'UPDATE point_game_sessions SET completed_at=NOW(),score=$2,points_awarded=$3 WHERE id=$1',
+      [session.id,score,reward.credited?5:0]
+    );
+    return {
+      score,
+      total:questions.length,
+      pointsAwarded:reward.credited?5:0,
+      balance:Number(reward.wallet.balance)
+    };
+  });
+  if(result.error) return res.status(409).json({error:result.error});
+  return res.json(result);
 });
 
 export default router;
