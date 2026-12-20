@@ -846,7 +846,7 @@
             <h2 id="profile-views-heading">Who viewed you</h2>
             <span class="profile-views-count" id="profile-viewers-count">— VIEWERS</span>
           </div>
-          <p class="profile-views-copy">See which SEEN members checked out your profile. Viewer identities start hidden; reveal each one for 25 points.</p>
+          <p class="profile-views-copy">Views are recorded when a signed-in member opens a real SEEN profile; demo cards do not count. Reveal each hidden identity for 25 points.</p>
           <div class="profile-viewers-list" id="profile-viewers-list" aria-live="polite">
             <div class="profile-viewers-empty">Sign in to see your profile viewers.</div>
           </div>
@@ -1212,7 +1212,7 @@
       root.innerHTML='';
       const viewers=Array.isArray(result.viewers)?result.viewers:[];
       if(!viewers.length) {
-        root.innerHTML='<div class="profile-viewers-empty">No profile views yet. When a SEEN member opens your profile, they will appear here.</div>';
+        root.innerHTML='<div class="profile-viewers-empty">No profile views yet. Real member-profile visits will appear here; demo cards do not count.</div>';
         return;
       }
       viewers.forEach(viewer=>{
