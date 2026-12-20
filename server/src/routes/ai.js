@@ -51,18 +51,6 @@ function validImageDataUrl(value) {
   return bytes.toString('ascii',0,4) === 'RIFF' && bytes.toString('ascii',8,12) === 'WEBP';
 }
 
-function outputText(payload) {
-  if (typeof payload?.output_text === 'string') return payload.output_text;
-  const pieces = [];
-  for (const item of payload?.output || []) {
-    if (item.type !== 'message' || !Array.isArray(item.content)) continue;
-    for (const part of item.content) {
-      if (part.type === 'output_text' && typeof part.text === 'string') pieces.push(part.text);
-    }
-  }
-  return pieces.join('\n');
-}
-
 function parseModelJson(value) {
   const cleaned = String(value || '').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
   try { return JSON.parse(cleaned); }
@@ -102,34 +90,30 @@ function buildPrompt({action,tone,mySide,previousResponses,selectedResponse}) {
   ].filter(Boolean).join('\n');
 }
 
-async function generateWithOpenAI({imageData,prompt}) {
-  const response = await fetch('https://api.openai.com/v1/responses', {
+async function generateWithOllama({imageData,prompt}) {
+  const baseUrl = config.OLLAMA_BASE_URL.replace(/\\/+$/, '');
+  const imageBase64 = imageData.slice(imageData.indexOf(',') + 1);
+  const response = await fetch(baseUrl + '/api/chat', {
     method:'POST',
-    headers:{
-      'Authorization':'Bearer '+config.OPENAI_API_KEY,
-      'Content-Type':'application/json'
-    },
+    headers:{'Content-Type':'application/json'},
     body:JSON.stringify({
-      model:config.SEEN_AI_MODEL,
-      store:false,
-      max_output_tokens:900,
-      text:{format:{type:'json_object'}},
-      input:[
+      model:config.OLLAMA_MODEL,
+      stream:false,
+      format:'json',
+      options:{temperature:0.7},
+      messages:[
         {role:'system',content:'You are SEEN AI, a respectful and practical conversation-response coach. Be accurate about what the screenshot shows. Never pretend to know more context than is visible.'},
-        {role:'user',content:[
-          {type:'input_text',text:prompt},
-          {type:'input_image',image_url:imageData,detail:'high'}
-        ]}
+        {role:'user',content:prompt,images:[imageBase64]}
       ]
     }),
-    signal:AbortSignal.timeout(45_000)
+    signal:AbortSignal.timeout(90_000)
   });
   const payload = await response.json().catch(()=>({}));
   if (!response.ok) {
-    console.error('SEEN AI provider returned HTTP',response.status);
+    console.error('SEEN Ollama provider returned HTTP',response.status);
     throw new Error('SEEN AI could not analyze that screenshot right now. Please try again.');
   }
-  return parseModelJson(outputText(payload));
+  return parseModelJson(payload?.message?.content || '');
 }
 
 router.post('/respond', aiLimiter, async (req,res,next) => {
@@ -143,8 +127,8 @@ router.post('/respond', aiLimiter, async (req,res,next) => {
     if (data.action === 'refine' && !data.selectedResponse) {
       return res.status(400).json({error:'Choose a response to refine.'});
     }
-    if (!config.OPENAI_API_KEY || !config.SEEN_AI_MODEL) {
-      return res.status(503).json({error:'SEEN AI is not connected yet. The AI provider settings still need to be added to the backend.'});
+    if (!config.OLLAMA_BASE_URL || !config.OLLAMA_MODEL) {
+      return res.status(503).json({error:'SEEN AI is not connected yet. Add the Ollama host URL and vision model to the backend settings.'});
     }
 
     const price = actionConfig[data.action];
@@ -164,7 +148,7 @@ router.post('/respond', aiLimiter, async (req,res,next) => {
     const prompt = buildPrompt(data);
     let result;
     try {
-      result = await generateWithOpenAI({imageData:data.imageData,prompt});
+      result = await generateWithOllama({imageData:data.imageData,prompt});
     } catch (error) {
       if (error.name === 'TimeoutError' || error.name === 'AbortError') {
         return res.status(504).json({error:'SEEN AI took too long to respond. No points were charged. Please try again.'});
