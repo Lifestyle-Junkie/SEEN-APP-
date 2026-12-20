@@ -1,0 +1,42 @@
+{
+  "name": "SEEN",
+  "short_name": "SEEN",
+  "description": "Discover people and get help finding your next words with SEEN AI.",
+  "id": "./",
+  "start_url": "./discover.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09080f",
+  "theme_color": "#09080f",
+  "icons": [
+    {
+      "src": "seen-ai-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "./seen-ai.html?share=1",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "shareTitle",
+      "text": "shareText",
+      "files": [
+        {
+          "name": "screenshots",
+          "accept": [
+            "image/png",
+            ".png",
+            "image/jpeg",
+            ".jpg",
+            ".jpeg",
+            "image/webp",
+            ".webp"
+          ]
+        }
+      ]
+    }
+  }
+}
