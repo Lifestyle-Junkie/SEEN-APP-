@@ -47,9 +47,36 @@ router.get('/wallet', async (req, res) => {
       [req.user.id,'daily-checkin:'+today,'profile-bio-complete','profile-interests-complete']
     );
     const claimed = new Set(keys.rows.map(row => row.idempotency_key));
+    const membershipResult = await client.query(
+      `SELECT plan,status,current_period_end,
+              (status='active' AND (current_period_end IS NULL OR current_period_end>NOW())) AS active
+         FROM user_memberships WHERE user_id=$1`,
+      [req.user.id]
+    );
+    const membershipRow=membershipResult.rows[0];
+    const membershipActive=Boolean(membershipRow && membershipRow.active);
+    const swipesResult=await client.query(
+      "SELECT COUNT(*)::int AS used FROM point_discovery_actions WHERE user_id=$1 AND created_at>=date_trunc('day',NOW())",
+      [req.user.id]
+    );
+    const swipesUsed=Number(swipesResult.rows[0].used);
+    const plan=membershipActive ? membershipRow.plan : 'free';
     const active = boost.rows[0];
     return {
       balance: Number(balance.balance),
+      membership:{
+        plan,
+        active:membershipActive,
+        status:membershipActive?'active':(membershipRow?.status||'inactive'),
+        currentPeriodEnd:membershipRow?.current_period_end||null,
+        unlimitedSwipes:membershipActive
+      },
+      swipes:{
+        used:swipesUsed,
+        limit:membershipActive?null:25,
+        remaining:membershipActive?null:Math.max(0,25-swipesUsed),
+        unlimited:membershipActive
+      },
       lifetimeEarned: Number(balance.lifetime_earned),
       transactions: transactions.rows.map(row => ({
         id: row.id, amount: row.amount, category: row.category,
@@ -123,11 +150,37 @@ router.post('/actions', async (req, res) => {
     action:z.enum(['like','nope'])
   }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error:'Swipe details are invalid.' });
-  const result = await pool.query(
-    'INSERT INTO point_discovery_actions (id,user_id,page,profile_id,action) VALUES ($1,$2,$3,$4,$5) RETURNING id,page,profile_id,action,created_at',
-    [newId(),req.user.id,parsed.data.page,parsed.data.profileId,parsed.data.action]
-  );
-  return res.status(201).json({ action:result.rows[0] });
+  const result = await withTransaction(async client => {
+    await ensureWallet(client,req.user.id);
+    await client.query('SELECT user_id FROM point_wallets WHERE user_id=$1 FOR UPDATE',[req.user.id]);
+    const membershipResult=await client.query(
+      `SELECT plan,(status='active' AND (current_period_end IS NULL OR current_period_end>NOW())) AS active
+         FROM user_memberships WHERE user_id=$1`,
+      [req.user.id]
+    );
+    const membership=membershipResult.rows[0];
+    const unlimited=Boolean(membership && membership.active);
+    const usedResult=await client.query(
+      "SELECT COUNT(*)::int AS used FROM point_discovery_actions WHERE user_id=$1 AND created_at>=date_trunc('day',NOW())",
+      [req.user.id]
+    );
+    const used=Number(usedResult.rows[0].used);
+    if(!unlimited && used>=25) return {limitReached:true,plan:'free',used,limit:25};
+    const inserted=await client.query(
+      'INSERT INTO point_discovery_actions (id,user_id,page,profile_id,action) VALUES ($1,$2,$3,$4,$5) RETURNING id,page,profile_id,action,created_at',
+      [newId(),req.user.id,parsed.data.page,parsed.data.profileId,parsed.data.action]
+    );
+    return {
+      action:inserted.rows[0],
+      membership:{plan:unlimited?membership.plan:'free',unlimitedSwipes:unlimited},
+      swipes:{used:used+1,limit:unlimited?null:25,remaining:unlimited?null:Math.max(0,24-used),unlimited}
+    };
+  });
+  if(result.limitReached) return res.status(429).json({
+    error:'You have used all 25 free swipes for today. Upgrade to SEEN Plus or SEEN Ultra for unlimited swipes.',
+    limitReached:true,swipesUsed:result.used,swipeLimit:result.limit
+  });
+  return res.status(201).json(result);
 });
 
 router.post('/rewind', async (req, res) => {
