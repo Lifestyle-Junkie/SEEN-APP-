@@ -1,10 +1,10 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { pool } from './db.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const migrationName = '001_initial.sql';
+const migrationsDirectory = resolve(here, '../migrations');
 
 try {
   await pool.query(`CREATE TABLE IF NOT EXISTS api_migrations (
@@ -12,11 +12,18 @@ try {
     applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
 
-  const alreadyApplied = await pool.query('SELECT 1 FROM api_migrations WHERE name=$1', [migrationName]);
-  if (alreadyApplied.rowCount) {
-    console.log(`Migration ${migrationName} is already applied.`);
-  } else {
-    const sql = await readFile(resolve(here, '../migrations/001_initial.sql'), 'utf8');
+  const migrations = (await readdir(migrationsDirectory))
+    .filter(name => /^\d+_[a-z0-9_-]+\.sql$/i.test(name))
+    .sort();
+
+  for (const migrationName of migrations) {
+    const alreadyApplied = await pool.query('SELECT 1 FROM api_migrations WHERE name=$1', [migrationName]);
+    if (alreadyApplied.rowCount) {
+      console.log(`Migration ${migrationName} is already applied.`);
+      continue;
+    }
+
+    const sql = await readFile(resolve(migrationsDirectory,migrationName),'utf8');
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
