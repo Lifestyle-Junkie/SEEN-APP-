@@ -43,9 +43,9 @@ Required environment:
 
 For review photos and audio:
 - Create an S3-compatible bucket and access key with the minimum required read/write permissions.
-- Set `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `S3_PUBLIC_BASE_URL`.
-- Configure bucket CORS to allow `PUT` from `https://lifestyle-junkie.github.io` and the `Content-Type` header.
-- The public base URL should serve objects over HTTPS. Keep object writes private and allow public reads only through the configured CDN/bucket policy.
+- Set `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` (or Railway's native `ENDPOINT`, `REGION`, `BUCKET`, `ACCESS_KEY_ID`, and `SECRET_ACCESS_KEY` variables).
+- The API signs direct uploads and short-lived file reads. Keep the bucket private; do not publish it or commit its credentials.
+- Configure bucket CORS to allow `PUT` from `https://lifestyle-junkie.github.io` and the `Content-Type` header. See `storage-cors.json` and `../RAILWAY_DEPLOY.md`.
 - Configure a lifecycle policy for abandoned uploads and backups/versioning for data you need to retain.
 
 ## API overview
