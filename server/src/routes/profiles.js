@@ -11,7 +11,8 @@ const profileUpdateSchema = z.object({
   bio: z.string().max(500).optional(),
   age: z.number().int().min(18).max(120).nullable().optional(),
   location: z.string().max(100).optional(),
-  avatarUrl: z.string().url().max(2048).or(z.literal('')).optional()
+  avatarUrl: z.string().url().max(2048).or(z.literal('')).optional(),
+  interests: z.array(z.string().trim().min(1).max(32)).max(20).optional()
 }).strict();
 
 router.get('/', requireAuth, async (req, res) => {
@@ -41,7 +42,7 @@ router.get('/', requireAuth, async (req, res) => {
   });
 });
 
-router.get('/:userId', async (req, res) => {
+router.get('/me', requireAuth, async (req, res) => {\n  const result = await pool.query('SELECT * FROM profiles WHERE user_id=$1', [req.user.id]);\n  if (!result.rowCount) return res.status(404).json({ error: 'Profile not found.' });\n  return res.json({ profile: safePublicProfile(result.rows[0]) });\n});\n\nrouter.get('/:userId', async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.userId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
   const result = await pool.query('SELECT * FROM profiles WHERE user_id=$1', [parsed.data]);
@@ -59,7 +60,7 @@ router.patch('/me', requireAuth, async (req, res) => {
     bio: 'bio',
     age: 'age',
     location: 'location',
-    avatarUrl: 'avatar_url'
+    avatarUrl: 'avatar_url',\n    interests: 'interests'
   };
   const entries = Object.entries(parsed.data);
   if (!entries.length) return res.status(400).json({ error: 'There are no profile changes to save.' });
