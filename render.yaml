@@ -4,7 +4,7 @@ services:
     runtime: node
     rootDir: server
     buildCommand: npm install
-    startCommand: npm start
+    startCommand: npm run migrate && npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
@@ -19,7 +19,7 @@ services:
         value: "true"
       - key: DATABASE_SSL
         value: "false"
-      - key: S3_ENDPOINT
+
         sync: false
       - key: S3_REGION
         value: auto
