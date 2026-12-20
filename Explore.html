@@ -494,6 +494,26 @@
       .profile-preview-info { padding:14px 15px 17px; }
     }
 
+
+    /* Distance radius and nearby profile indicators */
+    .distance-location-status {
+      margin:0 0 9px; color:rgba(255,255,255,.68); font-size:9px; line-height:1.5;
+    }
+    .distance-location-button {
+      width:100%; padding:9px 11px; border:1px solid rgba(196,181,253,.32);
+      border-radius:11px; color:#f5f0ff; background:rgba(124,58,237,.18);
+      font:700 10px 'Poppins',sans-serif; cursor:pointer;
+    }
+    .distance-location-button:hover { background:rgba(124,58,237,.32); }
+    .distance-location-button:disabled { opacity:.55; cursor:wait; }
+    .distance-range { width:100%; margin:7px 0 0; accent-color:#a78bfa; cursor:pointer; }
+    .distance-label {
+      display:inline-flex; align-items:center; gap:4px; margin:0 0 4px;
+      color:#fff; font-size:9px; font-weight:800; text-shadow:0 1px 6px #000;
+    }
+    .distance-label[hidden] { display:none !important; }
+    .profile-preview-distance { margin-top:7px; color:#fff; font-size:10px; font-weight:800; }
+
 </style>
 </head>
 <body>
@@ -519,6 +539,18 @@
             <input type="range" id="age-min" min="25" max="100" value="25" step="1" aria-label="Minimum age">
             <input type="range" id="age-max" min="25" max="100" value="100" step="1" aria-label="Maximum age">
           </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Distance from your area</span>
+          <p class="distance-location-status" id="explore-location-status">Share your location to see how far away demo profiles are and filter nearby members.</p>
+          <button type="button" class="distance-location-button" id="use-explore-location">◎ Use my location</button>
+          <div class="age-range-values" style="margin-top:12px">
+            <span>Search radius</span>
+            <strong><output id="distance-radius-output">50</output> miles</strong>
+          </div>
+          <input class="distance-range" type="range" id="distance-radius" min="5" max="100" value="50" step="1" aria-label="Search radius in miles">
+          <p class="filter-hint">Choose 5–100 miles from your current location. Demo distances use approximate city-center locations, not exact addresses.</p>
         </div>
 
         <div class="filter-group">
@@ -582,6 +614,7 @@
             <option value="reviews-low">Fewer reviews</option>
             <option value="newest">Newest profiles</option>
             <option value="oldest">Oldest profiles</option>
+            <option value="nearest">Nearest first</option>
           </select>
         </div>
 
@@ -589,7 +622,7 @@
           <span id="filter-result-count" aria-live="polite">Showing profiles</span>
           <button type="button" id="reset-explore-filters">Reset filters</button>
         </div>
-        <p class="filter-hint">Height, profile age, and online status on these sample cards are demo data. Live activity will update once SEEN is connected to a shared presence service.</p>
+        <p class="filter-hint">Height, profile age, and online status on these sample cards are demo data. Distance is calculated from your shared browser location to an approximate demo city center. Live member locations will require members to share an area in their profiles.</p>
       </div>
     </div>
     <div class="search-bar">
@@ -603,7 +636,7 @@
       <span class="tag">TRAVELER</span>
     </div>
     <div class="cards-grid">
-      <div class="card-item" data-height-inches="64" data-profile-age-days="12" data-presence-status="online">
+      <div class="card-item" data-height-inches="64" data-profile-age-days="12" data-presence-status="online" data-location-lat="26.1224" data-location-lng="-80.1373">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400" alt="">
           <span class="presence-badge" data-status="online">Online now</span>
@@ -614,7 +647,7 @@
           </div>
         </div>
       </div>
-      <div class="card-item" data-height-inches="68" data-profile-age-days="92" data-presence-status="recent">
+      <div class="card-item" data-height-inches="68" data-profile-age-days="92" data-presence-status="recent" data-location-lat="25.7617" data-location-lng="-80.1918">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400" alt="">
           <span class="presence-badge" data-status="recent">Recently online</span>
@@ -625,7 +658,7 @@
           </div>
         </div>
       </div>
-      <div class="card-item" data-height-inches="62" data-profile-age-days="240" data-presence-status="offline">
+      <div class="card-item" data-height-inches="62" data-profile-age-days="240" data-presence-status="offline" data-location-lat="26.1276" data-location-lng="-80.2331">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400" alt="">
           <span class="presence-badge" data-status="offline">Offline</span>
@@ -636,7 +669,7 @@
           </div>
         </div>
       </div>
-      <div class="card-item" data-height-inches="71" data-profile-age-days="8" data-presence-status="online">
+      <div class="card-item" data-height-inches="71" data-profile-age-days="8" data-presence-status="online" data-location-lat="26.3683" data-location-lng="-80.1289">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400" alt="">
           <span class="presence-badge" data-status="online">Online now</span>
@@ -647,7 +680,7 @@
           </div>
         </div>
       </div>
-      <div class="card-item" data-height-inches="73" data-profile-age-days="460" data-presence-status="offline">
+      <div class="card-item" data-height-inches="73" data-profile-age-days="460" data-presence-status="offline" data-location-lat="25.7907" data-location-lng="-80.1300">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400" alt="">
           <span class="presence-badge" data-status="offline">Offline</span>
@@ -658,7 +691,7 @@
           </div>
         </div>
       </div>
-      <div class="card-item" data-height-inches="67" data-profile-age-days="38" data-presence-status="recent">
+      <div class="card-item" data-height-inches="67" data-profile-age-days="38" data-presence-status="recent" data-location-lat="26.0112" data-location-lng="-80.1495">
         <div class="card-inner">
           <img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=400" alt="">
           <span class="presence-badge" data-status="recent">Recently online</span>
@@ -690,6 +723,7 @@
           <span class="profile-preview-rating" id="explore-profile-rating"></span>
         </div>
         <p class="profile-preview-location" id="explore-profile-location"></p>
+        <p class="profile-preview-distance" id="explore-profile-distance"></p>
         <p class="profile-preview-bio" id="explore-profile-bio"></p>
         <span class="profile-preview-demo-tag">✦ Demo profile</span>
       </div>
@@ -755,6 +789,71 @@
 
   const cards = Array.from(grid.querySelectorAll('.card-item'));
   const originalOrder = new Map(cards.map((card, index) => [card, index]));
+
+  // This page currently uses demo profiles. Coordinates below are city-center estimates.
+  let viewerLocation = null;
+  const radiusSlider = document.getElementById('distance-radius');
+  const radiusOutput = document.getElementById('distance-radius-output');
+  const locationStatus = document.getElementById('explore-location-status');
+  const useLocationButton = document.getElementById('use-explore-location');
+
+  function distanceInMiles(fromLat, fromLng, toLat, toLng) {
+    const toRadians = degrees => degrees * Math.PI / 180;
+    const earthRadiusMiles = 3958.7613;
+    const dLat = toRadians(toLat - fromLat);
+    const dLng = toRadians(toLng - fromLng);
+    const a = Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRadians(fromLat)) * Math.cos(toRadians(toLat)) *
+      Math.sin(dLng / 2) ** 2;
+    return earthRadiusMiles * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function getCardDistance(card) {
+    if (!viewerLocation) return null;
+    const lat = Number(card.dataset.locationLat);
+    const lng = Number(card.dataset.locationLng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    return distanceInMiles(viewerLocation.latitude, viewerLocation.longitude, lat, lng);
+  }
+
+  radiusSlider.addEventListener('input', function () {
+    radiusOutput.textContent = radiusSlider.value;
+    applyFilters();
+  });
+
+  useLocationButton.addEventListener('click', function () {
+    if (!navigator.geolocation) {
+      locationStatus.textContent = 'Location sharing is not supported by this browser.';
+      return;
+    }
+    useLocationButton.disabled = true;
+    useLocationButton.textContent = 'Finding your area…';
+    locationStatus.textContent = 'Waiting for your browser location permission…';
+    navigator.geolocation.getCurrentPosition(function (position) {
+      viewerLocation = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude
+      };
+      locationStatus.textContent = 'Location enabled. Profile distances are approximate city-area estimates.';
+      useLocationButton.textContent = '↻ Refresh my location';
+      useLocationButton.disabled = false;
+      applyFilters();
+    }, function (error) {
+      const message = error.code === 1
+        ? 'Location permission was blocked. Allow location access in your browser settings, then try again.'
+        : error.code === 2
+          ? 'Your location could not be determined. Try again in a moment.'
+          : 'Location took too long. Try again.';
+      locationStatus.textContent = message;
+      useLocationButton.textContent = '◎ Try location again';
+      useLocationButton.disabled = false;
+    }, {
+      enableHighAccuracy: false,
+      timeout: 12000,
+      maximumAge: 300000
+    });
+  });
+
 
   const dummyProfiles = {
     Liz: {
@@ -870,6 +969,10 @@
     document.getElementById('explore-profile-name').textContent = name + ', ' + age;
     document.getElementById('explore-profile-rating').textContent = rating;
     document.getElementById('explore-profile-location').textContent = detail.location;
+    const profileDistance = getCardDistance(card);
+    document.getElementById('explore-profile-distance').textContent = profileDistance === null
+      ? 'Enable location to see approximate distance'
+      : '~' + Math.round(profileDistance) + ' miles from your area · city estimate';
     document.getElementById('explore-profile-bio').textContent = detail.bio;
     renderDummyGallery();
     profileModal.hidden = false;
@@ -894,6 +997,11 @@
   }
 
   cards.forEach(card => {
+    const info = card.querySelector('.card-info');
+    const distanceLabel = document.createElement('div');
+    distanceLabel.className = 'distance-label';
+    distanceLabel.hidden = true;
+    info.insertBefore(distanceLabel, info.querySelector('.stats'));
     const title = card.querySelector('.card-info h2')?.textContent.trim() || 'member';
     card.setAttribute('role','button');
     card.setAttribute('tabindex','0');
@@ -941,6 +1049,7 @@
       height: Number(card.dataset.heightInches || 0),
       profileAgeDays: Number(card.dataset.profileAgeDays || 0),
       presence: card.dataset.presenceStatus || 'offline',
+      distanceMiles: getCardDistance(card),
       name: nameLine.toLowerCase()
     };
   }
@@ -1012,8 +1121,15 @@
         (profileAgeFilter.value === 'new' && data.profileAgeDays <= 30) ||
         (profileAgeFilter.value === 'established' && data.profileAgeDays > 30);
       const presenceOk = activityFilter.value === 'any' || data.presence === activityFilter.value;
+      const distanceOk = !viewerLocation ||
+        (data.distanceMiles !== null && data.distanceMiles <= Number(radiusSlider.value));
       const searchOk = !searchTerm || data.name.includes(searchTerm);
-      const show = ageOk && heightOk && ratingOk && reviewsOk && profileAgeOk && presenceOk && searchOk;
+      const show = ageOk && heightOk && ratingOk && reviewsOk && profileAgeOk && presenceOk && distanceOk && searchOk;
+      const distanceLabel = card.querySelector('.distance-label');
+      if (distanceLabel) {
+        distanceLabel.hidden = data.distanceMiles === null;
+        distanceLabel.textContent = data.distanceMiles === null ? '' : '⌖ ~' + Math.round(data.distanceMiles) + ' mi away';
+      }
       card.hidden = !show;
       if (show) visibleCards.push({card, data});
     });
@@ -1026,6 +1142,7 @@
       if (mode === 'reviews-low') return (a.data.reviews ?? 999) - (b.data.reviews ?? 999);
       if (mode === 'newest') return a.data.profileAgeDays - b.data.profileAgeDays;
       if (mode === 'oldest') return b.data.profileAgeDays - a.data.profileAgeDays;
+      if (mode === 'nearest') return (a.data.distanceMiles ?? Infinity) - (b.data.distanceMiles ?? Infinity);
       return originalOrder.get(a.card) - originalOrder.get(b.card);
     });
     visibleCards.forEach(item => grid.appendChild(item.card));
