@@ -193,14 +193,30 @@
     .like-action:hover { background:rgba(134,239,172,.13); box-shadow:0 0 16px rgba(134,239,172,.2); }
     .swipe-action:active { transform:scale(.92); }
     .swipe-action:focus-visible { outline:2px solid #c4b5fd; outline-offset:3px; }
-    .rewind-action {
-      display:block;margin:5px auto 0;padding:7px 14px;min-height:30px;
-      border:1px solid rgba(196,181,253,.24);border-radius:999px;
-      background:rgba(196,181,253,.07);color:#d8caff;
-      font:700 9px Poppins,sans-serif;letter-spacing:.8px;cursor:pointer;
+    .discover-rewind-icon {
+      position:absolute;
+      top:7px;
+      right:11px;
+      z-index:65;
+      width:34px;
+      height:34px;
+      display:grid;
+      place-items:center;
+      border:1px solid rgba(255,255,255,.28);
+      border-radius:50%;
+      background:rgba(8,7,14,.62);
+      color:#eee7ff;
+      -webkit-backdrop-filter:blur(12px);
+      backdrop-filter:blur(12px);
+      box-shadow:0 3px 12px rgba(0,0,0,.35);
+      cursor:pointer;
+      transition:background .16s ease,transform .16s ease,border-color .16s ease;
     }
-    .rewind-action:disabled { opacity:.45;cursor:not-allowed; }
-    .rewind-action:focus-visible { outline:2px solid #c4b5fd;outline-offset:3px; }
+    .discover-rewind-icon svg { width:17px;height:17px; }
+    .discover-rewind-icon:hover { background:rgba(124,58,237,.5);border-color:rgba(196,181,253,.7); }
+    .discover-rewind-icon:active { transform:scale(.92); }
+    .discover-rewind-icon:disabled { opacity:.45;cursor:not-allowed; }
+    .discover-rewind-icon:focus-visible { outline:2px solid #c4b5fd;outline-offset:3px; }
 
     #discover-empty-state {
       position:absolute; inset:0; z-index:150; border-radius:28px;
@@ -255,7 +271,7 @@
       z-index:55;
       top:12px;
       left:13px;
-      right:13px;
+      right:56px;
       display:flex;
       gap:4px;
       height:3px;
@@ -654,6 +670,9 @@
       <div class="relative h-[55%] swipe-card-media" id="discover-card-media" role="button" tabindex="0" aria-label="Show next profile photo">
         <img src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=500" class="w-full h-full object-cover" alt="profile" />
         <div class="discover-photo-progress" id="discover-photo-progress" aria-hidden="true"></div>
+        <button id="btn-rewind" type="button" class="discover-rewind-icon" aria-label="Rewind your most recent NOPE for 100 points" title="Rewind last NOPE · 100 points">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v6h6"/><path d="M3.05 13A9 9 0 1 0 5.64 5.64L3 8"/></svg>
+        </button>
         <span class="swipe-photo-hint">TAP TO VIEW PHOTOS</span>
         <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent swipe-photo-glass"></div>
         <div id="review-bubbles" class="absolute inset-0 hidden pointer-events-none">
@@ -705,7 +724,6 @@
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8.2-4.8-10.2-10.1C.2 6.6 2.5 3 6.4 3c2.3 0 4.1 1.3 5.6 3.2C13.5 4.3 15.3 3 17.6 3c3.9 0 6.2 3.6 4.6 7.9C20.2 16.2 12 21 12 21Z"/></svg>
           </button>
         </div>
-        <button id="btn-rewind" type="button" class="rewind-action" aria-label="Rewind your most recent NOPE for 100 points">↶ REWIND · 100 PTS</button>
       </div>
     </div>
     <div class="choice-btn nope">NOPE</div>
@@ -1274,7 +1292,11 @@
   btnBack.onclick = resetCardPanels;
   passButton.addEventListener('click', () => handleDecision(false));
   likeButton.addEventListener('click', () => handleDecision(true));
-  if (rewindButton) rewindButton.addEventListener('click',performDiscoverRewind);
+  if (rewindButton) rewindButton.addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    performDiscoverRewind();
+  });
   resetDeckButton.addEventListener('click', () => {
     currentIndex = 0;
     localStorage.setItem(DISCOVER_INDEX_KEY, '0');
