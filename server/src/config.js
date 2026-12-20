@@ -12,13 +12,20 @@ const envSchema = z.object({
   S3_BUCKET: z.string().optional().default(''),
   S3_ACCESS_KEY_ID: z.string().optional().default(''),
   S3_SECRET_ACCESS_KEY: z.string().optional().default(''),
-  S3_PUBLIC_BASE_URL: z.string().optional().default(''),
-  S3_FORCE_PATH_STYLE: z.string().optional().transform(value => value !== 'false'),
+  S3_FORCE_PATH_STYLE: z.string().default('false').transform(value => value === 'true'),
   S3_MAX_PHOTO_BYTES: z.coerce.number().int().positive().default(10_000_000),
   S3_MAX_AUDIO_BYTES: z.coerce.number().int().positive().default(5_000_000)
 });
 
-const parsed = envSchema.safeParse(process.env);
+const parsed = envSchema.safeParse({
+  ...process.env,
+  S3_ENDPOINT: process.env.S3_ENDPOINT || process.env.ENDPOINT,
+  S3_REGION: process.env.S3_REGION || process.env.REGION,
+  S3_BUCKET: process.env.S3_BUCKET || process.env.BUCKET,
+  S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID || process.env.ACCESS_KEY_ID,
+  S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY || process.env.SECRET_ACCESS_KEY,
+  S3_FORCE_PATH_STYLE: process.env.S3_FORCE_PATH_STYLE ?? process.env.FORCE_PATH_STYLE
+});
 if (!parsed.success) {
   const details = parsed.error.issues.map(issue => issue.message).join('; ');
   throw new Error(`Invalid environment configuration: ${details}`);
@@ -31,7 +38,6 @@ export const config = Object.freeze({
     parsed.data.S3_ENDPOINT &&
     parsed.data.S3_BUCKET &&
     parsed.data.S3_ACCESS_KEY_ID &&
-    parsed.data.S3_SECRET_ACCESS_KEY &&
-    parsed.data.S3_PUBLIC_BASE_URL
+    parsed.data.S3_SECRET_ACCESS_KEY
   )
 });
