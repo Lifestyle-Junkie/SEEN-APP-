@@ -109,10 +109,14 @@ router.post('/:matchId/meeting-confirmation', async (req, res) => {
     const exists = await client.query('SELECT * FROM meeting_checks WHERE match_id=$1 FOR UPDATE', [match.id]);
     if (!exists.rowCount) return { missing: true };
 
+    const currentMeeting = exists.rows[0];
+    if (currentMeeting.status === 'verified') return currentMeeting;
+    if (currentMeeting.status === 'not_met') return { notMet: true };
+
     if (!body.data.confirmed) {
       const rejected = await client.query(
         `UPDATE meeting_checks SET status='not_met',updated_at=NOW()
-          WHERE match_id=$1 RETURNING *`,
+          WHERE match_id=$1 AND status='pending' RETURNING *`,
         [match.id]
       );
       return rejected.rows[0];
@@ -135,6 +139,7 @@ router.post('/:matchId/meeting-confirmation', async (req, res) => {
 
   if (!meeting) return res.status(404).json({ error: 'Accepted match not found.' });
   if (meeting.missing) return res.status(409).json({ error: 'Send a meeting check before confirming it.' });
+  if (meeting.notMet) return res.status(409).json({ error: 'This meeting check was marked as not met and cannot be changed.' });
   return res.json({ meeting, verified: meeting.status === 'verified' });
 });
 
