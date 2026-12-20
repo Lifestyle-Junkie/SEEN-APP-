@@ -128,7 +128,9 @@ router.post('/', requireAuth, async (req, res) => {
     }
   }
 
-  const review = await withTransaction(async client => {
+  let review;
+  try {
+    review = await withTransaction(async client => {
     const matchResult = await client.query(
       `SELECT m.* FROM matches m
        JOIN meeting_checks mc ON mc.match_id=m.id AND mc.status='verified'
@@ -158,7 +160,11 @@ router.post('/', requireAuth, async (req, res) => {
 
     const media = await client.query('SELECT id,public_url,media_type,mime_type,size_bytes FROM review_media WHERE review_id=$1 ORDER BY created_at', [reviewId]);
     return { ...inserted.rows[0], subjectUserId: subjectId, media: media.rows };
-  });
+    });
+  } catch (error) {
+    if (error.code === '23505') return res.status(409).json({ error: 'You have already left a review for this meetup.' });
+    throw error;
+  }
 
   if (review.error) return res.status(409).json({ error: review.error });
   return res.status(201).json({ review });
