@@ -1,0 +1,86 @@
+# Put SEEN's API live on Railway
+
+The frontend currently remains on GitHub Pages. This guide deploys the API, database, and private review-media bucket on Railway.
+
+## 1. Create the Railway project
+
+1. Sign in to [Railway](https://railway.com/) and create a new empty project named `SEEN`.
+2. Add a service, choose GitHub Repository, and connect `Lifestyle-Junkie/SEEN-APP-` on the `main` branch.
+3. Open the API service's Settings and set **Root Directory** to `/server`. This repo is a monorepo: the website lives at the repository root and the API package lives in `server/`.
+4. Set the **Build Command** to `npm install`.
+5. Set the **Start Command** to `npm start`.
+6. Set the **Pre-deploy Command** to `npm run migrate`. This runs the PostgreSQL schema migration before the new API deployment starts.
+7. Railway should use Node.js 26 from `server/.node-version` and `server/package.json`.
+
+Railway's current monorepo guide explains the service Root Directory setting: https://docs.railway.com/deployments/monorepo
+
+## 2. Add PostgreSQL
+
+1. On the Railway project canvas, select **+ New** and add a **PostgreSQL** database.
+2. Leave the database private; the API is in the same Railway project and can reach it over Railway's private network.
+3. In the API service's Variables tab, add:
+
+```env
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+NODE_ENV=production
+DATABASE_SSL=false
+CORS_ORIGINS=https://lifestyle-junkie.github.io
+TRUST_PROXY=true
+```
+
+Replace `Postgres` in the reference with the exact display name of your database service if you renamed it. Railway's PostgreSQL service exposes `DATABASE_URL` for internal service connections: https://docs.railway.com/databases/postgresql
+
+## 3. Add private review-media storage
+
+1. On the project canvas, select **+ New** and add a **Bucket**. Name it `SeenMedia` and choose the US East (`iad`) region.
+2. Open the bucket's Credentials tab and add its credentials to the API service, or manually add these variables to the API service. Replace `SeenMedia` in each reference if you used a different bucket name:
+
+```env
+ENDPOINT=${{SeenMedia.ENDPOINT}}
+REGION=${{SeenMedia.REGION}}
+BUCKET=${{SeenMedia.BUCKET}}
+ACCESS_KEY_ID=${{SeenMedia.ACCESS_KEY_ID}}
+SECRET_ACCESS_KEY=${{SeenMedia.SECRET_ACCESS_KEY}}
+FORCE_PATH_STYLE=false
+```
+
+The API accepts these Railway variable names directly. Railway Buckets are private; the API creates short-lived upload and download URLs so files are not exposed as a public bucket. Railway's bucket endpoint uses virtual-hosted-style URLs by default: https://docs.railway.com/storage-buckets
+
+3. Configure the bucket's CORS settings so the browser can upload directly from GitHub Pages. The matching JSON rule is in `server/storage-cors.json`. Apply it with the AWS CLI from a terminal with the bucket credentials loaded:
+
+```bash
+export AWS_ACCESS_KEY_ID="$ACCESS_KEY_ID"
+export AWS_SECRET_ACCESS_KEY="$SECRET_ACCESS_KEY"
+export AWS_DEFAULT_REGION="$REGION"
+aws s3api put-bucket-cors \
+  --bucket "$BUCKET" \
+  --endpoint-url "$ENDPOINT" \
+  --cors-configuration file://server/storage-cors.json
+```
+
+Use the bucket's write credentials when setting CORS. Do not paste credentials into GitHub, chat, or the repository. Railway's file-upload guide discusses presigned URLs and browser uploads: https://docs.railway.com/storage-buckets/uploading-serving
+
+## 4. Deploy and generate the API domain
+
+1. Review and deploy the staged changes in Railway.
+2. Open the API service's Deployments tab and check that the pre-deploy migration succeeds and the service starts.
+3. Open Settings → Networking → Public Networking → **Generate Domain**.
+4. Open `https://YOUR-DOMAIN.up.railway.app/api/health`. It should return JSON with `"status":"ok"` and `"database":"connected"`.
+
+Railway does not assign a public domain automatically. Generate one in the service's Networking settings: https://docs.railway.com/networking/public-networking
+
+## 5. Connect the GitHub Pages login screen
+
+After the API domain is live, edit `api-config.js` in this repository and set:
+
+```js
+window.SEEN_API_BASE_URL = 'https://YOUR-DOMAIN.up.railway.app';
+```
+
+Commit that change to `main`. The login/register screen at https://lifestyle-junkie.github.io/SEEN-APP-/ will then call Railway for account creation and sign-in.
+
+## 6. What is and is not live after this deployment
+
+The API will have persistent accounts, profiles, match requests, mutual meetup verification, and review records. The existing login/register screen is wired to the account endpoints.
+
+This is the first production foundation, not yet a complete public launch. The Discover, chat/messaging, Notifications, profile editor, and community-review UI still need to be switched from their browser-only demo storage to the live API. Until that integration is completed, use the API for testing with test accounts only and do not promote the app as a fully working live social network. Email verification, password reset, moderation/reporting, account deletion/export, production backups, and monitoring also remain launch requirements.
