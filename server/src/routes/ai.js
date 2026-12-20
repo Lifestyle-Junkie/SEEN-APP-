@@ -64,7 +64,7 @@ function outputText(payload) {
 }
 
 function parseModelJson(value) {
-  const cleaned = String(value || '').trim().replace(/^\`\`\`(?:json)?\s*/i,'').replace(/\s*\`\`\`$/,'');
+  const cleaned = String(value || '').trim().replace(/^```(?:json)?\\s*/i,'').replace(/\\s*```$/,'');
   try { return JSON.parse(cleaned); }
   catch {
     const start = cleaned.indexOf('{');
