@@ -1179,11 +1179,17 @@
     try {
       const result = await SEEN_API.me();
       const profile = result.user || {};
-      const localBio = bioText ? bioText.textContent.trim() : '';
-      if (bioText && profile.bio) { bioText.textContent = profile.bio; try { localStorage.setItem(KEYS.bio, profile.bio); } catch (error) {} }
-      if (tagContainer && Array.isArray(profile.interests) && profile.interests.length) { tagContainer.innerHTML = ''; profile.interests.forEach(value => createTag(value)); writeJSON(KEYS.tags, profile.interests); }
+      if (bioText) {
+        bioText.textContent = String(profile.bio || '');
+        try { localStorage.setItem(KEYS.bio, bioText.textContent); } catch (error) {}
+      }
+      if (tagContainer) {
+        const interests = Array.isArray(profile.interests) ? profile.interests : [];
+        tagContainer.innerHTML = '';
+        interests.forEach(value => createTag(value));
+        writeJSON(KEYS.tags, interests);
+      }
       await refreshPointsWallet();
-      if ((!profile.bio && localBio) || !Array.isArray(profile.interests) || !profile.interests.length) await syncProfileToApi();
       updateDashboard();
     } catch (error) { console.warn('Could not restore the account profile from SEEN.', error); await refreshPointsWallet(); }
   }
