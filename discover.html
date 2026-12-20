@@ -728,6 +728,14 @@
   }
 
   function createMatchedChat(profile) {
+    const outgoing = readArray('seen_demo_outgoing_requests');
+    const outgoingRequest = outgoing.find(item => item.id === profile.id);
+    if (outgoingRequest) {
+      outgoingRequest.status = 'accepted';
+      outgoingRequest.acceptedAt = new Date().toISOString();
+      writeArray('seen_demo_outgoing_requests', outgoing);
+    }
+
     const chat = {
       id: profile.id,
       name: profile.name,
