@@ -437,7 +437,7 @@
     .profile-feed::-webkit-scrollbar { display:none; }
     .profile-feed-item {
       position:relative; display:flex; flex-direction:column; width:100%;
-      height:100dvh; min-height:100dvh; overflow:hidden; scroll-snap-align:start;
+      height:100%; min-height:100%; overflow:hidden; scroll-snap-align:start;
       scroll-snap-stop:always; background:linear-gradient(155deg,#171321,#07070c 72%);
       border-bottom:1px solid rgba(221,214,254,.18);
       transition:transform .25s ease,opacity .25s ease;
@@ -533,7 +533,7 @@
     }
     .profile-feed-action:disabled { opacity:.45; cursor:default; }
     .profile-feed-end {
-      display:grid; place-content:center; gap:12px; min-height:100dvh; height:100dvh;
+      display:grid; place-content:center; gap:12px; min-height:100%; height:100%;
       padding:30px; text-align:center; scroll-snap-align:start;
       background:radial-gradient(ellipse at top,rgba(124,58,237,.22),transparent 55%),#08070d;
     }
@@ -550,7 +550,7 @@
         width:min(100%,430px); height:min(94dvh,900px); max-height:94dvh;
         border:1px solid rgba(221,214,254,.22); border-radius:25px;
       }
-      .profile-feed-item,.profile-feed-end { min-height:min(94dvh,900px); height:min(94dvh,900px); }
+      .profile-feed-item,.profile-feed-end { min-height:100%; height:100%; }
     }
 
     /* Distance radius and nearby profile indicators */
@@ -968,7 +968,7 @@
 
   function profileDetailsFromCard(card) {
     const title = card.querySelector('.card-info h2')?.textContent.trim() || '';
-    const match = title.match(/^(.+?),\\s*(\\d{1,3})$/);
+    const match = title.match(/^(.+?),\s*(\d{1,3})$/);
     if (!match) return null;
     const name = match[1].trim();
     const detail = dummyProfiles[name];
@@ -1011,7 +1011,7 @@
   }
 
   function advanceFeedPhoto(item,direction) {
-    if (!item || !item._profile || item._profile.detail.photos.length < 2) return;
+    if (!item || item.dataset.decided === 'true' || !item._profile || item._profile.detail.photos.length < 2) return;
     item._profile.photoIndex += direction;
     renderFeedGallery(item);
   }
