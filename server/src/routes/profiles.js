@@ -52,20 +52,24 @@ router.get('/me', requireAuth, async (req, res) => {
 router.get('/me/views', requireAuth, async (req,res) => {
   const result = await withTransaction(async client => {
     const wallet = await ensureWallet(client,req.user.id);
-    const [count,rows] = await Promise.all([
-      client.query('SELECT COUNT(*)::int AS total FROM profile_views WHERE profile_id=$1',[req.user.id]),
-      client.query(
-        `SELECT v.id,v.viewed_at,v.revealed_at,
-                p.display_name,p.username,p.age,p.location,p.avatar_url
-           FROM profile_views v
-           JOIN profiles p ON p.user_id=v.viewer_id
-           JOIN users u ON u.id=v.viewer_id AND u.is_active=TRUE
-          WHERE v.profile_id=$1
-          ORDER BY v.viewed_at DESC
-          LIMIT 100`,
-        [req.user.id]
-      )
-    ]);
+    const count = await client.query(
+      `SELECT COUNT(*)::int AS total
+         FROM profile_views v
+         JOIN users u ON u.id=v.viewer_id AND u.is_active=TRUE
+        WHERE v.profile_id=$1`,
+      [req.user.id]
+    );
+    const rows = await client.query(
+      `SELECT v.id,v.viewed_at,v.revealed_at,
+              p.display_name,p.username,p.age,p.location,p.avatar_url
+         FROM profile_views v
+         JOIN profiles p ON p.user_id=v.viewer_id
+         JOIN users u ON u.id=v.viewer_id AND u.is_active=TRUE
+        WHERE v.profile_id=$1
+        ORDER BY v.viewed_at DESC
+        LIMIT 100`,
+      [req.user.id]
+    );
     return {
       balance:Number(wallet.balance),
       total:Number(count.rows[0].total),
