@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { pool } from '../db.js';
+import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
-import { safePublicProfile } from '../security.js';
+import { newId, safePublicProfile } from '../security.js';
+import { debitPoints, ensureWallet } from '../points.js';
 
 const router = Router();
 const profileUpdateSchema = z.object({
@@ -48,11 +49,106 @@ router.get('/me', requireAuth, async (req, res) => {
   return res.json({ profile: safePublicProfile(result.rows[0]) });
 });
 
-router.get('/:userId', async (req, res) => {
+router.get('/me/views', requireAuth, async (req,res) => {
+  const result = await withTransaction(async client => {
+    const wallet = await ensureWallet(client,req.user.id);
+    const [count,rows] = await Promise.all([
+      client.query('SELECT COUNT(*)::int AS total FROM profile_views WHERE profile_id=$1',[req.user.id]),
+      client.query(
+        `SELECT v.id,v.viewed_at,v.revealed_at,
+                p.display_name,p.username,p.age,p.location,p.avatar_url
+           FROM profile_views v
+           JOIN profiles p ON p.user_id=v.viewer_id
+           JOIN users u ON u.id=v.viewer_id AND u.is_active=TRUE
+          WHERE v.profile_id=$1
+          ORDER BY v.viewed_at DESC
+          LIMIT 100`,
+        [req.user.id]
+      )
+    ]);
+    return {
+      balance:Number(wallet.balance),
+      total:Number(count.rows[0].total),
+      viewers:rows.rows.map(row => ({
+        id:row.id,
+        viewedAt:row.viewed_at,
+        revealed:Boolean(row.revealed_at),
+        displayName:row.revealed_at ? row.display_name : null,
+        username:row.revealed_at ? row.username : null,
+        age:row.revealed_at ? row.age : null,
+        location:row.revealed_at ? row.location : null,
+        avatarUrl:row.revealed_at ? row.avatar_url : null
+      }))
+    };
+  });
+  return res.json(result);
+});
+
+router.post('/me/views/:viewId/reveal', requireAuth, async (req,res) => {
+  const parsed = z.string().uuid().safeParse(req.params.viewId);
+  if (!parsed.success) return res.status(400).json({error:'Viewer record is invalid.'});
+  const result = await withTransaction(async client => {
+    await ensureWallet(client,req.user.id);
+    await client.query('SELECT user_id FROM point_wallets WHERE user_id=$1 FOR UPDATE',[req.user.id]);
+    const found = await client.query(
+      `SELECT v.id,v.viewed_at,v.revealed_at,
+              p.display_name,p.username,p.age,p.location,p.avatar_url
+         FROM profile_views v
+         JOIN profiles p ON p.user_id=v.viewer_id
+         JOIN users u ON u.id=v.viewer_id AND u.is_active=TRUE
+        WHERE v.id=$1 AND v.profile_id=$2
+        FOR UPDATE OF v`,
+      [parsed.data,req.user.id]
+    );
+    if (!found.rowCount) return {notFound:true};
+    const row=found.rows[0];
+    let balance;
+    if (!row.revealed_at) {
+      const debit=await debitPoints(
+        client,req.user.id,25,'profile_view_reveal',
+        'Revealed a profile viewer','profile-view-reveal:'+row.id,
+        {viewId:row.id}
+      );
+      if (debit.insufficient) return {insufficient:true,balance:Number(debit.wallet.balance)};
+      await client.query('UPDATE profile_views SET revealed_at=NOW(),points_spent=25 WHERE id=$1',[row.id]);
+      balance=Number(debit.wallet.balance);
+    } else {
+      const wallet=await client.query('SELECT balance FROM point_wallets WHERE user_id=$1',[req.user.id]);
+      balance=Number(wallet.rows[0]?.balance||0);
+    }
+    return {
+      revealed:true,
+      balance,
+      viewer:{
+        id:row.id,displayName:row.display_name,username:row.username,
+        age:row.age,location:row.location,avatarUrl:row.avatar_url,
+        viewedAt:row.viewed_at
+      }
+    };
+  });
+  if(result.notFound) return res.status(404).json({error:'That profile viewer could not be found.'});
+  if(result.insufficient) return res.status(402).json({error:'You need 25 points to reveal this viewer.',balance:result.balance});
+  return res.json(result);
+});
+
+router.get('/:userId', requireAuth, async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.userId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
-  const result = await pool.query('SELECT * FROM profiles WHERE user_id=$1', [parsed.data]);
+  const result = await pool.query(
+    `SELECT p.* FROM profiles p JOIN users u ON u.id=p.user_id AND u.is_active=TRUE WHERE p.user_id=$1`,
+    [parsed.data]
+  );
   if (!result.rowCount) return res.status(404).json({ error: 'Member not found.' });
+  if (req.user.id !== parsed.data) {
+    await pool.query(
+      `INSERT INTO profile_views (id,profile_id,viewer_id)
+       VALUES ($1,$2,$3)
+       ON CONFLICT (profile_id,viewer_id) DO UPDATE
+       SET viewed_at=NOW()
+       WHERE profile_views.viewed_at < NOW()-INTERVAL '24 hours'`,
+      [newId(),parsed.data,req.user.id]
+    );
+  }
   return res.json({ profile: safePublicProfile(result.rows[0]) });
 });
 
