@@ -218,15 +218,36 @@
       border: 1px solid rgba(255,255,255,0.1);
     }
     .tag-input-wrapper input { background: transparent; border: none; outline: none; color: #fff; font-size: 0.85rem; flex: 1; }
-    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     .photo-slot {
+      position: relative;
       aspect-ratio: 1/1;
+      min-width: 0;
       background: #111;
       border-radius: 15px;
       border: 1.5px dashed #333;
       display: flex; align-items: center; justify-content: center;
       cursor: pointer; overflow: hidden;
     }
+    .photo-slot > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .photo-add-slot {
+      flex-direction: column;
+      gap: 7px;
+      color: #c4b5fd;
+      border: 1.5px dashed rgba(196,181,253,.42);
+      background: linear-gradient(145deg, rgba(167,139,250,.09), rgba(255,255,255,.025));
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: .8px;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+    .photo-add-slot:hover, .photo-add-slot:focus-visible {
+      border-color: #c4b5fd;
+      background: rgba(167,139,250,.15);
+      outline: none;
+    }
+    .photo-add-slot:active { transform: scale(.97); }
+    .photo-add-slot svg { width: 23px; height: 23px; }
     .save-btn {
       background: var(--mythic-gradient);
       background-size: 200%;
@@ -871,13 +892,9 @@
           </div>
 
           <div class="section-box dashboard-section-box" id="gallery-section">
-            <div class="section-title"><span>Photo gallery</span><span class="section-mini-label" id="gallery-count-label">1 OF 3</span></div>
-            <div class="photo-grid dashboard-photo-grid">
-              <div class="photo-slot profile-photo-slot" id="slot-1" role="button" tabindex="0" aria-label="Add main profile photo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#777" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg><span class="photo-empty-label">ADD PROFILE PHOTO</span></div>
-              <div class="photo-slot" id="slot-2" role="button" tabindex="0" aria-label="Add gallery photo 2"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#777" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>
-              <div class="photo-slot" id="slot-3" role="button" tabindex="0" aria-label="Add gallery photo 3"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#777" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>
-            </div>
-            <p class="editor-hint">Tap any photo to replace it. Use the × button to remove it. Your first photo is also your profile avatar.</p>
+            <div class="section-title"><span>Photo gallery</span><span class="section-mini-label" id="gallery-count-label">0 PHOTOS</span></div>
+            <div class="photo-grid dashboard-photo-grid" id="photo-grid" aria-label="Your profile photos" aria-busy="true"></div>
+            <p class="editor-hint">Add as many photos as you like. Tap a photo to replace it, or use × to remove it. Your first photo is your profile avatar.</p>
           </div>
 
           <button class="save-btn dashboard-save-btn" id="saveAndPreview" type="button">SAVE & PREVIEW PROFILE <span>↗</span></button>
@@ -981,7 +998,7 @@
   const addTagBtn = byId('addTagBtn');
   const tagContainer = byId('tagContainer');
   const uploadInput = byId('photo-upload');
-  const photoSlots = [byId('slot-1'), byId('slot-2'), byId('slot-3')];
+  const photoGrid = byId('photo-grid');
 
   const cropModal = byId('photoCropModal');
   const cropStage = byId('photo-crop-stage');
@@ -989,7 +1006,8 @@
   const cropZoom = byId('photo-crop-zoom');
   const cropApply = byId('apply-photo-crop');
 
-  let photos = loadPhotos();
+  let photos = [];
+  let photoDb = null;
   let currentSlotIndex = null;
   let pendingPhotoUrl = null;
   let cropZoomValue = 1;
@@ -1016,20 +1034,87 @@
     }
   }
 
-  function loadPhotos() {
-    const saved = readJSON(KEYS.photos, null);
-    if (saved === null) return [DEFAULT_PHOTO, null, null];
-    return [0, 1, 2].map(index =>
-      Array.isArray(saved) && typeof saved[index] === 'string' && saved[index]
-        ? saved[index]
-        : null
-    );
+  function openPhotoDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error('Photo storage is unavailable in this browser.'));
+        return;
+      }
+      const request = window.indexedDB.open('seen-profile-media', 1);
+      request.onupgradeneeded = function () {
+        const database = request.result;
+        if (!database.objectStoreNames.contains('gallery')) {
+          database.createObjectStore('gallery', { keyPath: 'id' });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Could not open photo storage.'));
+      request.onblocked = () => reject(new Error('Photo storage is currently blocked by another tab.'));
+    });
   }
 
-  function savePhotos() {
-    if (writeJSON(KEYS.photos, photos)) return true;
-    alert('Your browser could not save this image. Try a smaller photo or remove an older one.');
-    return false;
+  function readPhotoCollection(database) {
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction('gallery', 'readonly');
+      const request = transaction.objectStore('gallery').get('profile-gallery');
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error('Could not read saved photos.'));
+      transaction.onabort = () => reject(transaction.error || new Error('Could not read saved photos.'));
+    });
+  }
+
+  function writePhotoCollection(database, collection) {
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction('gallery', 'readwrite');
+      transaction.objectStore('gallery').put({
+        id: 'profile-gallery',
+        photos: collection
+      });
+      transaction.oncomplete = () => resolve(true);
+      transaction.onerror = () => reject(transaction.error || new Error('Could not save photos.'));
+      transaction.onabort = () => reject(transaction.error || new Error('Could not save photos.'));
+    });
+  }
+
+  async function loadPhotos() {
+    try {
+      photoDb = await openPhotoDatabase();
+      const stored = await readPhotoCollection(photoDb);
+      if (stored && Array.isArray(stored.photos)) {
+        return stored.photos.filter(source => typeof source === 'string' && source);
+      }
+
+      // Migrate photos saved by the previous localStorage-based gallery.
+      const legacy = readJSON(KEYS.photos, null);
+      const initial = Array.isArray(legacy)
+        ? legacy.filter(source => typeof source === 'string' && source)
+        : [DEFAULT_PHOTO];
+      await writePhotoCollection(photoDb, initial);
+      try { localStorage.removeItem(KEYS.photos); } catch (error) {}
+      return initial;
+    } catch (error) {
+      console.warn('IndexedDB photo storage is unavailable; using browser local storage.', error);
+      photoDb = null;
+      const legacy = readJSON(KEYS.photos, null);
+      return Array.isArray(legacy)
+        ? legacy.filter(source => typeof source === 'string' && source)
+        : [DEFAULT_PHOTO];
+    }
+  }
+
+  async function savePhotos() {
+    try {
+      if (photoDb) {
+        await writePhotoCollection(photoDb, photos);
+        return true;
+      }
+      if (writeJSON(KEYS.photos, photos)) return true;
+      throw new Error('Browser storage is full or unavailable.');
+    } catch (error) {
+      console.error('Could not save profile photos.', error);
+      alert('Your browser could not save these photos. Free up device storage and try again.');
+      return false;
+    }
   }
 
   function pointsBalance() {
@@ -1130,7 +1215,7 @@
 
     if (byId('interest-count-stat')) byId('interest-count-stat').textContent = String(count);
     if (byId('photo-count-stat')) byId('photo-count-stat').textContent = String(filledPhotos);
-    if (byId('gallery-count-label')) byId('gallery-count-label').textContent = filledPhotos + ' OF 3';
+    if (byId('gallery-count-label')) byId('gallery-count-label').textContent = filledPhotos + (filledPhotos === 1 ? ' PHOTO' : ' PHOTOS');
 
     const completion = 10 +
       (bioDone ? 35 : 0) +
@@ -1230,77 +1315,57 @@
   }
 
   function renderPhotoSlots() {
-    photoSlots.forEach((slot, index) => {
-      if (!slot) return;
-      slot.innerHTML = '';
-      const source = photos[index];
+    if (!photoGrid) return;
+    photoGrid.innerHTML = '';
 
-      slot.classList.toggle('has-photo', Boolean(source));
-      slot.style.border = source ? 'none' : '';
+    photos.forEach((source, index) => {
+      const slot = document.createElement('div');
+      slot.className = 'photo-slot profile-photo-slot has-photo';
+      slot.dataset.photoIndex = String(index);
       slot.setAttribute('role', 'button');
       slot.setAttribute('tabindex', '0');
-      slot.setAttribute('aria-label', source ? 'Replace photo ' + (index + 1) : 'Add photo ' + (index + 1));
+      slot.setAttribute('aria-label', index === 0 ? 'Replace main profile photo' : 'Replace photo ' + (index + 1));
 
-      if (source) {
-        const image = document.createElement('img');
-        image.id = index === 0 ? 'p1' : 'gallery-photo-' + (index + 1);
-        image.src = source;
-        image.alt = index === 0 ? 'Main profile photo' : 'Gallery photo ' + (index + 1);
-        image.className = 'w-full h-full object-cover';
-        slot.appendChild(image);
+      const image = document.createElement('img');
+      image.id = index === 0 ? 'p1' : 'gallery-photo-' + (index + 1);
+      image.src = source;
+      image.alt = index === 0 ? 'Main profile photo' : 'Gallery photo ' + (index + 1);
+      slot.appendChild(image);
 
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.className = 'photo-remove-btn';
-        remove.textContent = '×';
-        remove.title = 'Delete photo';
-        remove.setAttribute('aria-label', 'Delete photo ' + (index + 1));
-        remove.addEventListener('click', function (event) {
-          event.stopPropagation();
-          const previous = photos[index];
-          photos[index] = null;
-          if (savePhotos()) {
-            renderPhotoSlots();
-            updateDashboard();
-          } else {
-            photos[index] = previous;
-          }
-        });
-        slot.appendChild(remove);
-      } else {
-        const plus = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        plus.setAttribute('width', '24');
-        plus.setAttribute('height', '24');
-        plus.setAttribute('viewBox', '0 0 24 24');
-        plus.setAttribute('fill', 'none');
-        plus.setAttribute('stroke', '#777');
-        plus.setAttribute('stroke-width', '1.8');
-
-        const vertical = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        vertical.setAttribute('x1', '12');
-        vertical.setAttribute('y1', '5');
-        vertical.setAttribute('x2', '12');
-        vertical.setAttribute('y2', '19');
-
-        const horizontal = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        horizontal.setAttribute('x1', '5');
-        horizontal.setAttribute('y1', '12');
-        horizontal.setAttribute('x2', '19');
-        horizontal.setAttribute('y2', '12');
-
-        plus.append(vertical, horizontal);
-        const label = document.createElement('span');
-        label.className = 'photo-empty-label';
-        label.textContent = index === 0 ? 'ADD PROFILE PHOTO' : 'ADD PHOTO';
-        slot.append(plus, label);
-      }
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'photo-remove-btn';
+      remove.textContent = '×';
+      remove.title = 'Delete photo';
+      remove.setAttribute('aria-label', 'Delete photo ' + (index + 1));
+      slot.appendChild(remove);
+      photoGrid.appendChild(slot);
     });
+
+    const addSlot = document.createElement('button');
+    addSlot.type = 'button';
+    addSlot.className = 'photo-slot photo-add-slot';
+    addSlot.setAttribute('aria-label', 'Add another profile photo');
+    addSlot.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg><span>ADD PHOTO</span>';
+    photoGrid.appendChild(addSlot);
 
     updateMainAvatar();
   }
 
+  async function deletePhoto(index) {
+    if (index < 0 || index >= photos.length) return;
+    const previous = photos.slice();
+    photos.splice(index, 1);
+    if (await savePhotos()) {
+      renderPhotoSlots();
+      updateDashboard();
+    } else {
+      photos = previous;
+    }
+  }
+
   function openPhotoPicker(index) {
-    currentSlotIndex = index;
+    currentSlotIndex = index === null ? -1 : index;
     if (!uploadInput) {
       alert('Photo upload input is missing. Please refresh the page.');
       return;
@@ -1467,19 +1532,32 @@
     });
   });
 
-  photoSlots.forEach((slot, index) => {
-    if (!slot) return;
-    slot.addEventListener('click', function (event) {
-      if (event.target.closest('.photo-remove-btn')) return;
-      openPhotoPicker(index);
+  if (photoGrid) {
+    photoGrid.addEventListener('click', function (event) {
+      const removeButton = event.target.closest('.photo-remove-btn');
+      if (removeButton) {
+        event.stopPropagation();
+        const slot = removeButton.closest('[data-photo-index]');
+        if (slot) deletePhoto(Number(slot.dataset.photoIndex));
+        return;
+      }
+      const photoSlot = event.target.closest('[data-photo-index]');
+      if (photoSlot) {
+        openPhotoPicker(Number(photoSlot.dataset.photoIndex));
+        return;
+      }
+      if (event.target.closest('.photo-add-slot')) openPhotoPicker(null);
     });
-    slot.addEventListener('keydown', function (event) {
-      if ((event.key === 'Enter' || event.key === ' ') && event.target === slot) {
+
+    photoGrid.addEventListener('keydown', function (event) {
+      const photoSlot = event.target.closest('[data-photo-index]');
+      if (!photoSlot || event.target !== photoSlot) return;
+      if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        openPhotoPicker(index);
+        openPhotoPicker(Number(photoSlot.dataset.photoIndex));
       }
     });
-  });
+  }
 
   const avatarControl = byId('identity-avatar-control');
   if (avatarControl) {
@@ -1559,25 +1637,27 @@
   if (cancelCropSecondary) cancelCropSecondary.addEventListener('click', cancelPhotoCrop);
 
   if (cropApply) {
-    cropApply.addEventListener('click', function () {
+    cropApply.addEventListener('click', async function () {
       if (currentSlotIndex === null || !cropLayout) return;
       cropApply.disabled = true;
 
+      const previous = photos.slice();
       try {
         const cropped = buildCroppedPhoto();
         const slotIndex = currentSlotIndex;
-        const previous = photos[slotIndex];
-        photos[slotIndex] = cropped;
+        if (slotIndex < 0) photos.push(cropped);
+        else photos[slotIndex] = cropped;
 
-        if (savePhotos()) {
+        if (await savePhotos()) {
           renderPhotoSlots();
           updateDashboard();
           closeCropEditor();
         } else {
-          photos[slotIndex] = previous;
+          photos = previous;
         }
       } catch (error) {
-        alert(error.message || 'Could not crop this photo.');
+        photos = previous;
+        alert(error.message || 'Could not save this photo.');
       } finally {
         cropApply.disabled = false;
       }
@@ -1701,9 +1781,21 @@
     });
   }
 
-  renderPhotoSlots();
   renderPoints();
-  updateDashboard();
+  if (photoGrid) {
+    loadPhotos().then(function (savedPhotos) {
+      photos = savedPhotos;
+      renderPhotoSlots();
+      photoGrid.removeAttribute('aria-busy');
+      updateDashboard();
+    }).catch(function (error) {
+      console.error('Could not load profile photos.', error);
+      photoGrid.removeAttribute('aria-busy');
+      renderPhotoSlots();
+      updateDashboard();
+      alert('Your profile photos could not be loaded in this browser.');
+    });
+  }
 })();
 </script>
 </body>
