@@ -157,9 +157,9 @@ router.post('/', requireAuth, async (req, res) => {
 
     for (const item of parsed.data.media) {
       await client.query(
-        `INSERT INTO review_media (id,review_id,uploaded_by,object_key,public_url,media_type,mime_type,size_bytes)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [newId(), reviewId, req.user.id, item.objectKey, `/api/reviews/${reviewId}/media`, item.mediaType, item.mimeType, item.sizeBytes]
+        `INSERT INTO review_media (id,review_id,uploaded_by,object_key,media_type,mime_type,size_bytes)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [newId(), reviewId, req.user.id, item.objectKey, item.mediaType, item.mimeType, item.sizeBytes]
       );
     }
 
