@@ -329,52 +329,36 @@
     #previewModal .profile-preview-media img {
       filter: saturate(0.94) contrast(1.02);
     }
+    #previewModal .profile-preview-media { cursor: pointer; }
     #previewModal .preview-photo-tabs {
       position: absolute;
       z-index: 30;
-      top: 13px;
+      top: 14px;
       left: 14px;
       right: 14px;
       display: flex;
       align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      overflow-y: hidden;
-      padding-bottom: 2px;
-      overscroll-behavior-x: contain;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
+      gap: 4px;
+      height: 4px;
+      pointer-events: none;
     }
-    #previewModal .preview-photo-tabs::-webkit-scrollbar { display: none; }
     #previewModal .preview-photo-tabs[hidden] { display: none !important; }
-    #previewModal .preview-photo-tab {
-      flex: 0 0 auto;
-      min-width: 68px;
-      height: 28px;
-      padding: 0 5px;
-      border: 1px solid rgba(255,255,255,.22);
-      border-radius: 8px;
-      background: rgba(10,8,18,.56);
-      color: rgba(255,255,255,.86);
-      font-size: 8px;
-      font-weight: 900;
-      letter-spacing: .8px;
-      text-align: center;
-      white-space: nowrap;
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px);
-      cursor: pointer;
-      transition: background 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    #previewModal .preview-photo-segment {
+      display: block;
+      flex: 1 1 0;
+      min-width: 0;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.48);
+      box-shadow: 0 1px 5px rgba(0,0,0,.28);
+      transition: background 160ms ease;
     }
-    #previewModal .preview-photo-tab[aria-selected="true"] {
-      border-color: rgba(221,214,254,.95);
-      background: rgba(196,181,253,.96);
-      color: #181226;
-      box-shadow: 0 0 13px rgba(196,181,253,.32);
+    #previewModal .preview-photo-segment.is-active {
+      background: #fff;
     }
-    #previewModal .preview-photo-tab:focus-visible {
+    #previewModal .profile-preview-media:focus-visible {
       outline: 2px solid #fff;
-      outline-offset: 2px;
+      outline-offset: -5px;
     }
     #previewModal .profile-preview-photo-glass {
       background:
@@ -926,7 +910,7 @@
           <div class="absolute inset-[2px] profile-preview-surface bg-gradient-to-b from-gray-950 to-black rounded-3xl flex flex-col overflow-hidden">
             <div class="relative h-[60%] profile-preview-media">
               <img id="previewImg" src="" class="w-full h-full object-cover" alt="profile" />
-              <div id="previewPhotoTabs" class="preview-photo-tabs" role="tablist" aria-label="Profile photos" hidden></div>
+              <div id="previewPhotoTabs" class="preview-photo-tabs" aria-hidden="true" hidden></div>
               <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent profile-preview-photo-glass"></div>
             </div>
             <div class="flex-1 p-5 flex flex-col z-10 profile-preview-details">
@@ -1710,6 +1694,7 @@
     const previewTabs = byId('previewPhotoTabs');
     if (!previewImage || !previewTabs) return;
 
+    const previewMedia = previewImage.closest('.profile-preview-media');
     const availablePhotos = photos.filter(source => typeof source === 'string' && source);
     if (!availablePhotos.length) {
       previewPhotoIndex = 0;
@@ -1717,52 +1702,52 @@
       previewImage.hidden = true;
       previewTabs.innerHTML = '';
       previewTabs.hidden = true;
-      previewImage.closest('.profile-preview-media').classList.add('is-empty-photo');
+      previewMedia.classList.add('is-empty-photo');
+      previewMedia.setAttribute('tabindex', '-1');
+      previewMedia.setAttribute('aria-label', 'No profile photos');
       return;
     }
 
-    previewPhotoIndex = Math.max(0, Math.min(requestedIndex, availablePhotos.length - 1));
+    previewPhotoIndex = ((requestedIndex % availablePhotos.length) + availablePhotos.length) % availablePhotos.length;
     previewImage.src = availablePhotos[previewPhotoIndex];
     previewImage.alt = 'Profile photo ' + (previewPhotoIndex + 1) + ' of ' + availablePhotos.length;
     previewImage.hidden = false;
-    previewImage.closest('.profile-preview-media').classList.remove('is-empty-photo');
+    previewMedia.classList.remove('is-empty-photo');
+    previewMedia.setAttribute('role', 'button');
+    previewMedia.setAttribute('tabindex', '0');
+    previewMedia.setAttribute('aria-label', 'Show next profile photo. Photo ' + (previewPhotoIndex + 1) + ' of ' + availablePhotos.length);
 
     previewTabs.innerHTML = '';
     previewTabs.hidden = availablePhotos.length < 2;
     availablePhotos.forEach((source, index) => {
-      const tab = document.createElement('button');
-      tab.type = 'button';
-      tab.className = 'preview-photo-tab';
-      tab.id = 'preview-photo-tab-' + (index + 1);
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-controls', 'previewImg');
-      tab.setAttribute('aria-selected', String(index === previewPhotoIndex));
-      tab.setAttribute('aria-label', 'Show photo ' + (index + 1) + ' of ' + availablePhotos.length);
-      tab.tabIndex = index === previewPhotoIndex ? 0 : -1;
-      tab.textContent = 'PHOTO ' + (index + 1);
-      tab.addEventListener('click', () => renderPreviewPhotos(index));
-      tab.addEventListener('keydown', event => {
-        let nextIndex = previewPhotoIndex;
-        if (event.key === 'ArrowRight') nextIndex = (previewPhotoIndex + 1) % availablePhotos.length;
-        else if (event.key === 'ArrowLeft') nextIndex = (previewPhotoIndex - 1 + availablePhotos.length) % availablePhotos.length;
-        else if (event.key === 'Home') nextIndex = 0;
-        else if (event.key === 'End') nextIndex = availablePhotos.length - 1;
-        else return;
-        event.preventDefault();
-        renderPreviewPhotos(nextIndex);
-        const nextTab = byId('preview-photo-tab-' + (nextIndex + 1));
-        if (nextTab) nextTab.focus();
-      });
-      previewTabs.appendChild(tab);
+      const segment = document.createElement('span');
+      segment.className = 'preview-photo-segment' + (index === previewPhotoIndex ? ' is-active' : '');
+      segment.setAttribute('aria-hidden', 'true');
+      previewTabs.appendChild(segment);
     });
+  }
 
-    const activeTab = byId('preview-photo-tab-' + (previewPhotoIndex + 1));
-    if (activeTab && previewTabs.clientWidth) {
-      previewTabs.scrollLeft = Math.max(
-        0,
-        activeTab.offsetLeft - (previewTabs.clientWidth - activeTab.offsetWidth) / 2
-      );
-    }
+  function advancePreviewPhoto(direction = 1) {
+    const photoTotal = photos.filter(source => typeof source === 'string' && source).length;
+    if (photoTotal < 2) return;
+    renderPreviewPhotos((previewPhotoIndex + direction + photoTotal) % photoTotal);
+  }
+
+  const previewMediaControl = byId('previewImg');
+  const previewMediaArea = previewMediaControl && previewMediaControl.closest('.profile-preview-media');
+  if (previewMediaArea) {
+    previewMediaArea.addEventListener('click', function () {
+      advancePreviewPhoto(1);
+    });
+    previewMediaArea.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        advancePreviewPhoto(1);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        advancePreviewPhoto(-1);
+      }
+    });
   }
 
   const previewButton = byId('saveAndPreview');
