@@ -1,0 +1,85 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import { config } from './config.js';
+import { pool } from './db.js';
+import authRoutes from './routes/auth.js';
+import profileRoutes from './routes/profiles.js';
+import matchRoutes from './routes/matches.js';
+import reviewRoutes from './routes/reviews.js';
+
+const app = express();
+if (config.TRUST_PROXY) app.set('trust proxy', 1);
+
+app.disable('x-powered-by');
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: false
+}));
+
+const allowedOrigins = new Set(config.corsOrigins);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    const error = new Error('This website origin is not allowed to access the SEEN API.');
+    error.status = 403;
+    return callback(error);
+  },
+  methods: ['GET','POST','PATCH','OPTIONS'],
+  allowedHeaders: ['Content-Type','Authorization'],
+  maxAge: 600
+}));
+app.use(express.json({ limit: '100kb', strict: true }));
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Too many sign-in attempts. Try again in 15 minutes.' }
+});
+
+app.get('/api/health', async (_req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    return res.json({ status: 'ok', service: 'seen-api', database: 'connected' });
+  } catch {
+    return res.status(503).json({ status: 'unavailable', service: 'seen-api', database: 'disconnected' });
+  }
+});
+
+app.use('/api/auth/register', authLimiter);
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth', authRoutes);
+app.use('/api/profiles', profileRoutes);
+app.use('/api/matches', matchRoutes);
+app.use('/api', reviewRoutes);
+
+app.use((_req, res) => res.status(404).json({ error: 'API route not found.' }));
+
+app.use((error, _req, res, _next) => {
+  console.error('SEEN API request failed:', error);
+  if (res.headersSent) return;
+  const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 600 ? error.status : 500;
+  return res.status(status).json({
+    error: status === 500 ? 'Something went wrong. Please try again.' : error.message
+  });
+});
+
+const server = app.listen(config.PORT, () => {
+  console.log(`SEEN API listening on port ${config.PORT}`);
+});
+
+async function shutdown(signal) {
+  console.log(`${signal} received. Closing SEEN API...`);
+  server.close(async () => {
+    await pool.end();
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10_000).unref();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+export default app;
