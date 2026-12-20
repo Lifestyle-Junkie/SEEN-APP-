@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: seen-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 26.13.0
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://lifestyle-junkie.github.io
+      - key: TRUST_PROXY
+        value: "true"
+      - key: DATABASE_SSL
+        value: "false"
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_PUBLIC_BASE_URL
+        sync: false
+      - key: S3_FORCE_PATH_STYLE
+        value: "true"
