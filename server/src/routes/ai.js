@@ -91,7 +91,7 @@ function buildPrompt({action,tone,mySide,previousResponses,selectedResponse}) {
 }
 
 async function generateWithOllama({imageData,prompt}) {
-  const baseUrl = config.OLLAMA_BASE_URL.replace(/\\/+$/, '');
+  const baseUrl = config.OLLAMA_BASE_URL.replace(/\/+$/, '');
   const imageBase64 = imageData.slice(imageData.indexOf(',') + 1);
   const response = await fetch(baseUrl + '/api/chat', {
     method:'POST',
