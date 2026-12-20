@@ -1,18 +1,18 @@
-# SEEN backend setup
+# SEEN backend deployment
 
-The API code is in [server/](server/README.md). It adds PostgreSQL-backed accounts, member profiles, accepted matches, two-sided meetup verification, and profile reviews with optional S3-compatible media storage.
+The API source is in [server/](server/README.md). For the Railway setup steps, use [RAILWAY_DEPLOY.md](RAILWAY_DEPLOY.md).
 
-## Deploying the API
+The backend includes PostgreSQL-backed accounts, member profiles, match requests, two-sided meetup verification, community reviews, and private S3-compatible review media. The GitHub Pages login screen now calls the account API when `api-config.js` contains the Railway public API URL.
 
-1. Create a PostgreSQL database with your hosting provider.
-2. Create a web service from this repository using `server/` as the service root.
-3. Set `DATABASE_URL`, `NODE_ENV=production`, `CORS_ORIGINS=https://lifestyle-junkie.github.io`, and `TRUST_PROXY=true`.
-4. Run `npm install`, then `npm run migrate` once, then start with `npm start`.
-5. Add the S3-compatible variables from `server/.env.example` to enable review photos and voice notes.
-6. Confirm the deployed `/api/health` endpoint reports `database: connected`.
+## Required before login works
 
-Render deployment configuration is in [render.yaml](render.yaml). The hosting provider and database are not created automatically by committing this file; credentials must be supplied in the host dashboard.
+1. Deploy the service and provision PostgreSQL on Railway.
+2. Set the API service environment variables described in `RAILWAY_DEPLOY.md`.
+3. Generate a public Railway domain and verify `/api/health`.
+4. Set `window.SEEN_API_BASE_URL` in `api-config.js` to that domain and commit it to GitHub.
 
-## Not live yet
+The API is not automatically deployed by a GitHub commit; you must create/connect the Railway service in your Railway account and provide the database/bucket resources. Do not commit Railway credentials.
 
-The existing frontend is still a browser-only prototype. The backend is not publicly deployed and the current demo review screens are not yet connected to it. A separate frontend integration pass is required to introduce real sign-in, store the session token safely, and replace browser-local review reads/writes with these API endpoints.
+## Current integration boundary
+
+The root login/register page is wired to API account registration and login. Discovery, chat, notifications, profile editing, and review UI still use demo/local browser data and need a separate integration pass before SEEN should be promoted as a fully live social network. Continue to use test accounts only until those sections are migrated.
