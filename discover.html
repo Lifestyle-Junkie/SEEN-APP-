@@ -1219,19 +1219,26 @@
     }
   }
 
-  function handleDecision(liked) {
+  async function handleDecision(liked) {
     if (!currentProfile || isDragging || isDeciding) return;
     isDeciding = true;
     const profile = currentProfile;
     if (window.SEEN_API && SEEN_API.getToken()) {
-      lastDiscoverActionPromise = SEEN_API.recordDiscoveryAction({
-        page:'discover',
-        profileId:profile.name,
-        action:liked ? 'like' : 'nope'
-      }).catch(error => {
-        console.warn('Discover action could not be synced to the points ledger.',error);
-        return null;
-      });
+      try {
+        const result = await SEEN_API.recordDiscoveryAction({
+          page:'discover',
+          profileId:profile.name,
+          action:liked ? 'like' : 'nope'
+        });
+        lastDiscoverActionPromise = Promise.resolve(result);
+      } catch (error) {
+        isDeciding = false;
+        card.style.transition = '';
+        card.style.transform = '';
+        card.style.opacity = '1';
+        showToast(error.message || 'Your swipe could not be confirmed. Please try again.');
+        return;
+      }
     }
     card.style.transition = 'transform .42s ease, opacity .42s ease';
     card.style.transform = liked ? 'translateX(145%) rotate(28deg)' : 'translateX(-145%) rotate(-28deg)';
