@@ -42,6 +42,21 @@ TRUST_PROXY=true
 
 Replace `Postgres` in the reference with the exact display name of your database service if you renamed it. Railway's PostgreSQL service exposes `DATABASE_URL` for internal service connections: https://docs.railway.com/databases/postgresql
 
+## SEEN AI screenshot analysis (optional)
+
+SEEN AI uses the OpenAI Responses API to read a screenshot and generate three reply suggestions. The screenshot is sent from the browser to the SEEN API and then to OpenAI for processing. SEEN does not write screenshot bytes or generated conversation text to its database; point transactions record only the action and cost. The API request sets `store: false`.
+
+To enable live generation, add these variables to the Railway API service:
+
+```env
+OPENAI_API_KEY=your-openai-api-key
+SEEN_AI_MODEL=gpt-6.3-astra
+```
+
+Use an OpenAI API key with billing enabled and a vision-capable model that supports JSON output. Keep the key only in Railway Variables; never put it in `api-config.js`, GitHub Pages, or browser JavaScript. The default model example above follows OpenAI's current image-input documentation: https://developers.openai.com/api/docs/guides/images-vision
+
+Without both variables, the SEEN AI screen still loads, but the API returns a setup message and does not charge points. The action prices are 25 points for the first analysis, 10 for regenerate, 5 for changing style, and 10 for refining one suggestion. Points are charged only after a usable AI result is returned.
+
 ## 3. Add private review-media storage
 
 1. On the project canvas, select **+ New** and add a **Bucket**. Name it `SeenMedia` and choose a region.
