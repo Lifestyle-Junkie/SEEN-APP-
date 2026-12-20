@@ -137,14 +137,14 @@ button:disabled{opacity:.48;cursor:not-allowed}
     </article>
     <div class="card featured" style="margin-bottom:12px">
       <div class="card-kicker">Explore + Discover</div><h3>FRONT &amp; CENTER</h3>
-      <p>One boost increases your visibility across both Explore and Discover. Your timer keeps running while you're offline. It does not bypass anyone's filters or guarantee the top spot.</p>
+      <p>One boost is designed to increase your visibility across both Explore and Discover. Activation is temporarily locked until both pages use live member profiles, so no points can be spent before the visibility placement is active.</p>
       <div class="boost-grid">
-        <article class="card boost-card"><div class="duration">30 minutes</div><div class="cost">125 points</div><button data-duration="30">ACTIVATE</button></article>
-        <article class="card boost-card"><div class="duration">1 hour</div><div class="cost">225 points</div><button data-duration="60">ACTIVATE</button></article>
-        <article class="card boost-card"><div class="duration">3 hours</div><div class="cost">550 points</div><button data-duration="180">ACTIVATE</button></article>
-        <article class="card boost-card"><div class="duration">6 hours</div><div class="cost">950 points</div><button data-duration="360">ACTIVATE</button></article>
-        <article class="card boost-card"><div class="duration">12 hours</div><div class="cost">1,650 points</div><button data-duration="720">ACTIVATE</button></article>
-        <article class="card boost-card"><div class="duration">24 hours</div><div class="cost">2,700 points</div><button data-duration="1440">ACTIVATE</button></article>
+        <article class="card boost-card"><div class="duration">30 minutes</div><div class="cost">125 points</div><button data-duration="30" disabled>PLACEMENT COMING SOON</button></article>
+        <article class="card boost-card"><div class="duration">1 hour</div><div class="cost">225 points</div><button data-duration="60" disabled>PLACEMENT COMING SOON</button></article>
+        <article class="card boost-card"><div class="duration">3 hours</div><div class="cost">550 points</div><button data-duration="180" disabled>PLACEMENT COMING SOON</button></article>
+        <article class="card boost-card"><div class="duration">6 hours</div><div class="cost">950 points</div><button data-duration="360" disabled>PLACEMENT COMING SOON</button></article>
+        <article class="card boost-card"><div class="duration">12 hours</div><div class="cost">1,650 points</div><button data-duration="720" disabled>PLACEMENT COMING SOON</button></article>
+        <article class="card boost-card"><div class="duration">24 hours</div><div class="cost">2,700 points</div><button data-duration="1440" disabled>PLACEMENT COMING SOON</button></article>
       </div>
       <div class="boost-note">Only one Front &amp; Center boost can run at a time. Activating starts the clock immediately.</div>
     </div>
@@ -200,7 +200,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
       renderBoostTimer();
     }else{
       status.style.display='none';
-      document.querySelectorAll('[data-duration]').forEach(button=>{button.disabled=false;button.textContent='ACTIVATE';});
+      document.querySelectorAll('[data-duration]').forEach(button=>{button.disabled=true;button.textContent='PLACEMENT COMING SOON';});
     }
     const dailyButton=document.getElementById('claim-daily-points');
     if(dailyButton){
