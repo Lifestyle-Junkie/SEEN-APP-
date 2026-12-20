@@ -30,7 +30,7 @@ node --env-file=.env src/index.js
 
 ## Deploy
 
-The repository includes a root `render.yaml` for a Render web service. Create a managed PostgreSQL database in Render, set the service's `DATABASE_URL` from that database, and set the service environment variables listed below. Run `npm run migrate` once after the database is provisioned and before serving traffic.
+The repository includes a root `render.yaml` for a Render web service. Create a managed PostgreSQL database in Render, set the service's `DATABASE_URL` from that database, and set the service environment variables listed below. The Render start command runs the idempotent migration before starting the API.
 
 You can also deploy the `server/` folder as the service root on Railway or another Node host. Use `npm install` as the build command, `npm run migrate` as the release/pre-deploy command, and `npm start` as the start command.
 
