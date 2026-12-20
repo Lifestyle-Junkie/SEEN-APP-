@@ -1,18 +1,30 @@
 # Put SEEN's API live on Railway
 
-The frontend currently remains on GitHub Pages. This guide deploys the API, database, and private review-media bucket on Railway.
+The API source is in `server/`. This repository is a monorepo: the website lives at the repository root and the API package lives inside `server/`.
+
+## Fix the current "npm: not found" build failure
+
+The API's `package.json` is inside `server/`. Railway must build from that folder so its Node runtime and npm are present. There is now also an explicit Dockerfile at `server/Dockerfile`, based on the official Node 26 image, so the API can build without depending on Railpack's language detection.
+
+In the Railway `seen-api` service:
+
+1. Open **Settings → Build**.
+2. Set **Builder** to **Dockerfile**.
+3. Set **Root Directory** to `/server`.
+4. Set **Dockerfile Path** to `Dockerfile` (relative to the root directory, if the setting is shown).
+5. Clear any custom **Build Command** such as `npm install`. The Dockerfile installs production dependencies itself.
+6. Open **Settings → Deploy**. Clear any custom **Start Command** if present. The Dockerfile starts the service and runs `npm run migrate` before `npm start`.
+7. Save the settings and redeploy the latest commit.
+
+The build now runs inside `node:26.13.0-bookworm-slim`, where Node and npm are already installed. See the official Node image: https://hub.docker.com/_/node
 
 ## 1. Create the Railway project
 
 1. Sign in to [Railway](https://railway.com/) and create a new empty project named `SEEN`.
 2. Add a service, choose GitHub Repository, and connect `Lifestyle-Junkie/SEEN-APP-` on the `main` branch.
-3. Open the API service's Settings and set **Root Directory** to `/server`. This repo is a monorepo: the website lives at the repository root and the API package lives in `server/`.
-4. Set the **Build Command** to `npm install`.
-5. Set the **Start Command** to `npm start`.
-6. Set the **Pre-deploy Command** to `npm run migrate`. This runs the PostgreSQL schema migration before the new API deployment starts.
-7. Railway should use Node.js 26 from `server/.node-version` and `server/package.json`.
+3. Configure its build settings as shown above. The root directory must be `/server`.
 
-Railway's current monorepo guide explains the service Root Directory setting: https://docs.railway.com/deployments/monorepo
+Railway's monorepo guide explains the service Root Directory setting: https://docs.railway.com/deployments/monorepo
 
 ## 2. Add PostgreSQL
 
@@ -32,7 +44,7 @@ Replace `Postgres` in the reference with the exact display name of your database
 
 ## 3. Add private review-media storage
 
-1. On the project canvas, select **+ New** and add a **Bucket**. Name it `SeenMedia` and choose the US East (`iad`) region.
+1. On the project canvas, select **+ New** and add a **Bucket**. Name it `SeenMedia` and choose a region.
 2. Open the bucket's Credentials tab and add its credentials to the API service, or manually add these variables to the API service. Replace `SeenMedia` in each reference if you used a different bucket name:
 
 ```env
@@ -63,7 +75,7 @@ Use the bucket's write credentials when setting CORS. Do not paste credentials i
 ## 4. Deploy and generate the API domain
 
 1. Review and deploy the staged changes in Railway.
-2. Open the API service's Deployments tab and check that the pre-deploy migration succeeds and the service starts.
+2. Open the API service's Deployments tab and check that the container builds and the database migration succeeds.
 3. Open Settings → Networking → Public Networking → **Generate Domain**.
 4. Open `https://YOUR-DOMAIN.up.railway.app/api/health`. It should return JSON with `"status":"ok"` and `"database":"connected"`.
 
@@ -83,4 +95,4 @@ Commit that change to `main`. The login/register screen at https://lifestyle-jun
 
 The API will have persistent accounts, profiles, match requests, mutual meetup verification, and review records. The existing login/register screen is wired to the account endpoints.
 
-This is the first production foundation, not yet a complete public launch. The Discover, chat/messaging, Notifications, profile editor, and community-review UI still need to be switched from their browser-only demo storage to the live API. Until that integration is completed, use the API for testing with test accounts only and do not promote the app as a fully working live social network. Email verification, password reset, moderation/reporting, account deletion/export, production backups, and monitoring also remain launch requirements.
+This is the first production foundation, not yet a complete public launch. The Discover, chat/messaging, Notifications, profile editor, and community-review UI still need to be switched from their browser-only demo storage to the live API. Until that integration is completed, use test accounts only and do not promote the app as a fully working live social network. Email verification, password reset, moderation/reporting, account deletion/export, database backups, and monitoring also remain launch requirements.
