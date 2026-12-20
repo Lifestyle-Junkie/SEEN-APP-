@@ -408,7 +408,7 @@
         drop-shadow(0 0 12px rgba(124, 58, 237, 0.62)) !important;
     }
 
-    /* Clickable dummy member profile preview */
+    /* Scrollable Explore profile feed with Discover-style swipe actions */
     .card-item { cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .card-item:focus-visible { outline:2px solid #c4b5fd; outline-offset:3px; }
     .card-item::after {
@@ -419,18 +419,34 @@
     .profile-modal[hidden] { display:none !important; }
     .profile-modal {
       position:fixed; inset:0; z-index:100; display:grid; place-items:center;
-      padding:16px; background:rgba(0,0,0,.82); -webkit-backdrop-filter:blur(14px);
+      padding:0; background:rgba(0,0,0,.88); -webkit-backdrop-filter:blur(14px);
       backdrop-filter:blur(14px);
     }
     .profile-sheet {
-      position:relative; display:flex; flex-direction:column; width:min(100%,410px);
-      height:min(88dvh,780px); min-height:420px; overflow:hidden;
-      border:1px solid rgba(221,214,254,.22); border-radius:25px;
-      background:linear-gradient(155deg,#171321,#07070c 72%);
-      box-shadow:0 24px 80px rgba(0,0,0,.65),0 0 35px rgba(124,58,237,.17);
+      position:relative; display:flex; flex-direction:column; width:min(100%,430px);
+      height:100dvh; max-height:100dvh; overflow:hidden;
+      border-left:1px solid rgba(221,214,254,.16);
+      border-right:1px solid rgba(221,214,254,.16);
+      background:#08070d; box-shadow:0 24px 80px rgba(0,0,0,.65);
     }
+    .profile-feed {
+      flex:1; min-height:0; width:100%; overflow-y:auto; overflow-x:hidden;
+      overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch;
+      scroll-snap-type:y mandatory; scrollbar-width:none; touch-action:pan-y;
+    }
+    .profile-feed::-webkit-scrollbar { display:none; }
+    .profile-feed-item {
+      position:relative; display:flex; flex-direction:column; width:100%;
+      height:100dvh; min-height:100dvh; overflow:hidden; scroll-snap-align:start;
+      scroll-snap-stop:always; background:linear-gradient(155deg,#171321,#07070c 72%);
+      border-bottom:1px solid rgba(221,214,254,.18);
+      transition:transform .25s ease,opacity .25s ease;
+    }
+    .profile-feed-item.is-liked { transform:translateX(110%) rotate(8deg); opacity:0; }
+    .profile-feed-item.is-passed { transform:translateX(-110%) rotate(-8deg); opacity:0; }
     .profile-gallery {
       position:relative; flex:1 1 auto; min-height:0; overflow:hidden; background:#111;
+      touch-action:pan-y; user-select:none;
     }
     .profile-gallery-photo {
       display:block; width:100%; height:100%; object-fit:cover;
@@ -438,11 +454,11 @@
     }
     .profile-gallery-shade {
       position:absolute; inset:0; pointer-events:none;
-      background:linear-gradient(to bottom,rgba(0,0,0,.5),transparent 24%,transparent 62%,rgba(0,0,0,.18));
+      background:linear-gradient(to bottom,rgba(0,0,0,.46),transparent 22%,transparent 62%,rgba(0,0,0,.35));
     }
     .profile-gallery-progress {
-      position:absolute; top:13px; left:54px; right:54px; z-index:4;
-      display:flex; gap:5px;
+      position:absolute; top:calc(env(safe-area-inset-top, 0px) + 13px);
+      left:54px; right:54px; z-index:4; display:flex; gap:5px;
     }
     .profile-gallery-progress button {
       flex:1; height:4px; padding:0; border:0; border-radius:99px;
@@ -450,13 +466,13 @@
     }
     .profile-gallery-progress button[aria-current="true"] { background:#fff; }
     .profile-gallery-close {
-      position:absolute; top:20px; right:14px; z-index:6; width:36px; height:36px;
-      border:1px solid rgba(255,255,255,.22); border-radius:50%;
-      color:#fff; background:rgba(8,8,14,.62); font-size:22px; line-height:1;
+      position:absolute; top:calc(env(safe-area-inset-top, 0px) + 15px); right:14px; z-index:30;
+      width:38px; height:38px; border:1px solid rgba(255,255,255,.22); border-radius:50%;
+      color:#fff; background:rgba(8,8,14,.72); font-size:23px; line-height:1;
       cursor:pointer; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
     }
     .profile-gallery-arrow {
-      position:absolute; top:50%; z-index:5; width:38px; height:52px;
+      position:absolute; top:50%; z-index:6; width:38px; height:52px;
       transform:translateY(-50%); border:0; border-radius:12px;
       color:#fff; background:rgba(8,8,14,.24); font-size:30px; line-height:1;
       text-shadow:0 2px 8px #000; cursor:pointer;
@@ -465,35 +481,77 @@
     .profile-gallery-arrow.prev { left:8px; }
     .profile-gallery-arrow.next { right:8px; }
     .profile-photo-count {
-      position:absolute; top:25px; left:50%; z-index:3; transform:translateX(-50%);
-      padding:4px 9px; border:1px solid rgba(255,255,255,.16); border-radius:99px;
-      color:#fff; background:rgba(8,8,14,.45); font-size:9px; font-weight:700;
+      position:absolute; top:calc(env(safe-area-inset-top, 0px) + 26px); left:50%;
+      z-index:3; transform:translateX(-50%); padding:4px 9px;
+      border:1px solid rgba(255,255,255,.16); border-radius:99px;
+      color:#fff; background:rgba(8,8,14,.48); font-size:9px; font-weight:700;
       pointer-events:none; font-variant-numeric:tabular-nums;
     }
     .profile-gallery-hint {
       position:absolute; bottom:13px; left:50%; z-index:3; transform:translateX(-50%);
       padding:6px 10px; border-radius:99px; color:#fff;
-      background:rgba(8,8,14,.45); font-size:9px; white-space:nowrap;
-      pointer-events:none; opacity:.9;
+      background:rgba(8,8,14,.55); font-size:9px; white-space:nowrap;
+      pointer-events:none; opacity:.95;
     }
-    .profile-preview-info { flex:0 0 auto; max-height:38%; overflow-y:auto; padding:17px 18px 20px; }
+    .profile-swipe-cue {
+      position:absolute; top:45%; z-index:8; opacity:0; pointer-events:none;
+      padding:10px 15px; border:3px solid currentColor; border-radius:12px;
+      font-size:25px; font-weight:900; letter-spacing:2px;
+      text-shadow:0 2px 12px #000; transition:opacity .12s ease;
+    }
+    .profile-swipe-cue.like { right:18px; color:#7cf2b0; transform:rotate(12deg); }
+    .profile-swipe-cue.pass { left:18px; color:#ff8297; transform:rotate(-12deg); }
+    .profile-feed-item.drag-like .profile-swipe-cue.like,
+    .profile-feed-item.drag-pass .profile-swipe-cue.pass { opacity:1; }
+    .profile-preview-info {
+      flex:0 0 auto; max-height:34%; overflow-y:auto;
+      padding:15px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+      background:linear-gradient(155deg,#171321,#07070c);
+    }
     .profile-preview-name-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
     .profile-preview-name { color:#fff; font-size:21px; line-height:1.2; font-weight:900; }
     .profile-preview-rating { color:#c4b5fd; font-size:11px; font-weight:800; white-space:nowrap; }
     .profile-preview-location { margin-top:6px; color:#c4b5fd; font-size:11px; font-weight:700; }
-    .profile-preview-bio { margin-top:10px; color:rgba(255,255,255,.78); font-size:11px; line-height:1.65; }
+    .profile-preview-distance { margin-top:5px; color:#fff; font-size:10px; font-weight:800; }
+    .profile-preview-bio { margin-top:9px; color:rgba(255,255,255,.78); font-size:11px; line-height:1.6; }
     .profile-preview-demo-tag {
-      display:inline-flex; align-items:center; gap:5px; margin-top:12px;
+      display:inline-flex; align-items:center; gap:5px; margin-top:9px;
       padding:5px 8px; border:1px solid rgba(196,181,253,.2); border-radius:99px;
       color:#c4b5fd; background:rgba(124,58,237,.1); font-size:8px;
       font-weight:800; letter-spacing:.8px; text-transform:uppercase;
     }
-    @media (max-width:380px) {
-      .profile-modal { padding:10px; }
-      .profile-sheet { height:min(90dvh,780px); }
-      .profile-preview-info { padding:14px 15px 17px; }
+    .profile-feed-actions { display:flex; gap:12px; margin-top:12px; }
+    .profile-feed-action {
+      flex:1; min-height:42px; border:1px solid rgba(255,255,255,.16);
+      border-radius:13px; color:#fff; background:rgba(255,255,255,.06);
+      font:800 11px 'Poppins',sans-serif; cursor:pointer;
     }
-
+    .profile-feed-action.pass { color:#ff9baa; border-color:rgba(255,130,151,.3); }
+    .profile-feed-action.like {
+      color:#d8ffe8; border-color:rgba(124,242,176,.32);
+      background:rgba(34,197,94,.12);
+    }
+    .profile-feed-action:disabled { opacity:.45; cursor:default; }
+    .profile-feed-end {
+      display:grid; place-content:center; gap:12px; min-height:100dvh; height:100dvh;
+      padding:30px; text-align:center; scroll-snap-align:start;
+      background:radial-gradient(ellipse at top,rgba(124,58,237,.22),transparent 55%),#08070d;
+    }
+    .profile-feed-end h2 { color:#fff; font-size:23px; font-weight:900; }
+    .profile-feed-end p { color:#b9b1c8; font-size:11px; line-height:1.6; }
+    .profile-feed-end button {
+      margin:6px auto 0; padding:11px 18px; border:1px solid rgba(196,181,253,.35);
+      border-radius:13px; color:#fff; background:rgba(124,58,237,.2);
+      font:800 11px 'Poppins',sans-serif; cursor:pointer;
+    }
+    @media (min-width:600px) {
+      .profile-modal { padding:16px; }
+      .profile-sheet {
+        width:min(100%,430px); height:min(94dvh,900px); max-height:94dvh;
+        border:1px solid rgba(221,214,254,.22); border-radius:25px;
+      }
+      .profile-feed-item,.profile-feed-end { min-height:min(94dvh,900px); height:min(94dvh,900px); }
+    }
 
     /* Distance radius and nearby profile indicators */
     .distance-location-status {
@@ -706,27 +764,9 @@
   </section>
 
   <div class="profile-modal" id="explore-profile-modal" hidden aria-hidden="true">
-    <section class="profile-sheet" role="dialog" aria-modal="true" aria-labelledby="explore-profile-name">
-      <div class="profile-gallery" id="explore-profile-gallery">
-        <img class="profile-gallery-photo" id="explore-profile-photo" src="" alt="" draggable="false">
-        <div class="profile-gallery-shade"></div>
-        <div class="profile-gallery-progress" id="explore-profile-progress" aria-label="Profile photos"></div>
-        <span class="profile-photo-count" id="explore-profile-photo-count">1 / 4</span>
-        <button class="profile-gallery-close" id="explore-profile-close" type="button" aria-label="Close profile">×</button>
-        <button class="profile-gallery-arrow prev" id="explore-profile-prev" type="button" aria-label="Previous photo">‹</button>
-        <button class="profile-gallery-arrow next" id="explore-profile-next" type="button" aria-label="Next photo">›</button>
-        <span class="profile-gallery-hint">Tap photo or arrows to see more</span>
-      </div>
-      <div class="profile-preview-info">
-        <div class="profile-preview-name-row">
-          <h2 class="profile-preview-name" id="explore-profile-name"></h2>
-          <span class="profile-preview-rating" id="explore-profile-rating"></span>
-        </div>
-        <p class="profile-preview-location" id="explore-profile-location"></p>
-        <p class="profile-preview-distance" id="explore-profile-distance"></p>
-        <p class="profile-preview-bio" id="explore-profile-bio"></p>
-        <span class="profile-preview-demo-tag">✦ Demo profile</span>
-      </div>
+    <section class="profile-sheet" role="dialog" aria-modal="true" aria-label="Explore member profiles">
+      <button class="profile-gallery-close" id="explore-profile-close" type="button" aria-label="Close profiles">×</button>
+      <div class="profile-feed" id="explore-profile-feed" tabindex="0" aria-label="Scroll through profiles"></div>
     </section>
   </div>
 
@@ -919,81 +959,258 @@
   };
 
   const profileModal = document.getElementById('explore-profile-modal');
-  const profilePhoto = document.getElementById('explore-profile-photo');
-  const profileProgress = document.getElementById('explore-profile-progress');
-  const profilePhotoCount = document.getElementById('explore-profile-photo-count');
   const profileClose = document.getElementById('explore-profile-close');
-  const profilePrev = document.getElementById('explore-profile-prev');
-  const profileNext = document.getElementById('explore-profile-next');
-  let activeDummyProfile = null;
-  let activeDummyPhotoIndex = 0;
+  const profileFeed = document.getElementById('explore-profile-feed');
   let profileOpener = null;
-  let galleryTouchStartX = 0;
+  let feedTouch = null;
+  let feedCards = [];
+  let decisionsMade = new Set();
 
-  function renderDummyGallery() {
-    if (!activeDummyProfile) return;
-    const photoList = activeDummyProfile.photos;
-    activeDummyPhotoIndex = (activeDummyPhotoIndex + photoList.length) % photoList.length;
-    profilePhoto.src = photoList[activeDummyPhotoIndex];
-    profilePhoto.alt = activeDummyProfile.name + ', photo ' + (activeDummyPhotoIndex + 1) + ' of ' + photoList.length;
-    profilePhotoCount.textContent = (activeDummyPhotoIndex + 1) + ' / ' + photoList.length;
-    profileProgress.innerHTML = '';
-    photoList.forEach((source,index) => {
+  function profileDetailsFromCard(card) {
+    const title = card.querySelector('.card-info h2')?.textContent.trim() || '';
+    const match = title.match(/^(.+?),\\s*(\\d{1,3})$/);
+    if (!match) return null;
+    const name = match[1].trim();
+    const detail = dummyProfiles[name];
+    if (!detail) return null;
+    return {
+      name,
+      age: match[2],
+      detail,
+      rating: card.querySelector('.stats')?.textContent.trim() || '',
+      distance: getCardDistance(card),
+      avatar: card.querySelector('.card-inner img')?.src || ''
+    };
+  }
+
+  function renderFeedGallery(item) {
+    const profile = item._profile;
+    if (!profile) return;
+    const photos = profile.detail.photos;
+    profile.photoIndex = ((profile.photoIndex % photos.length) + photos.length) % photos.length;
+    const image = item.querySelector('.profile-gallery-photo');
+    image.src = photos[profile.photoIndex];
+    image.alt = profile.name + ', photo ' + (profile.photoIndex + 1) + ' of ' + photos.length;
+    item.querySelector('.profile-photo-count').textContent = (profile.photoIndex + 1) + ' / ' + photos.length;
+    const progress = item.querySelector('.profile-gallery-progress');
+    progress.innerHTML = '';
+    photos.forEach((source,index) => {
       const segment = document.createElement('button');
       segment.type = 'button';
       segment.setAttribute('aria-label','Show photo ' + (index + 1));
-      segment.setAttribute('aria-current',String(index === activeDummyPhotoIndex));
+      segment.setAttribute('aria-current',String(index === profile.photoIndex));
       segment.addEventListener('click', event => {
         event.stopPropagation();
-        activeDummyPhotoIndex = index;
-        renderDummyGallery();
+        profile.photoIndex = index;
+        renderFeedGallery(item);
       });
-      profileProgress.appendChild(segment);
+      progress.appendChild(segment);
     });
-    profilePrev.hidden = photoList.length < 2;
-    profileNext.hidden = photoList.length < 2;
+    item.querySelector('.profile-gallery-arrow.prev').hidden = photos.length < 2;
+    item.querySelector('.profile-gallery-arrow.next').hidden = photos.length < 2;
+  }
+
+  function advanceFeedPhoto(item,direction) {
+    if (!item || !item._profile || item._profile.detail.photos.length < 2) return;
+    item._profile.photoIndex += direction;
+    renderFeedGallery(item);
+  }
+
+  function saveExploreDecision(profile,liked) {
+    try {
+      const key = 'seen_explore_decisions';
+      const records = JSON.parse(localStorage.getItem(key) || '[]');
+      const safeRecords = Array.isArray(records) ? records : [];
+      const id = 'explore-' + profile.name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+      const next = {
+        id,
+        name:profile.name,
+        age:Number(profile.age),
+        avatar:profile.avatar,
+        decision:liked ? 'liked' : 'passed',
+        createdAt:new Date().toISOString(),
+        demo:true
+      };
+      const index = safeRecords.findIndex(item => item.id === id);
+      if (index >= 0) safeRecords[index] = next;
+      else safeRecords.unshift(next);
+      localStorage.setItem(key,JSON.stringify(safeRecords));
+    } catch (error) {
+      console.warn('Could not save Explore demo decision.',error);
+    }
+  }
+
+  function decideOnFeedProfile(item,liked) {
+    if (!item || item.dataset.decided === 'true') return;
+    item.dataset.decided = 'true';
+    item.classList.remove('drag-like','drag-pass');
+    item.classList.add(liked ? 'is-liked' : 'is-passed');
+    const profile = item._profile;
+    if (profile) {
+      saveExploreDecision(profile,liked);
+      const status = document.createElement('span');
+      status.className = 'profile-preview-demo-tag';
+      status.textContent = liked ? '✓ Liked in demo' : 'Passed in demo';
+      const info = item.querySelector('.profile-preview-info');
+      const oldTag = info.querySelector('.profile-preview-demo-tag');
+      if (oldTag) oldTag.replaceWith(status);
+    }
+
+    const index = feedCards.indexOf(item);
+    const next = feedCards.slice(index + 1).find(candidate => candidate.dataset.decided !== 'true');
+    window.setTimeout(() => {
+      item.classList.remove('is-liked','is-passed');
+      if (next) {
+        next.scrollIntoView({behavior:'smooth',block:'start'});
+      } else {
+        const end = profileFeed.querySelector('.profile-feed-end');
+        if (end) end.scrollIntoView({behavior:'smooth',block:'start'});
+      }
+    },180);
+  }
+
+  function buildProfileFeedCard(card) {
+    const profile = profileDetailsFromCard(card);
+    if (!profile) return null;
+
+    const item = document.createElement('article');
+    item.className = 'profile-feed-item';
+    item._profile = {...profile,photoIndex:0};
+
+    const gallery = document.createElement('div');
+    gallery.className = 'profile-gallery';
+    gallery.innerHTML = `
+      <img class="profile-gallery-photo" src="" alt="" draggable="false">
+      <div class="profile-gallery-shade"></div>
+      <div class="profile-gallery-progress" aria-label="Profile photos"></div>
+      <span class="profile-photo-count"></span>
+      <span class="profile-swipe-cue pass">PASS</span>
+      <span class="profile-swipe-cue like">LIKE</span>
+      <button class="profile-gallery-arrow prev" type="button" aria-label="Previous photo">‹</button>
+      <button class="profile-gallery-arrow next" type="button" aria-label="Next photo">›</button>
+      <span class="profile-gallery-hint">Swipe left to pass · right to like · scroll for more</span>
+    `;
+
+    const info = document.createElement('div');
+    info.className = 'profile-preview-info';
+    const nameRow = document.createElement('div');
+    nameRow.className = 'profile-preview-name-row';
+    const name = document.createElement('h2');
+    name.className = 'profile-preview-name';
+    name.textContent = profile.name + ', ' + profile.age;
+    const rating = document.createElement('span');
+    rating.className = 'profile-preview-rating';
+    rating.textContent = profile.rating;
+    nameRow.append(name,rating);
+
+    const location = document.createElement('p');
+    location.className = 'profile-preview-location';
+    location.textContent = profile.detail.location;
+    const distance = document.createElement('p');
+    distance.className = 'profile-preview-distance';
+    distance.textContent = profile.distance === null
+      ? 'Enable location to see approximate distance'
+      : '~' + Math.round(profile.distance) + ' miles from your area · city estimate';
+    const bio = document.createElement('p');
+    bio.className = 'profile-preview-bio';
+    bio.textContent = profile.detail.bio;
+    const tag = document.createElement('span');
+    tag.className = 'profile-preview-demo-tag';
+    tag.textContent = '✦ Demo profile';
+
+    const actions = document.createElement('div');
+    actions.className = 'profile-feed-actions';
+    const pass = document.createElement('button');
+    pass.type = 'button';
+    pass.className = 'profile-feed-action pass';
+    pass.textContent = '← PASS';
+    const like = document.createElement('button');
+    like.type = 'button';
+    like.className = 'profile-feed-action like';
+    like.textContent = 'LIKE →';
+    pass.addEventListener('click',() => decideOnFeedProfile(item,false));
+    like.addEventListener('click',() => decideOnFeedProfile(item,true));
+    actions.append(pass,like);
+
+    info.append(nameRow,location,distance,bio,tag,actions);
+    item.append(gallery,info);
+
+    item.querySelector('.profile-gallery-arrow.prev').addEventListener('click',() => advanceFeedPhoto(item,-1));
+    item.querySelector('.profile-gallery-arrow.next').addEventListener('click',() => advanceFeedPhoto(item,1));
+    item.querySelector('.profile-gallery-photo').addEventListener('click',() => advanceFeedPhoto(item,1));
+
+    gallery.addEventListener('pointerdown',event => {
+      if (event.target.closest('button')) return;
+      feedTouch = { item, x:event.clientX, y:event.clientY, pointerId:event.pointerId };
+      gallery.setPointerCapture?.(event.pointerId);
+    });
+    gallery.addEventListener('pointermove',event => {
+      if (!feedTouch || feedTouch.item !== item || feedTouch.pointerId !== event.pointerId || item.dataset.decided === 'true') return;
+      const dx = event.clientX - feedTouch.x;
+      const dy = event.clientY - feedTouch.y;
+      if (Math.abs(dx) < Math.abs(dy) * 1.15) return;
+      item.classList.toggle('drag-like',dx > 0);
+      item.classList.toggle('drag-pass',dx < 0);
+    });
+    gallery.addEventListener('pointerup',event => {
+      if (!feedTouch || feedTouch.item !== item || feedTouch.pointerId !== event.pointerId) return;
+      const dx = event.clientX - feedTouch.x;
+      const dy = event.clientY - feedTouch.y;
+      feedTouch = null;
+      if (Math.abs(dx) > 95 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        decideOnFeedProfile(item,dx > 0);
+      } else {
+        item.classList.remove('drag-like','drag-pass');
+      }
+    });
+    gallery.addEventListener('pointercancel',() => {
+      feedTouch = null;
+      item.classList.remove('drag-like','drag-pass');
+    });
+
+    renderFeedGallery(item);
+    return item;
   }
 
   function openDummyProfile(card) {
-    const title = card.querySelector('.card-info h2')?.textContent.trim() || '';
-    const match = title.match(/^(.+?),\s*(\d{1,3})$/);
-    if (!match) return;
-    const name = match[1].trim();
-    const age = match[2];
-    const detail = dummyProfiles[name];
-    if (!detail) return;
-    const rating = card.querySelector('.stats')?.textContent.trim() || '';
-    activeDummyProfile = {...detail,name,age,photos:detail.photos.slice()};
-    activeDummyPhotoIndex = 0;
+    const visibleCards = Array.from(grid.querySelectorAll('.card-item')).filter(item => !item.hidden);
+    const selectedIndex = visibleCards.indexOf(card);
+    if (selectedIndex < 0) return;
+    const orderedCards = visibleCards.slice(selectedIndex).concat(visibleCards.slice(0,selectedIndex));
+
     profileOpener = card;
-    document.getElementById('explore-profile-name').textContent = name + ', ' + age;
-    document.getElementById('explore-profile-rating').textContent = rating;
-    document.getElementById('explore-profile-location').textContent = detail.location;
-    const profileDistance = getCardDistance(card);
-    document.getElementById('explore-profile-distance').textContent = profileDistance === null
-      ? 'Enable location to see approximate distance'
-      : '~' + Math.round(profileDistance) + ' miles from your area · city estimate';
-    document.getElementById('explore-profile-bio').textContent = detail.bio;
-    renderDummyGallery();
+    feedCards = [];
+    profileFeed.innerHTML = '';
+    decisionsMade = new Set();
+    orderedCards.forEach(sourceCard => {
+      const item = buildProfileFeedCard(sourceCard);
+      if (item) {
+        feedCards.push(item);
+        profileFeed.appendChild(item);
+      }
+    });
+
+    const endCard = document.createElement('section');
+    endCard.className = 'profile-feed-end';
+    endCard.innerHTML = '<h2>You’re all caught up</h2><p>You’ve reached the end of the profiles currently shown by your Explore filters. Close this view to change your filters or return to the grid.</p><button type="button">Back to Explore</button>';
+    endCard.querySelector('button').addEventListener('click',closeDummyProfile);
+    profileFeed.appendChild(endCard);
+
     profileModal.hidden = false;
     profileModal.setAttribute('aria-hidden','false');
     document.body.style.overflow = 'hidden';
+    profileFeed.scrollTop = 0;
     profileClose.focus();
   }
 
   function closeDummyProfile() {
     profileModal.hidden = true;
     profileModal.setAttribute('aria-hidden','true');
-    profilePhoto.removeAttribute('src');
-    activeDummyProfile = null;
+    profileFeed.innerHTML = '';
+    feedCards = [];
+    feedTouch = null;
     document.body.style.overflow = '';
     if (profileOpener && typeof profileOpener.focus === 'function') profileOpener.focus();
-  }
-
-  function advanceDummyPhoto(direction) {
-    if (!activeDummyProfile || activeDummyProfile.photos.length < 2) return;
-    activeDummyPhotoIndex = (activeDummyPhotoIndex + direction + activeDummyProfile.photos.length) % activeDummyProfile.photos.length;
-    renderDummyGallery();
   }
 
   cards.forEach(card => {
@@ -1015,26 +1232,14 @@
     });
   });
 
-  profileClose.addEventListener('click', closeDummyProfile);
-  profileModal.addEventListener('click', event => {
+  profileClose.addEventListener('click',closeDummyProfile);
+  profileModal.addEventListener('click',event => {
     if (event.target === profileModal) closeDummyProfile();
   });
-  profilePrev.addEventListener('click', () => advanceDummyPhoto(-1));
-  profileNext.addEventListener('click', () => advanceDummyPhoto(1));
-  profilePhoto.addEventListener('click', () => advanceDummyPhoto(1));
-  document.getElementById('explore-profile-gallery').addEventListener('touchstart', event => {
-    galleryTouchStartX = event.changedTouches[0].clientX;
-  }, {passive:true});
-  document.getElementById('explore-profile-gallery').addEventListener('touchend', event => {
-    const delta = event.changedTouches[0].clientX - galleryTouchStartX;
-    if (Math.abs(delta) > 45) advanceDummyPhoto(delta < 0 ? 1 : -1);
-  }, {passive:true});
-  document.addEventListener('keydown', event => {
-    if (!activeDummyProfile) return;
-    if (event.key === 'Escape') closeDummyProfile();
-    else if (event.key === 'ArrowRight') advanceDummyPhoto(1);
-    else if (event.key === 'ArrowLeft') advanceDummyPhoto(-1);
+  document.addEventListener('keydown',event => {
+    if (!profileModal.hidden && event.key === 'Escape') closeDummyProfile();
   });
+
 
   function cardData(card) {
     const nameLine = card.querySelector('h2')?.textContent || '';
