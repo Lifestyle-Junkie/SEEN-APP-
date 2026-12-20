@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { config } from '../config.js';
 import { pool, withTransaction } from '../db.js';
@@ -24,11 +24,6 @@ const fileTypes = {
   'audio/mpeg': { extension: 'mp3', mediaType: 'voice' },
   'audio/ogg': { extension: 'ogg', mediaType: 'voice' }
 };
-
-function publicObjectUrl(key) {
-  return config.S3_PUBLIC_BASE_URL.replace(/\/+$/, '') + '/' +
-    key.split('/').map(part => encodeURIComponent(part)).join('/');
-}
 
 router.post('/media/upload-url', requireAuth, async (req, res) => {
   if (!s3) return res.status(503).json({ error: 'Review media storage is not configured yet.' });
@@ -54,7 +49,6 @@ router.post('/media/upload-url', requireAuth, async (req, res) => {
   return res.status(201).json({
     uploadUrl,
     objectKey: key,
-    publicUrl: publicObjectUrl(key),
     requiredHeaders: { 'Content-Type': parsed.data.mimeType },
     expiresIn: 300
   });
@@ -68,7 +62,7 @@ router.get('/profiles/:profileId/reviews', async (req, res) => {
             author.display_name AS author_name,author.avatar_url AS author_avatar,
             COALESCE(
               json_agg(json_build_object(
-                'id',rm.id,'url',rm.public_url,'mediaType',rm.media_type,
+                'id',rm.id,'objectKey',rm.object_key,'mediaType',rm.media_type,
                 'mimeType',rm.mime_type,'sizeBytes',rm.size_bytes
               ) ORDER BY rm.created_at) FILTER (WHERE rm.id IS NOT NULL),
               '[]'::json
@@ -82,17 +76,28 @@ router.get('/profiles/:profileId/reviews', async (req, res) => {
       LIMIT 100`,
     [parsed.data]
   );
-  return res.json({
-    reviews: result.rows.map(row => ({
+  const reviews = await Promise.all(result.rows.map(async row => {
+    const media = await Promise.all((row.media || []).map(async item => ({
+      id: item.id,
+      url: s3 ? await getSignedUrl(s3, new GetObjectCommand({
+        Bucket: config.S3_BUCKET,
+        Key: item.objectKey
+      }), { expiresIn: 900 }) : null,
+      mediaType: item.mediaType,
+      mimeType: item.mimeType,
+      sizeBytes: item.sizeBytes
+    })));
+    return {
       id: row.id,
       rating: row.rating,
       comment: row.comment,
       author: row.author_name,
       authorAvatarUrl: row.author_avatar,
       createdAt: row.created_at,
-      media: row.media
-    }))
-  });
+      media
+    };
+  }));
+  return res.json({ reviews });
 });
 
 router.post('/', requireAuth, async (req, res) => {
@@ -154,11 +159,11 @@ router.post('/', requireAuth, async (req, res) => {
       await client.query(
         `INSERT INTO review_media (id,review_id,uploaded_by,object_key,public_url,media_type,mime_type,size_bytes)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [newId(), reviewId, req.user.id, item.objectKey, publicObjectUrl(item.objectKey), item.mediaType, item.mimeType, item.sizeBytes]
+        [newId(), reviewId, req.user.id, item.objectKey, `/api/reviews/${reviewId}/media`, item.mediaType, item.mimeType, item.sizeBytes]
       );
     }
 
-    const media = await client.query('SELECT id,public_url,media_type,mime_type,size_bytes FROM review_media WHERE review_id=$1 ORDER BY created_at', [reviewId]);
+    const media = await client.query('SELECT id,object_key,media_type,mime_type,size_bytes FROM review_media WHERE review_id=$1 ORDER BY created_at', [reviewId]);
     return { ...inserted.rows[0], subjectUserId: subjectId, media: media.rows };
     });
   } catch (error) {
