@@ -14,6 +14,33 @@ const profileUpdateSchema = z.object({
   avatarUrl: z.string().url().max(2048).or(z.literal('')).optional()
 }).strict();
 
+router.get('/', requireAuth, async (req, res) => {
+  const search = String(req.query.search || '').trim().slice(0, 80);
+  const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 40));
+  const result = await pool.query(
+    `SELECT p.user_id,p.username,p.display_name,p.bio,p.age,p.location,p.avatar_url,p.created_at
+       FROM profiles p
+       JOIN users u ON u.id=p.user_id AND u.is_active=TRUE
+      WHERE p.user_id <> $1
+        AND ($2='' OR p.display_name ILIKE $3 OR COALESCE(p.username,'') ILIKE $3)
+      ORDER BY p.created_at DESC
+      LIMIT $4`,
+    [req.user.id, search, `%${search}%`, limit]
+  );
+  return res.json({
+    profiles: result.rows.map(row => ({
+      id: row.user_id,
+      username: row.username,
+      displayName: row.display_name,
+      bio: row.bio,
+      age: row.age,
+      location: row.location,
+      avatarUrl: row.avatar_url,
+      createdAt: row.created_at
+    }))
+  });
+});
+
 router.get('/:userId', async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.userId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
