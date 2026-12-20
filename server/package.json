@@ -1,0 +1,23 @@
+{
+  "name": "seen-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SEEN social discovery application API",
+  "engines": { "node": ">=26 <27" },
+  "scripts": {
+    "start": "node src/index.js",
+    "migrate": "node src/migrate.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.900.0",
+    "@aws-sdk/s3-request-presigner": "^3.900.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "pg": "^8.16.3",
+    "zod": "^4.1.12"
+  }
+}
