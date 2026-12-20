@@ -9,6 +9,7 @@ import profileRoutes from './routes/profiles.js';
 import matchRoutes from './routes/matches.js';
 import reviewRoutes from './routes/reviews.js';
 import pointsRoutes from './routes/points.js';
+import aiRoutes from './routes/ai.js';
 
 const app = express();
 if (config.TRUST_PROXY) app.set('trust proxy', 1);
@@ -31,6 +32,8 @@ app.use(cors({
   allowedHeaders: ['Content-Type','Authorization'],
   maxAge: 600
 }));
+// SEEN AI accepts a compressed screenshot payload. Its router owns a tighter 6 MB JSON parser.
+app.use('/api/ai', aiRoutes);
 app.use(express.json({ limit: '100kb', strict: true }));
 
 const authLimiter = rateLimit({
