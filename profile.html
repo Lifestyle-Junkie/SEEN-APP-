@@ -846,6 +846,8 @@
   const DAILY_KEY = 'seen_profile_daily_checkin';
   const BIO_KEY = 'seen_profile_bio';
   const TAGS_KEY = 'seen_profile_interests';
+  const PHOTO_KEY = 'seen_profile_photos';
+  const DEFAULT_PROFILE_PHOTO = 'https://randomuser.me/api/portraits/women/44.jpg';
 
   const byId = id => document.getElementById(id);
   const bioText = byId('bioText');
@@ -854,51 +856,235 @@
   const addTagBtn = byId('addTagBtn');
   const tagContainer = byId('tagContainer');
   const uploadInput = byId('photo-upload');
-  const PHOTO_KEY = 'seen_profile_photos';
-  const DEFAULT_PROFILE_PHOTO = 'https://randomuser.me/api/portraits/women/44.jpg';
   const photoSlots = [byId('slot-1'), byId('slot-2'), byId('slot-3')];
   let currentSlotIndex = null;
+
+  function readJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function saveJSON(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function getPoints() {
+    const value = Number(localStorage.getItem(POINTS_KEY) || 0);
+    return Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+  }
+
+  function getClaimed() {
+    const value = readJSON(CLAIMED_KEY, []);
+    return Array.isArray(value) ? value : [];
+  }
+
+  function renderPoints() {
+    const points = getPoints();
+    const tiers = [
+      { name: 'NEWCOMER', floor: 0, next: 250, nextName: 'RISING' },
+      { name: 'RISING', floor: 250, next: 750, nextName: 'SPOTLIGHT' },
+      { name: 'SPOTLIGHT', floor: 750, next: 1500, nextName: 'ICON' },
+      { name: 'ICON', floor: 1500, next: 2500, nextName: 'LEGEND' },
+      { name: 'LEGEND', floor: 2500, next: 2500, nextName: 'TOP TIER' }
+    ];
+    const tier = tiers.find(item => points < item.next) || tiers[tiers.length - 1];
+
+    if (byId('points-balance')) byId('points-balance').textContent = points.toLocaleString();
+    if (byId('points-tier-name')) byId('points-tier-name').textContent = tier.name;
+    if (byId('points-next-tier')) {
+      byId('points-next-tier').textContent = points >= 2500
+        ? 'You reached the top tier'
+        : Math.max(0, tier.next - points) + ' pts to ' + tier.nextName;
+    }
+    if (byId('points-progress') && byId('points-progress-fill')) {
+      const percent = points >= 2500
+        ? 100
+        : Math.max(0, Math.min(100, ((points - tier.floor) / (tier.next - tier.floor)) * 100));
+      byId('points-progress-fill').style.width = percent + '%';
+      byId('points-progress').setAttribute('aria-valuenow', String(Math.round(percent)));
+    }
+
+    const now = new Date();
+    const dateKey = now.getFullYear() + '-' +
+      String(now.getMonth() + 1).padStart(2, '0') + '-' +
+      String(now.getDate()).padStart(2, '0');
+    const dailyButton = byId('claim-daily-points');
+    if (dailyButton) {
+      const claimedToday = localStorage.getItem(DAILY_KEY) === dateKey;
+      dailyButton.disabled = claimedToday;
+      dailyButton.textContent = claimedToday ? 'CLAIMED TODAY' : 'CLAIM +10';
+    }
+  }
+
+  function setPoints(value) {
+    try {
+      localStorage.setItem(POINTS_KEY, String(Math.max(0, Math.floor(value))));
+    } catch (error) {
+      console.warn('Unable to save SEEN points in this browser.', error);
+    }
+    renderPoints();
+  }
+
+  function awardOnce(id, amount) {
+    const claimed = getClaimed();
+    if (claimed.includes(id)) return false;
+    claimed.push(id);
+    saveJSON(CLAIMED_KEY, claimed);
+    setPoints(getPoints() + amount);
+    return true;
+  }
+
   let photos = loadPhotos();
 
   function loadPhotos() {
     const saved = readJSON(PHOTO_KEY, null);
     if (saved === null) return [DEFAULT_PROFILE_PHOTO, null, null];
-    return [0, 1, 2].map(index => typeof saved[index] === 'string' && saved[index] ? saved[index] : null);
+    return [0, 1, 2].map(index =>
+      typeof saved[index] === 'string' && saved[index] ? saved[index] : null
+    );
+  }
+
+  function photoCount() {
+    return photos.filter(Boolean).length;
+  }
+
+  function bioIsComplete() {
+    const value = bioText ? bioText.textContent.trim() : '';
+    return value.length >= 35 && value !== 'Write your bio here...';
+  }
+
+  function interestCount() {
+    return tagContainer ? tagContainer.querySelectorAll('.tag').length : 0;
+  }
+
+  function updateDashboard() {
+    const count = interestCount();
+    const photosFilled = photoCount();
+    const bioDone = bioIsComplete();
+    const interestsDone = count >= 3;
+
+    if (byId('interest-count-stat')) byId('interest-count-stat').textContent = String(count);
+    if (byId('photo-count-stat')) byId('photo-count-stat').textContent = String(photosFilled);
+    if (byId('gallery-count-label')) byId('gallery-count-label').textContent = photosFilled + ' OF 3';
+
+    const completion = 10 +
+      (bioDone ? 35 : 0) +
+      (interestsDone ? 30 : Math.min(15, count * 5)) +
+      (photosFilled > 1 ? 25 : 0);
+    if (byId('profile-completion-stat')) {
+      byId('profile-completion-stat').textContent = Math.min(100, completion) + '%';
+    }
+
+    const claimed = getClaimed();
+    const bioTask = byId('bio-points-task');
+    const interestTask = byId('interest-points-task');
+    if (bioTask) {
+      bioTask.classList.toggle('is-complete', bioDone || claimed.includes('bio'));
+      byId('bio-task-reward').textContent = claimed.includes('bio')
+        ? 'EARNED ✓'
+        : (bioDone ? 'COMPLETE' : '+40 PTS');
+    }
+    if (interestTask) {
+      interestTask.classList.toggle('is-complete', interestsDone || claimed.includes('interests'));
+      byId('interest-task-reward').textContent = claimed.includes('interests')
+        ? 'EARNED ✓'
+        : (interestsDone ? 'COMPLETE' : '+25 PTS');
+    }
+    if (byId('gallery-points-task')) {
+      byId('gallery-points-task').classList.toggle('is-complete', photosFilled > 1);
+    }
+
+    if (bioDone && awardOnce('bio', 40) && byId('bio-task-reward')) {
+      byId('bio-task-reward').textContent = 'EARNED ✓';
+    }
+    if (interestsDone && awardOnce('interests', 25) && byId('interest-task-reward')) {
+      byId('interest-task-reward').textContent = 'EARNED ✓';
+    }
+    renderPoints();
+  }
+
+  function saveTags() {
+    const tags = Array.from(tagContainer.querySelectorAll('.tag span'))
+      .map(node => node.textContent);
+    saveJSON(TAGS_KEY, tags);
+  }
+
+  function createTag(value) {
+    const tag = document.createElement('div');
+    tag.className = 'tag';
+
+    const label = document.createElement('span');
+    label.textContent = value;
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'tag-remove';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', 'Remove ' + value);
+    remove.addEventListener('click', function () {
+      tag.remove();
+      saveTags();
+      updateDashboard();
+    });
+
+    tag.append(label, remove);
+    tagContainer.appendChild(tag);
+  }
+
+  function addTag() {
+    let value = tagInput.value.trim().replace(/^#+/, '');
+    if (!value) return;
+    value = '#' + value.replace(/\s+/g, '');
+
+    const exists = Array.from(tagContainer.querySelectorAll('.tag span'))
+      .some(node => node.textContent.toLowerCase() === value.toLowerCase());
+    if (exists) {
+      tagInput.value = '';
+      return;
+    }
+
+    createTag(value);
+    tagInput.value = '';
+    saveTags();
+    updateDashboard();
   }
 
   function savePhotos() {
-    try {
-      localStorage.setItem(PHOTO_KEY, JSON.stringify(photos));
-    } catch (error) {
-      alert('This photo could not be saved on this device. Try a smaller image.');
+    if (!saveJSON(PHOTO_KEY, photos)) {
+      alert('Your browser could not save this photo. Try a smaller image or remove an older photo.');
+      return false;
     }
-  }
-
-  function openPhotoPicker(index) {
-    currentSlotIndex = index;
-    if (uploadInput) {
-      uploadInput.value = '';
-      uploadInput.click();
-    }
+    return true;
   }
 
   function updateMainAvatar() {
     const avatar = byId('mainAvatar');
-    const avatarControl = byId('identity-avatar-control');
+    const control = byId('identity-avatar-control');
     const empty = byId('identity-avatar-empty');
-    if (!avatar || !avatarControl) return;
+    if (!avatar || !control) return;
+
     const source = photos[0];
     avatar.src = source || '';
     avatar.style.display = source ? 'block' : 'none';
-    avatarControl.classList.toggle('is-empty', !source);
+    control.classList.toggle('is-empty', !source);
     if (empty) empty.textContent = source ? '' : '＋';
-    avatarControl.setAttribute('aria-label', source ? 'Change profile photo' : 'Add profile photo');
+    control.setAttribute('aria-label', source ? 'Change profile photo' : 'Add profile photo');
   }
 
   function renderPhotoSlots() {
     photoSlots.forEach((slot, index) => {
       if (!slot) return;
       slot.innerHTML = '';
+
       const source = photos[index];
       slot.classList.toggle('has-photo', Boolean(source));
       slot.style.border = source ? 'none' : '';
@@ -923,9 +1109,12 @@
         remove.addEventListener('click', function (event) {
           event.stopPropagation();
           photos[index] = null;
-          savePhotos();
-          renderPhotoSlots();
-          updateDashboard();
+          if (savePhotos()) {
+            renderPhotoSlots();
+            updateDashboard();
+          } else {
+            photos[index] = source;
+          }
         });
         slot.appendChild(remove);
       } else {
@@ -936,12 +1125,19 @@
         plus.setAttribute('fill', 'none');
         plus.setAttribute('stroke', '#777');
         plus.setAttribute('stroke-width', '1.8');
+
         const vertical = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        vertical.setAttribute('x1', '12'); vertical.setAttribute('y1', '5');
-        vertical.setAttribute('x2', '12'); vertical.setAttribute('y2', '19');
+        vertical.setAttribute('x1', '12');
+        vertical.setAttribute('y1', '5');
+        vertical.setAttribute('x2', '12');
+        vertical.setAttribute('y2', '19');
+
         const horizontal = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        horizontal.setAttribute('x1', '5'); horizontal.setAttribute('y1', '12');
-        horizontal.setAttribute('x2', '19'); horizontal.setAttribute('y2', '12');
+        horizontal.setAttribute('x1', '5');
+        horizontal.setAttribute('y1', '12');
+        horizontal.setAttribute('x2', '19');
+        horizontal.setAttribute('y2', '12');
+
         plus.append(vertical, horizontal);
         const label = document.createElement('span');
         label.className = 'photo-empty-label';
@@ -949,11 +1145,18 @@
         slot.append(plus, label);
       }
     });
+
     updateMainAvatar();
   }
 
-  function photoCount() {
-    return photos.filter(Boolean).length;
+  function openPhotoPicker(index) {
+    currentSlotIndex = index;
+    if (!uploadInput) {
+      alert('Photo upload is unavailable on this page.');
+      return;
+    }
+    uploadInput.value = '';
+    uploadInput.click();
   }
 
   function compressPhoto(file) {
@@ -964,18 +1167,23 @@
         const image = new Image();
         image.onerror = () => reject(new Error('This image could not be opened.'));
         image.onload = () => {
-          const maxEdge = 1100;
+          const maxEdge = 1000;
           const scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(image.width * scale));
           canvas.height = Math.max(1, Math.round(image.height * scale));
+
           const context = canvas.getContext('2d');
-          if (!context) return reject(new Error('Image processing is not available.'));
+          if (!context) {
+            reject(new Error('Image processing is not available in this browser.'));
+            return;
+          }
+
           context.drawImage(image, 0, 0, canvas.width, canvas.height);
           try {
-            resolve(canvas.toDataURL('image/jpeg', 0.82));
+            resolve(canvas.toDataURL('image/jpeg', 0.76));
           } catch (error) {
-            reject(error);
+            reject(new Error('This image could not be compressed. Try another image.'));
           }
         };
         image.src = String(reader.result);
@@ -984,13 +1192,78 @@
     });
   }
 
+  // Restore saved profile text and interests.
+  if (bioText) {
+    const savedBio = localStorage.getItem(BIO_KEY);
+    if (savedBio) bioText.textContent = savedBio;
+
+    bioText.addEventListener('blur', function () {
+      try {
+        localStorage.setItem(BIO_KEY, bioText.textContent.trim());
+      } catch (error) {
+        console.warn('Unable to save profile bio.', error);
+      }
+      bioText.contentEditable = 'false';
+      updateDashboard();
+    });
+  }
+
+  const savedTags = readJSON(TAGS_KEY, []);
+  if (Array.isArray(savedTags)) {
+    savedTags.forEach(value => {
+      if (typeof value === 'string' && value.trim()) createTag(value);
+    });
+  }
+
+  if (editBioBtn && bioText) {
+    editBioBtn.addEventListener('click', function () {
+      if (bioText.textContent.trim() === 'Write your bio here...') {
+        bioText.textContent = '';
+      }
+      bioText.contentEditable = 'true';
+      bioText.focus();
+
+      const range = document.createRange();
+      const selection = window.getSelection();
+      range.selectNodeContents(bioText);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+  }
+
+  if (addTagBtn) addTagBtn.addEventListener('click', addTag);
+  if (tagInput) {
+    tagInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addTag();
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-jump]').forEach(button => {
+    button.addEventListener('click', function () {
+      const target = byId(button.dataset.jump);
+      if (!target) return;
+
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (target === bioText) {
+        bioText.contentEditable = 'true';
+        window.setTimeout(() => bioText.focus(), 250);
+      } else if (target === tagInput) {
+        window.setTimeout(() => tagInput.focus(), 250);
+      }
+    });
+  });
+
   photoSlots.forEach((slot, index) => {
     if (!slot) return;
-    slot.addEventListener('click', event => {
+    slot.addEventListener('click', function (event) {
       if (event.target.closest('.photo-remove-btn')) return;
       openPhotoPicker(index);
     });
-    slot.addEventListener('keydown', event => {
+    slot.addEventListener('keydown', function (event) {
       if ((event.key === 'Enter' || event.key === ' ') && event.target === slot) {
         event.preventDefault();
         openPhotoPicker(index);
@@ -1010,19 +1283,27 @@
   }
 
   if (uploadInput) {
-    uploadInput.addEventListener('change', async event => {
+    uploadInput.addEventListener('change', async function (event) {
       const file = event.target.files && event.target.files[0];
       if (!file || currentSlotIndex === null) return;
-      if (!file.type.startsWith('image/')) {
+
+      if (!file.type || !file.type.startsWith('image/')) {
         alert('Please choose an image file.');
         return;
       }
+
+      const slotIndex = currentSlotIndex;
       try {
         const compressed = await compressPhoto(file);
-        photos[currentSlotIndex] = compressed;
-        savePhotos();
-        renderPhotoSlots();
-        updateDashboard();
+        const previous = photos[slotIndex];
+        photos[slotIndex] = compressed;
+
+        if (savePhotos()) {
+          renderPhotoSlots();
+          updateDashboard();
+        } else {
+          photos[slotIndex] = previous;
+        }
       } catch (error) {
         alert(error.message || 'This photo could not be added. Try another image.');
       } finally {
@@ -1032,15 +1313,23 @@
     });
   }
 
-  renderPhotoSlots();
-
   const dailyButton = byId('claim-daily-points');
   if (dailyButton) {
     dailyButton.addEventListener('click', function () {
-      const today = new Date();
-      const dateKey = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+      const now = new Date();
+      const dateKey = now.getFullYear() + '-' +
+        String(now.getMonth() + 1).padStart(2, '0') + '-' +
+        String(now.getDate()).padStart(2, '0');
+
       if (localStorage.getItem(DAILY_KEY) === dateKey) return;
-      try { localStorage.setItem(DAILY_KEY, dateKey); } catch (error) { /* Storage may be unavailable. */ }
+
+      try {
+        localStorage.setItem(DAILY_KEY, dateKey);
+      } catch (error) {
+        alert('Your daily points could not be saved in this browser.');
+        return;
+      }
+
       setPoints(getPoints() + 10);
     });
   }
@@ -1048,12 +1337,14 @@
   const previewButton = byId('saveAndPreview');
   if (previewButton) {
     previewButton.addEventListener('click', function () {
-      byId('previewBio').textContent = bioText.textContent.trim();
+      if (bioText) byId('previewBio').textContent = bioText.textContent.trim();
+
       const previewImage = byId('previewImg');
       const previewMedia = previewImage.closest('.profile-preview-media');
       previewImage.src = photos[0] || '';
       previewImage.hidden = !photos[0];
       previewMedia.classList.toggle('is-empty-photo', !photos[0]);
+
       const hashContainer = byId('previewHashtags');
       hashContainer.innerHTML = '';
       tagContainer.querySelectorAll('.tag span').forEach(tag => {
@@ -1062,16 +1353,25 @@
         span.textContent = tag.textContent;
         hashContainer.appendChild(span);
       });
+
       byId('previewModal').style.display = 'grid';
-      try { localStorage.setItem(BIO_KEY, bioText.textContent.trim()); } catch (error) { /* Storage may be unavailable. */ }
+      if (bioText) {
+        try { localStorage.setItem(BIO_KEY, bioText.textContent.trim()); } catch (error) { /* Storage may be unavailable. */ }
+      }
       saveTags();
       updateDashboard();
     });
   }
 
   const closePreview = byId('closePreview');
-  if (closePreview) closePreview.addEventListener('click', () => { byId('previewModal').style.display = 'none'; });
+  if (closePreview) {
+    closePreview.addEventListener('click', () => {
+      byId('previewModal').style.display = 'none';
+    });
+  }
 
+  // Initialize photo controls, points, and dashboard after all helpers exist.
+  renderPhotoSlots();
   renderPoints();
   updateDashboard();
 })();
