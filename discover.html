@@ -786,12 +786,20 @@
     return new Promise((resolve,reject) => {
       const transaction = database.transaction(REVIEW_STORE_NAME,'readonly');
       const request = transaction.objectStore(REVIEW_STORE_NAME).getAll();
-      request.onsuccess = () => {
-        const matches = request.result.filter(review => String(review.profileId) === String(profileId));
+      let rows = [];
+      request.onsuccess = () => { rows = request.result || []; };
+      transaction.oncomplete = () => {
         database.close();
-        resolve(matches.sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))));
+        const profile = profiles.find(item => String(item.id) === String(profileId));
+        const profileName = profile ? profile.name.trim().toLowerCase() : '';
+        const matches = rows.filter(review =>
+          String(review.profileId || '') === String(profileId) ||
+          (profileName && String(review.profileName || '').trim().toLowerCase() === profileName)
+        );
+        resolve(matches.sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))));
       };
-      request.onerror = () => { const error=request.error;database.close();reject(error || new Error('Could not load reviews.')); };
+      transaction.onerror = () => { const error=transaction.error;database.close();reject(error || new Error('Could not load reviews.')); };
+      transaction.onabort = () => { const error=transaction.error;database.close();reject(error || new Error('Review lookup was interrupted.')); };
     });
   }
 
@@ -827,7 +835,7 @@
     const baseReviews = profile.reviews.map((comment,index) => ({
       author:'SEEN member ' + (index + 1),rating:5,comment:comment,photos:[],voiceNote:null,createdAt:''
     }));
-    const allReviews = baseReviews.concat(reviews || []);
+    const allReviews = (reviews || []).concat(baseReviews);
     if (!allReviews.length) {
       const empty = document.createElement('p');
       empty.textContent = 'No reviews yet. Be the first to share a verified experience.';
@@ -1026,6 +1034,10 @@
     videoOverlay.style.display = 'none';
     reviewBubbles.style.display = 'block';
     btnBack.style.display = 'block';
+    if (currentProfile) {
+      const token = ++reviewLoadToken;
+      loadProfileReviews(currentProfile,token);
+    }
   };
   btnBack.onclick = resetCardPanels;
   passButton.addEventListener('click', () => handleDecision(false));
