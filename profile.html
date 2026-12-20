@@ -938,8 +938,8 @@
     }
     if (byId('gallery-points-task')) byId('gallery-points-task').classList.toggle('is-complete', photos > 1);
 
-    if (bioDone) awardOnce('bio', 40);
-    if (interestDone) awardOnce('interests', 25);
+    if (bioDone && awardOnce('bio', 40)) byId('bio-task-reward').textContent = 'EARNED ✓';
+    if (interestDone && awardOnce('interests', 25)) byId('interest-task-reward').textContent = 'EARNED ✓';
     renderPoints();
   }
 
@@ -993,12 +993,14 @@
     });
   }
 
-  readJSON(TAGS_KEY, []).forEach(value => {
+  const restoredTags = readJSON(TAGS_KEY, []);
+  if (Array.isArray(restoredTags)) restoredTags.forEach(value => {
     if (typeof value === 'string' && value.trim()) createTag(value);
   });
 
   if (editBioBtn && bioText) {
     editBioBtn.addEventListener('click', function () {
+      if (bioText.textContent.trim() === 'Write your bio here...') bioText.textContent = '';
       bioText.contentEditable = 'true';
       bioText.focus();
       const range = document.createRange();
