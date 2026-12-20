@@ -48,6 +48,8 @@ export function safePublicProfile(row) {
     age: row.age,
     location: row.location,
     avatarUrl: row.avatar_url,
+    interests: row.interests || [],
+    frontAndCenter: Boolean(row.front_and_center),
     createdAt: row.created_at
   };
 }
