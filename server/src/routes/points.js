@@ -164,6 +164,12 @@ router.post('/boost', async (req, res) => {
   const durationMinutes = parsed.data.durationMinutes;
   const price = boostOptions.get(durationMinutes);
 
+  if (process.env.SEEN_LIVE_DISCOVERY_FEEDS !== 'true') {
+    return res.status(503).json({
+      error:'Front & Center will activate once Explore and Discover are connected to live member profiles. No points have been charged.'
+    });
+  }
+
   const result = await withTransaction(async client => {
     await ensureWallet(client,req.user.id);
     await client.query('SELECT user_id FROM point_wallets WHERE user_id=$1 FOR UPDATE',[req.user.id]);
