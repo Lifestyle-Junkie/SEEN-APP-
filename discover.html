@@ -768,8 +768,11 @@
       // Demo profiles automatically accept so the full match-to-message flow can be tested.
       setTimeout(() => {
         createMatchedChat(profile);
-        showToast(profile.name + ' accepted your request. You matched!');
+        showToast(profile.name + ' accepted your request. Opening your chat…');
         window.dispatchEvent(new StorageEvent('storage',{key:'seen_chats'}));
+        setTimeout(() => {
+          window.location.href = 'Texting.html?id=' + encodeURIComponent(profile.id) + '&name=' + encodeURIComponent(profile.name);
+        }, 850);
       }, 650);
     } else {
       showToast('Passed on ' + profile.name);
