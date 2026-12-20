@@ -968,6 +968,8 @@
 
 <input type="file" id="photo-upload" accept="image/*" aria-label="Choose a profile photo" style="position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;">
 
+<script src="api-config.js"></script>
+<script src="api-client.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1250,6 +1252,7 @@
     const values = Array.from(tagContainer.querySelectorAll('.tag span'))
       .map(node => node.textContent);
     writeJSON(KEYS.tags, values);
+    syncProfileToApi().then(() => updateDashboard());
   }
 
   function createTag(value) {
@@ -1476,7 +1479,7 @@
         console.warn('Could not save the profile bio.', error);
       }
       bioText.contentEditable = 'false';
-      updateDashboard();
+      syncProfileToApi().then(() => updateDashboard());
     });
   }
 
@@ -1675,17 +1678,19 @@
 
   const dailyButton = byId('claim-daily-points');
   if (dailyButton) {
-    dailyButton.addEventListener('click', function () {
-      const today = dateKeyToday();
-      if (localStorage.getItem(KEYS.daily) === today) return;
-
-      try {
-        localStorage.setItem(KEYS.daily, today);
-      } catch (error) {
-        alert('Your daily points could not be saved in this browser.');
+    dailyButton.addEventListener('click', async function () {
+      if (!window.SEEN_API || !SEEN_API.getToken()) {
+        alert('Sign in to claim points to your SEEN account.');
         return;
       }
-      savePoints(pointsBalance() + 10);
+      dailyButton.disabled = true;
+      try {
+        await SEEN_API.claimPoints('daily');
+        await refreshPointsWallet();
+      } catch (error) {
+        alert(error.message || 'Your daily points could not be claimed.');
+        dailyButton.disabled = false;
+      }
     });
   }
 
@@ -1784,6 +1789,7 @@
   }
 
   renderPoints();
+  hydrateProfileFromApi();
   if (photoGrid) {
     loadPhotos().then(function (savedPhotos) {
       photos = savedPhotos;
