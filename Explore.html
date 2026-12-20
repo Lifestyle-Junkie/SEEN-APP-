@@ -1066,24 +1066,30 @@
     }
   }
 
-  function decideOnFeedProfile(item,liked) {
-    if (!item || item.dataset.decided === 'true') return;
-    item.dataset.decided = 'true';
-    item.classList.remove('drag-like','drag-pass');
-    item.classList.add(liked ? 'is-liked' : 'is-passed');
+  async function decideOnFeedProfile(item,liked) {
+    if (!item || item.dataset.decided === 'true' || item.dataset.processing === 'true') return;
+    item.dataset.processing = 'true';
     const profile = item._profile;
-    if (profile) {
-      saveExploreDecision(profile,liked);
-      if (window.SEEN_API && SEEN_API.getToken()) {
-        lastExploreActionPromise = SEEN_API.recordDiscoveryAction({
+    if (profile && window.SEEN_API && SEEN_API.getToken()) {
+      try {
+        const result = await SEEN_API.recordDiscoveryAction({
           page:'explore',
           profileId:profile.name,
           action:liked ? 'like' : 'nope'
-        }).catch(error => {
-          console.warn('Explore action could not be synced to the points ledger.',error);
-          return null;
         });
+        lastExploreActionPromise = Promise.resolve(result);
+      } catch (error) {
+        item.dataset.processing = 'false';
+        alert(error.message || 'Your swipe could not be confirmed. Please try again.');
+        return;
       }
+    }
+    item.dataset.processing = 'false';
+    item.dataset.decided = 'true';
+    item.classList.remove('drag-like','drag-pass');
+    item.classList.add(liked ? 'is-liked' : 'is-passed');
+    if (profile) {
+      saveExploreDecision(profile,liked);
       const status = document.createElement('span');
       status.className = 'profile-preview-demo-tag';
       status.textContent = liked ? '✓ Liked in demo' : 'Nope in demo';
