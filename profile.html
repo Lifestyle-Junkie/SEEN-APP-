@@ -338,11 +338,18 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 2px;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
     }
+    #previewModal .preview-photo-tabs::-webkit-scrollbar { display: none; }
     #previewModal .preview-photo-tabs[hidden] { display: none !important; }
     #previewModal .preview-photo-tab {
-      flex: 1 1 0;
-      min-width: 0;
+      flex: 0 0 auto;
+      min-width: 68px;
       height: 28px;
       padding: 0 5px;
       border: 1px solid rgba(255,255,255,.22);
@@ -1748,6 +1755,14 @@
       });
       previewTabs.appendChild(tab);
     });
+
+    const activeTab = byId('preview-photo-tab-' + (previewPhotoIndex + 1));
+    if (activeTab && previewTabs.clientWidth) {
+      previewTabs.scrollLeft = Math.max(
+        0,
+        activeTab.offsetLeft - (previewTabs.clientWidth - activeTab.offsetWidth) / 2
+      );
+    }
   }
 
   const previewButton = byId('saveAndPreview');
