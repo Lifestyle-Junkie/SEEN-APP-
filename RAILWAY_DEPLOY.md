@@ -44,16 +44,16 @@ Replace `Postgres` in the reference with the exact display name of your database
 
 ## SEEN AI screenshot analysis (optional)
 
-SEEN AI uses the OpenAI Responses API to read a screenshot and generate three reply suggestions. The screenshot is sent from the browser to the SEEN API and then to OpenAI for processing. SEEN does not write screenshot bytes or generated conversation text to its database; point transactions record only the action and cost. The API request sets `store: false`.
+SEEN AI uses an Ollama-hosted vision model through Ollama's /api/chat endpoint to read a screenshot and generate three reply suggestions. The screenshot is sent from the browser to the SEEN API and then to the configured Ollama host for processing. SEEN does not write screenshot bytes or generated conversation text to its database; point transactions record only the action and cost.
 
-To enable live generation, add these variables to the Railway API service:
+To enable live generation, first run Ollama on a machine or hosting service that can handle a vision model and is reachable securely from Railway. Then add these variables to the Railway API service:
 
 ```env
-OPENAI_API_KEY=your-openai-api-key
-SEEN_AI_MODEL=gpt-6.3-astra
+OLLAMA_BASE_URL=https://your-ollama-host.example.com
+OLLAMA_MODEL=qwen2.5vl:7b
 ```
 
-Use an OpenAI API key with billing enabled and a vision-capable model that supports JSON output. Keep the key only in Railway Variables; never put it in `api-config.js`, GitHub Pages, or browser JavaScript. The default model example above follows OpenAI's current image-input documentation: https://developers.openai.com/api/docs/guides/images-vision
+Pull the model on the Ollama host with `ollama pull qwen2.5vl:7b`. Use a private network, authenticated reverse proxy, or equivalent protection for the Ollama endpoint; do not expose an unrestricted model server to the public internet. Ollama/model weights can be free to use under their licenses, but hosting the model for SEEN users still costs compute. The example is a vision-capable model that accepts images through Ollama's chat API.
 
 Without both variables, the SEEN AI screen still loads, but the API returns a setup message and does not charge points. The PWA manifest also registers SEEN as an image share target on compatible installed devices; screenshot upload remains available in browsers that do not support incoming app shares. The action prices are 25 points for the first analysis, 10 for regenerate, 5 for changing style, and 10 for refining one suggestion. Points are charged only after a usable AI result is returned.
 
