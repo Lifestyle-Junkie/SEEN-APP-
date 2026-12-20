@@ -489,6 +489,108 @@
         drop-shadow(0 0 5px rgba(196,181,253,0.92))
         drop-shadow(0 0 12px rgba(167,139,250,0.62)) !important;
     }
+
+    /* Profile dashboard refresh */
+    .profile-dashboard { padding: 76px 18px 132px; color:#f8f7ff; }
+    .dashboard-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin:6px 0 18px; }
+    .dash-eyebrow { color:#b8a6fa; font-size:9px; font-weight:900; letter-spacing:1.7px; line-height:1.4; }
+    .dashboard-heading h1 { color:#fff; font-size:25px; line-height:1.15; font-weight:900; letter-spacing:-.7px; margin-top:5px; }
+    .dash-subtitle { color:#918da2; font-size:10px; margin-top:6px; max-width:235px; line-height:1.5; }
+    .dashboard-tag,.editor-live-tag { flex-shrink:0; border:1px solid rgba(196,181,253,.24); border-radius:999px; padding:6px 9px; color:#c4b5fd; background:rgba(167,139,250,.08); font-size:8px; font-weight:800; letter-spacing:1px; }
+    .profile-identity-card { position:relative; padding:16px; border:1px solid rgba(196,181,253,.25); border-radius:22px; background:linear-gradient(135deg,rgba(43,34,66,.9),rgba(14,13,22,.98) 66%); box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08); overflow:hidden; }
+    .profile-identity-card:after { content:""; position:absolute; width:140px; height:140px; right:-66px; top:-78px; border-radius:50%; background:rgba(167,139,250,.13); filter:blur(2px); pointer-events:none; }
+    .identity-topline,.identity-main,.points-card-top,.points-tier-row,.points-card-bottom,.section-heading-row { display:flex; align-items:center; justify-content:space-between; }
+    .identity-status { color:#c4b5fd; font-size:8px; letter-spacing:1px; font-weight:800; display:flex; align-items:center; gap:6px; }
+    .identity-status i { width:6px; height:6px; border-radius:50%; background:#a78bfa; box-shadow:0 0 8px #a78bfa; }
+    .identity-main { justify-content:flex-start; gap:13px; margin-top:15px; }
+    .identity-avatar-wrap { position:relative; width:68px; height:68px; flex:0 0 68px; }
+    .identity-avatar-wrap img { width:68px; height:68px; display:block; object-fit:cover; border-radius:20px; border:1px solid rgba(221,214,254,.7); box-shadow:0 0 18px rgba(167,139,250,.2); }
+    .identity-verified { position:absolute; right:-5px; bottom:-5px; width:21px; height:21px; display:grid; place-items:center; border:2px solid #171323; border-radius:50%; color:#171323; background:#c4b5fd; }
+    .identity-verified svg { width:13px; height:13px; }
+    .identity-copy h2 { font-size:19px; font-weight:900; letter-spacing:.4px; color:#fff; }
+    .identity-copy p { color:#aaa5bb; font-size:10px; margin-top:2px; }
+    .verified-word { color:#c4b5fd; font-size:13px; vertical-align:2px; }
+    .identity-separator { padding:0 4px; color:#6e687d; }
+    .identity-chips { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+    .identity-chips span { color:#c8c1d8; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.045); border-radius:7px; padding:4px 7px; font-size:8px; font-weight:700; }
+    .identity-edit-btn { width:100%; margin-top:16px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; border:1px solid rgba(196,181,253,.22); border-radius:11px; background:rgba(167,139,250,.11); color:#e7e0ff; font-size:9px; font-weight:900; letter-spacing:1.1px; cursor:pointer; }
+    .identity-edit-btn span { font-size:15px; line-height:10px; }
+    .dashboard-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
+    .dashboard-stat { min-width:0; padding:11px 10px 10px; border:1px solid rgba(255,255,255,.09); border-radius:15px; background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025)); }
+    .stat-icon { display:block; color:#c4b5fd; font-size:17px; line-height:1; margin-bottom:8px; }
+    .stat-label { display:block; color:#938ca7; font-size:7px; font-weight:900; letter-spacing:.9px; white-space:nowrap; }
+    .dashboard-stat strong { display:block; color:#fff; font-size:22px; line-height:1.15; font-weight:900; margin-top:5px; }
+    .dashboard-stat strong small { color:#8e879e; font-size:11px; font-weight:700; }
+    .stat-foot { display:block; color:#777184; font-size:8px; line-height:1.3; margin-top:4px; }
+    .points-dashboard { position:relative; overflow:hidden; padding:17px; margin-top:13px; border:1px solid rgba(196,181,253,.38); border-radius:22px; background:radial-gradient(circle at 95% 0%,rgba(167,139,250,.26),transparent 38%),linear-gradient(145deg,#211a35,#100f19 75%); box-shadow:0 12px 30px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.1); }
+    .points-card-top h2 { color:#fff; font-size:17px; line-height:1.2; font-weight:900; margin-top:4px; }
+    .points-sparkle { color:#d8ceff; font-size:30px; text-shadow:0 0 14px rgba(196,181,253,.6); }
+    .points-total-row { display:flex; align-items:baseline; gap:7px; margin:13px 0 12px; }
+    .points-total-row strong { color:#fff; font-size:43px; line-height:1; letter-spacing:-2px; font-weight:900; font-variant-numeric:tabular-nums; }
+    .points-total-row span { color:#c4b5fd; font-size:10px; font-weight:900; letter-spacing:1.7px; }
+    .points-tier-row { color:#b9b2ca; font-size:8px; font-weight:800; letter-spacing:.7px; }
+    .points-tier-row span:last-child { color:#9d96af; font-weight:600; letter-spacing:0; }
+    .points-progress-track { height:7px; overflow:hidden; margin-top:9px; border-radius:99px; background:rgba(255,255,255,.11); }
+    .points-progress-track span { display:block; width:0%; height:100%; border-radius:inherit; background:linear-gradient(90deg,#8b5cf6,#ddd6fe); box-shadow:0 0 12px rgba(196,181,253,.5); transition:width .35s ease; }
+    .points-card-bottom { gap:10px; margin-top:16px; padding-top:13px; border-top:1px solid rgba(255,255,255,.1); }
+    .points-card-bottom div { min-width:0; }
+    .points-card-bottom strong,.points-card-bottom span { display:block; }
+    .points-card-bottom strong { color:#fff; font-size:10px; font-weight:800; }
+    .points-card-bottom span { color:#938ba5; font-size:8px; margin-top:3px; }
+    #claim-daily-points { flex:0 0 auto; border:1px solid rgba(221,214,254,.6); border-radius:10px; padding:9px 11px; color:#171323; background:#c4b5fd; font-size:8px; font-weight:900; letter-spacing:.6px; cursor:pointer; transition:transform .18s ease,filter .18s ease; }
+    #claim-daily-points:hover { transform:translateY(-1px); filter:brightness(1.08); }
+    #claim-daily-points:disabled { cursor:default; color:#b8b1c7; background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.1); }
+    .points-footnote { color:#777184; font-size:8px; line-height:1.5; margin-top:12px; }
+    .earn-section,.profile-editor-section { margin-top:23px; }
+    .section-heading-row { margin-bottom:11px; }
+    .section-heading-row h2 { color:#fff; font-size:18px; font-weight:900; margin-top:3px; letter-spacing:-.3px; }
+    .earn-heading-mark { color:#c4b5fd; font-size:24px; }
+    .earn-task-list { display:grid; gap:8px; }
+    .earn-task { display:flex; align-items:center; gap:9px; min-width:0; padding:11px 10px; border:1px solid rgba(255,255,255,.09); border-radius:14px; background:rgba(255,255,255,.045); }
+    .task-symbol { flex:0 0 31px; width:31px; height:31px; display:grid; place-items:center; border-radius:10px; background:rgba(167,139,250,.13); color:#c4b5fd; font-size:15px; }
+    .task-copy { min-width:0; flex:1; }
+    .task-copy strong,.task-copy span { display:block; }
+    .task-copy strong { color:#f5f2ff; font-size:9px; font-weight:800; }
+    .task-copy span { color:#888195; font-size:8px; margin-top:3px; }
+    .task-reward { flex:0 0 auto; color:#c4b5fd; font-size:8px; font-weight:900; letter-spacing:.3px; white-space:nowrap; }
+    .task-neutral { color:#898296; font-size:7px; }
+    .task-action { flex:0 0 23px; width:23px; height:23px; border:1px solid rgba(196,181,253,.2); border-radius:50%; background:transparent; color:#d6ceec; font-size:17px; line-height:1; cursor:pointer; }
+    .earn-task.is-complete { border-color:rgba(134,239,172,.22); background:rgba(34,197,94,.045); }
+    .earn-task.is-complete .task-symbol { color:#86efac; background:rgba(34,197,94,.12); }
+    .earn-task.is-complete .task-reward { color:#86efac; }
+    .editor-heading-row { margin-bottom:13px; }
+    .dashboard-section-box { margin-bottom:10px; padding:15px; border-color:rgba(255,255,255,.1); background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.025)); }
+    .dashboard-section-box .section-title { margin-bottom:12px; color:#e9e3fa; font-size:9px; letter-spacing:1.1px; }
+    .section-mini-label { color:#817990; font-size:7px; font-weight:800; letter-spacing:1px; }
+    .pencil-btn { background:rgba(167,139,250,.22); border:1px solid rgba(196,181,253,.24); }
+    .pencil-btn svg { width:17px; height:17px; }
+    .bio-text { min-height:46px; padding:2px 0; color:#d4cede; font-size:11px; line-height:1.65; }
+    .bio-text[contenteditable="true"] { padding:9px; border:1px dashed rgba(196,181,253,.55); background:rgba(167,139,250,.08); }
+    .editor-hint { color:#777184; font-size:8px; line-height:1.5; margin-top:9px; }
+    .tag-input-wrapper { align-items:center; gap:7px; padding:7px 9px; border-radius:11px; border-color:rgba(255,255,255,.12); }
+    .tag-input-wrapper input { font-size:10px; }
+    .add-tag-button { width:25px; height:25px; flex:0 0 25px; border-radius:8px; color:#171323; background:#c4b5fd; font-size:18px; font-weight:700; line-height:1; cursor:pointer; }
+    .tag-container { gap:7px; }
+    .tag { border-color:rgba(196,181,253,.23); background:rgba(167,139,250,.09); color:#d9d0ff; font-size:9px; padding:6px 10px; }
+    .tag-remove { margin-left:2px; color:#a49ab9; cursor:pointer; font-size:13px; line-height:1; }
+    .dashboard-photo-grid { gap:9px; }
+    .dashboard-photo-grid .photo-slot { min-height:88px; border-radius:13px; background:rgba(255,255,255,.035); border-color:rgba(255,255,255,.15); }
+    .dashboard-photo-grid .profile-photo-slot { overflow:hidden; }
+    .dashboard-save-btn { display:flex; align-items:center; justify-content:center; gap:12px; padding:14px; border:1px solid rgba(221,214,254,.35); background:linear-gradient(100deg,#8b5cf6,#b9a7f8); color:#120d20; box-shadow:0 9px 24px rgba(124,58,237,.18); font-size:10px; }
+    .dashboard-save-btn span { font-size:15px; }
+    .dashboard-glow-card { margin-top:12px; border-color:rgba(196,181,253,.45); background:linear-gradient(130deg,rgba(167,139,250,.2),rgba(196,181,253,.055)); }
+    .dashboard-glow-card .glow-pass-text h3 { margin-top:5px; font-size:13px; }
+    .dashboard-glow-card .glow-pass-text p { font-size:9px; }
+    .dashboard-glow-card .upgrade-btn { padding:9px 13px; font-size:8px; }
+    @media (min-width:390px) {
+      .profile-dashboard { padding-left:20px; padding-right:20px; }
+      .dashboard-stat { padding:12px; }
+      .earn-task { padding:12px; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .points-progress-track span,#claim-daily-points { transition:none; }
+    }
+
 </style>
 </head>
 <body>
@@ -500,59 +602,167 @@
         <div class="burger-line"></div>
         <div class="burger-line"></div>
       </button>
-      <div class="content">
-        <div class="mythic-profile-card">
-          <div class="profile-card-inner">
-            <div class="profile-main">
-              <img id="mainAvatar" src="https://randomuser.me/api/portraits/women/44.jpg" alt="Profile">
-              <div>
-                <h1 class="font-black text-lg leading-tight flex items-center">NICK
-                  <svg class="w-4 h-4 ml-1 text-purple-400" fill="currentColor" viewBox="0 0 20 20"><path d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.64.304 1.24.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"></path></svg>
-                </h1>
-                <p class="text-xs text-gray-400 font-semibold uppercase tracking-wider">22 • FLORIDA</p>
-              </div>
+      <div class="content profile-dashboard">
+        <div class="dashboard-heading">
+          <div>
+            <p class="dash-eyebrow">SEEN / MEMBER SPACE</p>
+            <h1>Your dashboard</h1>
+            <p class="dash-subtitle">Your profile, progress, and points — all in one place.</p>
+          </div>
+          <span class="dashboard-tag">PROFILE HUB</span>
+        </div>
+
+        <section class="profile-identity-card">
+          <div class="identity-topline">
+            <span class="dash-eyebrow">YOUR SEEN ID</span>
+            <span class="identity-status"><i></i> MEMBER</span>
+          </div>
+          <div class="identity-main">
+            <div class="identity-avatar-wrap">
+              <img id="mainAvatar" src="https://randomuser.me/api/portraits/women/44.jpg" alt="Profile photo">
+              <span class="identity-verified" aria-label="Verified profile">
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.7 12.2 3l2.55-.1 1.3 2.2 2.2 1.3-.1 2.55L19.3 11l-1.15 2.3.1 2.55-2.2 1.3-1.3 2.2-2.55-.1L10 20.3l-2.2-1.15-2.55.1-1.3-2.2-2.2-1.3.1-2.55L.7 11l1.15-2.3-.1-2.55 2.2-1.3 1.3-2.2 2.55.1L10 1.7Zm-1.15 12.1 5.3-5.3-1.2-1.2-4.1 4.1-1.8-1.8-1.2 1.2 3 3Z"/></svg>
+              </span>
+            </div>
+            <div class="identity-copy">
+              <h2>NICK <span class="verified-word">✓</span></h2>
+              <p>Florida <span class="identity-separator">•</span> Your personal space</p>
+              <div class="identity-chips"><span>Member profile</span><span>On SEEN</span></div>
             </div>
           </div>
-        </div>
-        <div class="section-box">
-          <h2 class="section-title">My Bio
-            <button id="editBioBtn" class="pencil-btn group">
-              <div class="relative h-6 w-6">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="white" viewBox="0 0 24 24" class="absolute inset-0">
-                  <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
-                </svg>
-                <svg fill="white" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" class="sparkle">
-                  <path fill-rule="evenodd" clip-rule="evenodd" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z"/>
-                </svg>
-              </div>
-            </button>
-          </h2>
-          <div id="bioText" class="bio-text" contenteditable="false">Write your bio here...</div>
-        </div>
-        <div class="section-box">
-          <h2 class="section-title">Hashtags</h2>
-          <div class="tag-input-wrapper">
-            <input type="text" id="tagInput" placeholder="Add hashtag..." maxlength="15">
-            <span class="text-purple-400 font-black cursor-pointer text-lg" id="addTagBtn">+</span>
+          <button class="identity-edit-btn" type="button" data-jump="profile-editor">EDIT PROFILE <span>↗</span></button>
+        </section>
+
+        <section class="dashboard-stats" aria-label="Profile progress">
+          <article class="dashboard-stat">
+            <span class="stat-icon">◈</span>
+            <span class="stat-label">PROFILE SETUP</span>
+            <strong id="profile-completion-stat">10%</strong>
+            <span class="stat-foot">Complete your profile</span>
+          </article>
+          <article class="dashboard-stat">
+            <span class="stat-icon">▧</span>
+            <span class="stat-label">PHOTOS</span>
+            <strong><span id="photo-count-stat">1</span><small> / 3</small></strong>
+            <span class="stat-foot">Gallery slots filled</span>
+          </article>
+          <article class="dashboard-stat">
+            <span class="stat-icon">#</span>
+            <span class="stat-label">INTERESTS</span>
+            <strong id="interest-count-stat">0</strong>
+            <span class="stat-foot">Tags on your profile</span>
+          </article>
+        </section>
+
+        <section class="points-dashboard" aria-labelledby="points-heading">
+          <div class="points-card-top">
+            <div>
+              <p class="points-kicker">SEEN REWARDS</p>
+              <h2 id="points-heading">Your points</h2>
+            </div>
+            <span class="points-sparkle" aria-hidden="true">✦</span>
           </div>
-          <div id="tagContainer" class="tag-container"></div>
-        </div>
-        <div class="section-box">
-          <h2 class="section-title">Gallery</h2>
-          <div class="photo-grid">
-            <div class="photo-slot" style="border:none;"><img id="p1" src="https://randomuser.me/api/portraits/women/44.jpg" class="w-full h-full object-cover"></div>
-            <div class="photo-slot" id="slot-2"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>
-            <div class="photo-slot" id="slot-3"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>
+          <div class="points-total-row">
+            <strong id="points-balance">0</strong>
+            <span>PTS</span>
           </div>
-        </div>
-        <button class="save-btn" id="saveAndPreview">Save & Preview Card</button>
-        <div class="glow-pass-card">
-          <div class="glow-pass-text">
-            <h3>SEEN GLOW PASS</h3>
-            <p class="text-xs opacity-80">Priority placement & 2x more matches</p>
+          <div class="points-tier-row">
+            <span id="points-tier-name">NEWCOMER</span>
+            <span id="points-next-tier">250 pts to RISING</span>
           </div>
-          <button onclick="window.location.href='store.html'" class="upgrade-btn">UPGRADE</button>
-        </div>
+          <div class="points-progress-track" role="progressbar" aria-label="Progress to next SEEN points tier" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="points-progress">
+            <span id="points-progress-fill"></span>
+          </div>
+          <div class="points-card-bottom">
+            <div>
+              <strong>Daily check-in</strong>
+              <span>Show up and collect 10 points.</span>
+            </div>
+            <button id="claim-daily-points" type="button">CLAIM +10</button>
+          </div>
+          <p class="points-footnote">Points are a preview feature stored on this device. Rewards and account syncing are not connected yet.</p>
+        </section>
+
+        <section class="earn-section" aria-labelledby="earn-heading">
+          <div class="section-heading-row">
+            <div>
+              <p class="dash-eyebrow">SMALL STEPS, MORE POINTS</p>
+              <h2 id="earn-heading">Earn as you build</h2>
+            </div>
+            <span class="earn-heading-mark">✧</span>
+          </div>
+          <div class="earn-task-list">
+            <article class="earn-task" id="bio-points-task">
+              <span class="task-symbol">✎</span>
+              <div class="task-copy"><strong>Write your bio</strong><span>Tell people a little about you.</span></div>
+              <span class="task-reward" id="bio-task-reward">+40 PTS</span>
+              <button type="button" class="task-action" data-jump="bioText" aria-label="Edit your bio">›</button>
+            </article>
+            <article class="earn-task" id="interest-points-task">
+              <span class="task-symbol">#</span>
+              <div class="task-copy"><strong>Add 3 interests</strong><span>Show what you're into.</span></div>
+              <span class="task-reward" id="interest-task-reward">+25 PTS</span>
+              <button type="button" class="task-action" data-jump="tagInput" aria-label="Add interests">›</button>
+            </article>
+            <article class="earn-task" id="gallery-points-task">
+              <span class="task-symbol">▧</span>
+              <div class="task-copy"><strong>Show your gallery</strong><span>Add another photo to your profile.</span></div>
+              <span class="task-reward task-neutral">PROFILE TIP</span>
+              <button type="button" class="task-action" data-jump="gallery-section" aria-label="Open your gallery">›</button>
+            </article>
+          </div>
+        </section>
+
+        <section class="profile-editor-section" id="profile-editor" aria-labelledby="editor-heading">
+          <div class="section-heading-row editor-heading-row">
+            <div>
+              <p class="dash-eyebrow">MAKE IT YOURS</p>
+              <h2 id="editor-heading">Profile details</h2>
+            </div>
+            <span class="editor-live-tag">EDITOR</span>
+          </div>
+
+          <div class="section-box dashboard-section-box" id="bio-section">
+            <h3 class="section-title">About me
+              <button id="editBioBtn" class="pencil-btn group" type="button" aria-label="Edit bio">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="white" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+              </button>
+            </h3>
+            <div id="bioText" class="bio-text" contenteditable="false">Write your bio here...</div>
+            <p class="editor-hint">A few good lines help people get to know you.</p>
+          </div>
+
+          <div class="section-box dashboard-section-box">
+            <div class="section-title"><span>Interests & hashtags</span><span class="section-mini-label">UP TO YOU</span></div>
+            <div class="tag-input-wrapper">
+              <input type="text" id="tagInput" placeholder="Add an interest..." maxlength="15" aria-label="Add an interest">
+              <button type="button" class="add-tag-button" id="addTagBtn" aria-label="Add interest">+</button>
+            </div>
+            <div id="tagContainer" class="tag-container"></div>
+            <p class="editor-hint">Add at least three to earn your interest points.</p>
+          </div>
+
+          <div class="section-box dashboard-section-box" id="gallery-section">
+            <div class="section-title"><span>Photo gallery</span><span class="section-mini-label" id="gallery-count-label">1 OF 3</span></div>
+            <div class="photo-grid dashboard-photo-grid">
+              <div class="photo-slot profile-photo-slot" style="border:none;"><img id="p1" src="https://randomuser.me/api/portraits/women/44.jpg" class="w-full h-full object-cover" alt="Main profile photo"></div>
+              <div class="photo-slot" id="slot-2" role="button" tabindex="0" aria-label="Add gallery photo 2"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#777" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>
+              <div class="photo-slot" id="slot-3" role="button" tabindex="0" aria-label="Add gallery photo 3"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#777" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>
+            </div>
+            <p class="editor-hint">Choose a plus tile to add another photo.</p>
+          </div>
+
+          <button class="save-btn dashboard-save-btn" id="saveAndPreview" type="button">SAVE & PREVIEW PROFILE <span>↗</span></button>
+
+          <div class="glow-pass-card dashboard-glow-card">
+            <div class="glow-pass-text">
+              <span class="dash-eyebrow">LEVEL UP YOUR EXPERIENCE</span>
+              <h3>SEEN GLOW PASS</h3>
+              <p>Priority placement & 2x more matches</p>
+            </div>
+            <button onclick="window.location.href='store.html'" class="upgrade-btn">EXPLORE</button>
+          </div>
+        </section>
       </div>
     </div>
     <div id="previewModal">
@@ -596,78 +806,298 @@
 <input type="file" id="photo-upload" hidden accept="image/*">
 
 <script>
-  // Bio Edit
-  const bioText = document.getElementById('bioText');
-  const editBioBtn = document.getElementById('editBioBtn');
-  bioText.contentEditable = "false";
-  editBioBtn.addEventListener('click', () => {
-    bioText.contentEditable = "true";
-    bioText.focus();
-    const range = document.createRange();
-    const sel = window.getSelection();
-    range.selectNodeContents(bioText);
-    range.collapse(false);
-    sel.removeAllRanges();
-    sel.addRange(range);
-  });
-  document.addEventListener('click', (e) => {
-    if (!bioText.contains(e.target) && !editBioBtn.contains(e.target)) {
-      bioText.contentEditable = "false";
-    }
-  });
+(function () {
+  'use strict';
 
-  // Photo upload
-  const uploadInput = document.getElementById('photo-upload');
+  const POINTS_KEY = 'seen_profile_points';
+  const CLAIMED_KEY = 'seen_profile_points_claimed';
+  const DAILY_KEY = 'seen_profile_daily_checkin';
+  const BIO_KEY = 'seen_profile_bio';
+  const TAGS_KEY = 'seen_profile_interests';
+
+  const byId = id => document.getElementById(id);
+  const bioText = byId('bioText');
+  const editBioBtn = byId('editBioBtn');
+  const tagInput = byId('tagInput');
+  const addTagBtn = byId('addTagBtn');
+  const tagContainer = byId('tagContainer');
+  const uploadInput = byId('photo-upload');
   let currentSlot = null;
-  document.querySelectorAll('.photo-slot:not([style*="border:none"])').forEach(slot => {
-    slot.addEventListener('click', () => {
-      currentSlot = slot;
-      uploadInput.click();
-    });
-  });
-  uploadInput.addEventListener('change', e => {
-    if (e.target.files?.[0]) {
-      const url = URL.createObjectURL(e.target.files[0]);
-      currentSlot.innerHTML = `<img src="${url}" class="w-full h-full object-cover">`;
-      currentSlot.style.border = 'none';
-    }
-  });
 
-  // Hashtags
-  const tagInput = document.getElementById('tagInput');
-  const addTagBtn = document.getElementById('addTagBtn');
-  const tagContainer = document.getElementById('tagContainer');
-  function addTag() {
-    let val = tagInput.value.trim();
-    if (!val) return;
-    if (!val.startsWith('#')) val = '#' + val;
+  function readJSON(key, fallback) {
+    try {
+      const value = localStorage.getItem(key);
+      return value === null ? fallback : JSON.parse(value);
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function saveJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) { /* Storage may be unavailable. */ }
+  }
+
+  function getPoints() {
+    const value = Number(localStorage.getItem(POINTS_KEY) || 0);
+    return Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+  }
+
+  function setPoints(value) {
+    try { localStorage.setItem(POINTS_KEY, String(Math.max(0, Math.floor(value)))); } catch (error) { /* Storage may be unavailable. */ }
+    renderPoints();
+  }
+
+  function getClaimed() {
+    const value = readJSON(CLAIMED_KEY, []);
+    return Array.isArray(value) ? value : [];
+  }
+
+  function awardOnce(id, points) {
+    const claimed = getClaimed();
+    if (claimed.includes(id)) return false;
+    claimed.push(id);
+    saveJSON(CLAIMED_KEY, claimed);
+    setPoints(getPoints() + points);
+    return true;
+  }
+
+  function getTier(points) {
+    const tiers = [
+      { name: 'NEWCOMER', floor: 0, next: 250, nextName: 'RISING' },
+      { name: 'RISING', floor: 250, next: 750, nextName: 'SPOTLIGHT' },
+      { name: 'SPOTLIGHT', floor: 750, next: 1500, nextName: 'ICON' },
+      { name: 'ICON', floor: 1500, next: 2500, nextName: 'LEGEND' },
+      { name: 'LEGEND', floor: 2500, next: 2500, nextName: 'TOP TIER' }
+    ];
+    return tiers.find(tier => points < tier.next) || tiers[tiers.length - 1];
+  }
+
+  function renderPoints() {
+    const points = getPoints();
+    const tier = getTier(points);
+    const balance = byId('points-balance');
+    const tierName = byId('points-tier-name');
+    const nextTier = byId('points-next-tier');
+    const progress = byId('points-progress');
+    const fill = byId('points-progress-fill');
+    if (balance) balance.textContent = points.toLocaleString();
+    if (tierName) tierName.textContent = tier.name;
+    if (nextTier) nextTier.textContent = points >= 2500 ? 'You reached the top tier' : Math.max(0, tier.next - points) + ' pts to ' + tier.nextName;
+    if (progress && fill) {
+      const percent = points >= 2500 ? 100 : Math.max(0, Math.min(100, ((points - tier.floor) / (tier.next - tier.floor)) * 100));
+      fill.style.width = percent + '%';
+      progress.setAttribute('aria-valuenow', String(Math.round(percent)));
+    }
+    const today = new Date();
+    const dateKey = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+    const claimedToday = localStorage.getItem(DAILY_KEY) === dateKey;
+    const dailyButton = byId('claim-daily-points');
+    if (dailyButton) {
+      dailyButton.disabled = claimedToday;
+      dailyButton.textContent = claimedToday ? 'CLAIMED TODAY' : 'CLAIM +10';
+    }
+  }
+
+  function bioIsComplete() {
+    const value = bioText ? bioText.textContent.trim() : '';
+    return value.length >= 35 && value !== 'Write your bio here...';
+  }
+
+  function interestCount() {
+    return tagContainer ? tagContainer.querySelectorAll('.tag').length : 0;
+  }
+
+  function photoCount() {
+    const grid = document.querySelector('.dashboard-photo-grid');
+    return grid ? grid.querySelectorAll('img').length : 0;
+  }
+
+  function updateDashboard() {
+    const count = interestCount();
+    const photos = photoCount();
+    const bioDone = bioIsComplete();
+    const interestDone = count >= 3;
+    if (byId('interest-count-stat')) byId('interest-count-stat').textContent = String(count);
+    if (byId('photo-count-stat')) byId('photo-count-stat').textContent = String(photos);
+    if (byId('gallery-count-label')) byId('gallery-count-label').textContent = photos + ' OF 3';
+
+    const completion = 10 + (bioDone ? 35 : 0) + (interestDone ? 30 : Math.min(15, count * 5)) + (photos > 1 ? 25 : 0);
+    if (byId('profile-completion-stat')) byId('profile-completion-stat').textContent = Math.min(100, completion) + '%';
+
+    const bioTask = byId('bio-points-task');
+    const interestTask = byId('interest-points-task');
+    if (bioTask) {
+      const done = getClaimed().includes('bio') || bioDone;
+      bioTask.classList.toggle('is-complete', done);
+      byId('bio-task-reward').textContent = getClaimed().includes('bio') ? 'EARNED ✓' : (bioDone ? 'COMPLETE' : '+40 PTS');
+    }
+    if (interestTask) {
+      const done = getClaimed().includes('interests') || interestDone;
+      interestTask.classList.toggle('is-complete', done);
+      byId('interest-task-reward').textContent = getClaimed().includes('interests') ? 'EARNED ✓' : (interestDone ? 'COMPLETE' : '+25 PTS');
+    }
+    if (byId('gallery-points-task')) byId('gallery-points-task').classList.toggle('is-complete', photos > 1);
+
+    if (bioDone) awardOnce('bio', 40);
+    if (interestDone) awardOnce('interests', 25);
+    renderPoints();
+  }
+
+  function createTag(value) {
     const tag = document.createElement('div');
     tag.className = 'tag';
-    tag.innerHTML = `${val} <span class="opacity-40 cursor-pointer" onclick="this.parentElement.remove()">×</span>`;
-    tagContainer.appendChild(tag);
-    tagInput.value = '';
-  }
-  addTagBtn.addEventListener('click', addTag);
-  tagInput.addEventListener('keypress', e => { if (e.key === 'Enter') addTag(); });
-
-  // Save & Preview
-  document.getElementById('saveAndPreview').onclick = () => {
-    document.getElementById('previewBio').textContent = bioText.textContent.trim();
-    document.getElementById('previewImg').src = document.querySelector('#p1 img')?.src || "https://randomuser.me/api/portraits/women/44.jpg";
-    const hashContainer = document.getElementById('previewHashtags');
-    hashContainer.innerHTML = '';
-    tagContainer.querySelectorAll('.tag').forEach(t => {
-      const span = document.createElement('span');
-      span.className = "text-[10px] bg-purple-500/20 text-purple-300 px-2 py-1 rounded-md font-bold";
-      span.textContent = t.textContent.replace('×', '').trim();
-      hashContainer.appendChild(span);
+    const label = document.createElement('span');
+    label.textContent = value;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'tag-remove';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', 'Remove ' + value);
+    remove.addEventListener('click', function () {
+      tag.remove();
+      saveTags();
+      updateDashboard();
     });
-    document.getElementById('previewModal').style.display = 'grid';
-  };
+    tag.append(label, remove);
+    tagContainer.appendChild(tag);
+  }
 
-  document.getElementById('closePreview').onclick = () => {
-    document.getElementById('previewModal').style.display = 'none';
-  };
+  function saveTags() {
+    const tags = Array.from(tagContainer.querySelectorAll('.tag span')).map(node => node.textContent);
+    saveJSON(TAGS_KEY, tags);
+  }
+
+  function addTag() {
+    let value = tagInput.value.trim().replace(/^#+/, '');
+    if (!value) return;
+    value = '#' + value.replace(/\s+/g, '');
+    const existing = Array.from(tagContainer.querySelectorAll('.tag span')).some(node => node.textContent.toLowerCase() === value.toLowerCase());
+    if (existing) {
+      tagInput.value = '';
+      return;
+    }
+    createTag(value);
+    tagInput.value = '';
+    saveTags();
+    updateDashboard();
+  }
+
+  // Restore locally saved profile details.
+  if (bioText) {
+    const savedBio = localStorage.getItem(BIO_KEY);
+    if (savedBio) bioText.textContent = savedBio;
+    bioText.addEventListener('blur', function () {
+      try { localStorage.setItem(BIO_KEY, bioText.textContent.trim()); } catch (error) { /* Storage may be unavailable. */ }
+      bioText.contentEditable = 'false';
+      updateDashboard();
+    });
+  }
+
+  readJSON(TAGS_KEY, []).forEach(value => {
+    if (typeof value === 'string' && value.trim()) createTag(value);
+  });
+
+  if (editBioBtn && bioText) {
+    editBioBtn.addEventListener('click', function () {
+      bioText.contentEditable = 'true';
+      bioText.focus();
+      const range = document.createRange();
+      const selection = window.getSelection();
+      range.selectNodeContents(bioText);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+  }
+
+  if (addTagBtn) addTagBtn.addEventListener('click', addTag);
+  if (tagInput) tagInput.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); addTag(); } });
+
+  document.querySelectorAll('[data-jump]').forEach(button => {
+    button.addEventListener('click', function () {
+      const target = byId(button.dataset.jump);
+      if (!target) return;
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (target === bioText) {
+        bioText.contentEditable = 'true';
+        window.setTimeout(() => bioText.focus(), 250);
+      } else if (target === tagInput) {
+        window.setTimeout(() => tagInput.focus(), 250);
+      }
+    });
+  });
+
+  document.querySelectorAll('.photo-slot:not([style*="border:none"])').forEach(slot => {
+    const openPicker = function () {
+      currentSlot = slot;
+      uploadInput.click();
+    };
+    slot.addEventListener('click', openPicker);
+    slot.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openPicker();
+      }
+    });
+  });
+
+  if (uploadInput) {
+    uploadInput.addEventListener('change', event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !currentSlot) return;
+      if (!file.type.startsWith('image/')) return;
+      const url = URL.createObjectURL(file);
+      currentSlot.innerHTML = '';
+      const image = document.createElement('img');
+      image.src = url;
+      image.alt = 'Gallery photo';
+      image.className = 'w-full h-full object-cover';
+      currentSlot.appendChild(image);
+      currentSlot.style.border = 'none';
+      currentSlot.removeAttribute('role');
+      currentSlot.removeAttribute('tabindex');
+      updateDashboard();
+      uploadInput.value = '';
+    });
+  }
+
+  const dailyButton = byId('claim-daily-points');
+  if (dailyButton) {
+    dailyButton.addEventListener('click', function () {
+      const today = new Date();
+      const dateKey = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+      if (localStorage.getItem(DAILY_KEY) === dateKey) return;
+      try { localStorage.setItem(DAILY_KEY, dateKey); } catch (error) { /* Storage may be unavailable. */ }
+      setPoints(getPoints() + 10);
+    });
+  }
+
+  const previewButton = byId('saveAndPreview');
+  if (previewButton) {
+    previewButton.addEventListener('click', function () {
+      byId('previewBio').textContent = bioText.textContent.trim();
+      byId('previewImg').src = document.querySelector('#p1')?.src || 'https://randomuser.me/api/portraits/women/44.jpg';
+      const hashContainer = byId('previewHashtags');
+      hashContainer.innerHTML = '';
+      tagContainer.querySelectorAll('.tag span').forEach(tag => {
+        const span = document.createElement('span');
+        span.className = 'text-[10px] bg-purple-500/20 text-purple-300 px-2 py-1 rounded-md font-bold';
+        span.textContent = tag.textContent;
+        hashContainer.appendChild(span);
+      });
+      byId('previewModal').style.display = 'grid';
+      try { localStorage.setItem(BIO_KEY, bioText.textContent.trim()); } catch (error) { /* Storage may be unavailable. */ }
+      saveTags();
+      updateDashboard();
+    });
+  }
+
+  const closePreview = byId('closePreview');
+  if (closePreview) closePreview.addEventListener('click', () => { byId('previewModal').style.display = 'none'; });
+
+  renderPoints();
+  updateDashboard();
+})();
 </script>
 </body>
 </html>
