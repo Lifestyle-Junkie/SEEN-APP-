@@ -165,6 +165,11 @@ router.post('/', requireAuth, async (req, res) => {
     }
 
     const media = await client.query('SELECT id,object_key,media_type,mime_type,size_bytes FROM review_media WHERE review_id=$1 ORDER BY created_at', [reviewId]);
+    await client.query(
+      'INSERT INTO point_wallets (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING',
+      [req.user.id]
+    );
+    await client.query('SELECT user_id FROM point_wallets WHERE user_id=$1 FOR UPDATE',[req.user.id]);
     const monthlyRewards = await client.query(
       "SELECT COUNT(*)::int AS count FROM point_transactions WHERE user_id=$1 AND category='verified_review' AND created_at>=date_trunc('month',NOW())",
       [req.user.id]
