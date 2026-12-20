@@ -85,6 +85,7 @@
     getReviews: id => request('/api/profiles/' + encodeURIComponent(id) + '/reviews'),
     createReview: data => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
     getWallet: () => request('/api/points/wallet'),
+    seenAIRespond: data => request('/api/ai/respond', { method: 'POST', body: JSON.stringify(data) }),
     claimPoints: kind => request('/api/points/claim', { method: 'POST', body: JSON.stringify({kind}) }),
     recordDiscoveryAction: data => request('/api/points/actions', { method: 'POST', body: JSON.stringify(data) }),
     rewind: () => request('/api/points/rewind', { method: 'POST' }),
