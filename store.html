@@ -82,17 +82,17 @@ button:disabled{opacity:.48;cursor:not-allowed}
       <article class="card">
         <div class="card-kicker">More ways to connect</div><h3>SEEN Plus</h3>
         <div class="price">$5<small>/month</small></div>
-        <p>Includes 500 points per successful monthly renewal, plus the Plus membership experience.</p>
+        <p>Unlimited daily swipes in Explore and Discover, plus 500 points per successful monthly renewal.</p>
         <button type="button" disabled>SUBSCRIPTION CHECKOUT COMING SOON</button>
       </article>
       <article class="card featured">
         <div class="card-kicker">The full experience</div><h3>SEEN Ultra</h3>
         <div class="price">$20<small>/month</small></div>
-        <p>Includes 1,500 points per successful monthly renewal, plus the Ultra membership experience.</p>
+        <p>Unlimited daily swipes in Explore and Discover, plus 1,500 points per successful monthly renewal and the full SEEN experience.</p>
         <button type="button" disabled>SUBSCRIPTION CHECKOUT COMING SOON</button>
       </article>
     </div>
-    <div class="notice">Your membership points are a monthly allowance, separate from points you earn or purchase. The allowance will activate when subscription billing and renewal verification are connected.</div>
+    <div class="notice" id="membership-status">Free membership includes 25 swipes per day. SEEN Plus and Ultra include unlimited swipes. Subscription checkout and automatic monthly point grants are still pending billing integration.</div>
   </section>
 
   <section class="panel" id="buy-points">
@@ -129,6 +129,12 @@ button:disabled{opacity:.48;cursor:not-allowed}
       <h3>Watch an ad · +10 points</h3>
       <p>Rewarded ads will be available as an optional way to earn points once SEEN's ad provider is connected.</p>
       <button type="button" disabled>REWARDED ADS COMING SOON</button>
+    </article>
+    <article class="card" style="margin-bottom:12px">
+      <div class="card-kicker">Profile insights</div>
+      <h3>Who viewed you · 25 points each</h3>
+      <p>Reveal the identity of a hidden SEEN member who viewed your profile.</p>
+      <button class="secondary" type="button" onclick="window.location.href='profile.html'">VIEW PROFILE VISITORS</button>
     </article>
     <article class="card" style="margin-bottom:12px">
       <div class="card-kicker">Undo your last pass</div><h3>Rewind · 100 points</h3>
@@ -194,6 +200,16 @@ button:disabled{opacity:.48;cursor:not-allowed}
     document.getElementById('wallet-rank').textContent=rankFor(wallet.lifetimeEarned);
     document.getElementById('wallet-meta').textContent=formatNumber(wallet.lifetimeEarned)+' lifetime points earned · synced to your SEEN account';
     document.getElementById('account-state').textContent='WALLET CONNECTED';
+    const membership=wallet.membership||{plan:'free',active:false};
+    const swipeInfo=wallet.swipes||{used:0,limit:25,remaining:25,unlimited:false};
+    const membershipStatus=document.getElementById('membership-status');
+    if(membershipStatus) {
+      const planLabel=membership.plan==='ultra'?'SEEN ULTRA':membership.plan==='plus'?'SEEN PLUS':'FREE MEMBER';
+      membershipStatus.textContent=membership.active
+        ? planLabel+' active · Unlimited swipes in Explore + Discover. '+formatNumber(membership.plan==='ultra'?1500:500)+' monthly points are reserved for confirmed billing renewals.'
+        : 'FREE MEMBER · '+formatNumber(swipeInfo.remaining)+' of 25 daily swipes remaining. SEEN Plus and Ultra include unlimited swipes; checkout and automatic monthly point grants are pending billing integration.';
+    }
+
     const status=document.getElementById('boost-status');
     if(wallet.activeBoost){
       status.style.display='block';
