@@ -985,7 +985,51 @@
     const dateKey = now.getFullYear() + '-' +
       String(now.getMonth() + 1).padStart(2, '0') + '-' +
       String(now.getDate()).padStart(2, '0');
-    const dailyButton = byId('claim-daily-points');
+    function cancelPhotoCrop() {
+    closeCropEditor();
+  }
+
+  byId('cancel-photo-crop').addEventListener('click', cancelPhotoCrop);
+  byId('cancel-photo-crop-secondary').addEventListener('click', cancelPhotoCrop);
+
+  cropApply.addEventListener('click', function () {
+    if (currentSlotIndex === null || !cropLayout) return;
+    cropApply.disabled = true;
+    try {
+      const cropped = buildCroppedPhoto();
+      const slotIndex = currentSlotIndex;
+      const previous = photos[slotIndex];
+      photos[slotIndex] = cropped;
+
+      if (savePhotos()) {
+        renderPhotoSlots();
+        updateDashboard();
+        closeCropEditor();
+      } else {
+        photos[slotIndex] = previous;
+      }
+    } catch (error) {
+      alert(error.message || 'Could not crop this photo.');
+    } finally {
+      cropApply.disabled = false;
+    }
+  });
+
+  cropModal.addEventListener('click', function (event) {
+    if (event.target === cropModal) closeCropEditor();
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && cropModal.classList.contains('is-open')) {
+      closeCropEditor();
+    }
+  });
+
+  window.addEventListener('resize', function () {
+    if (cropModal.classList.contains('is-open')) updateCropLayout();
+  });
+
+  const dailyButton = byId('claim-daily-points');
     if (dailyButton) {
       const claimedToday = localStorage.getItem(DAILY_KEY) === dateKey;
       dailyButton.disabled = claimedToday;
