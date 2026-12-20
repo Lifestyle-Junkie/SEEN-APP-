@@ -81,6 +81,8 @@
     getProfiles: params => request('/api/profiles' + (params ? '?' + new URLSearchParams(params) : '')),
     getProfile: id => request('/api/profiles/' + encodeURIComponent(id)),
     getReviews: id => request('/api/profiles/' + encodeURIComponent(id) + '/reviews'),
-    createReview: data => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),\n    getWallet: () => request('/api/points/wallet'),\n    claimPoints: kind => request('/api/points/claim', { method: 'POST', body: JSON.stringify({kind}) }),\n    recordDiscoveryAction: data => request('/api/points/actions', { method: 'POST', body: JSON.stringify(data) }),\n    rewind: () => request('/api/points/rewind', { method: 'POST' }),\n    startFrontAndCenter: durationMinutes => request('/api/points/boost', { method: 'POST', body: JSON.stringify({durationMinutes}) }),\n    updateMyProfile: data => request('/api/profiles/me', { method: 'PATCH', body: JSON.stringify(data) })
+    createReview: data => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),\n    getWallet: () => request('/api/points/wallet'),\n    claimPoints: kind => request('/api/points/claim', { method: 'POST', body: JSON.stringify({kind}) }),\n    recordDiscoveryAction: data => request('/api/points/actions', { method: 'POST', body: JSON.stringify(data) }),\n    rewind: () => request('/api/points/rewind', { method: 'POST' }),\n    startFrontAndCenter: durationMinutes => request('/api/points/boost', { method: 'POST', body: JSON.stringify({durationMinutes}) }),
+    startPointGame: () => request('/api/points/games/start', { method: 'POST' }),
+    completePointGame: data => request('/api/points/games/complete', { method: 'POST', body: JSON.stringify(data) }),\n    updateMyProfile: data => request('/api/profiles/me', { method: 'PATCH', body: JSON.stringify(data) })
   });
 })();
