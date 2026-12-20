@@ -4,7 +4,7 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  OLLAMA_BASE_URL: z.string().optional().default('').transform(value => value.trim().replace(/\\/+$/, '')),
+  OLLAMA_BASE_URL: z.string().optional().default('').transform(value => value.trim().replace(/\/+$/, '')),
   OLLAMA_MODEL: z.string().optional().default('qwen2.5vl:7b'),
   DATABASE_SSL: z.string().optional().transform(value => value === 'true'),
   CORS_ORIGINS: z.string().default('https://lifestyle-junkie.github.io,http://localhost:5500,http://127.0.0.1:5500'),
