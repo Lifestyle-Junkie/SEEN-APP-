@@ -80,6 +80,8 @@
     logout: () => request('/api/auth/logout', { method: 'POST' }),
     getProfiles: params => request('/api/profiles' + (params ? '?' + new URLSearchParams(params) : '')),
     getProfile: id => request('/api/profiles/' + encodeURIComponent(id)),
+    getProfileViews: () => request('/api/profiles/me/views'),
+    revealProfileViewer: viewId => request('/api/profiles/me/views/' + encodeURIComponent(viewId) + '/reveal', { method: 'POST' }),
     getReviews: id => request('/api/profiles/' + encodeURIComponent(id) + '/reviews'),
     createReview: data => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
     getWallet: () => request('/api/points/wallet'),
