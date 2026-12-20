@@ -48,8 +48,7 @@ router.post('/media/upload-url', requireAuth, async (req, res) => {
   const command = new PutObjectCommand({
     Bucket: config.S3_BUCKET,
     Key: key,
-    ContentType: parsed.data.mimeType,
-    Metadata: { owner: req.user.id, mediaType: parsed.data.mediaType }
+    ContentType: parsed.data.mimeType
   });
   const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 300 });
   return res.status(201).json({
