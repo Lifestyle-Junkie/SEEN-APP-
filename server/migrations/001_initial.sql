@@ -74,7 +74,6 @@ CREATE TABLE IF NOT EXISTS review_media (
   review_id UUID NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
   uploaded_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   object_key TEXT NOT NULL UNIQUE,
-  public_url TEXT NOT NULL,
   media_type TEXT NOT NULL CHECK (media_type IN ('photo','voice')),
   mime_type TEXT NOT NULL,
   size_bytes BIGINT NOT NULL CHECK (size_bytes > 0),
