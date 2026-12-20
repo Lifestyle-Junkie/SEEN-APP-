@@ -193,6 +193,15 @@
     .like-action:hover { background:rgba(134,239,172,.13); box-shadow:0 0 16px rgba(134,239,172,.2); }
     .swipe-action:active { transform:scale(.92); }
     .swipe-action:focus-visible { outline:2px solid #c4b5fd; outline-offset:3px; }
+    .rewind-action {
+      display:block;margin:5px auto 0;padding:7px 14px;min-height:30px;
+      border:1px solid rgba(196,181,253,.24);border-radius:999px;
+      background:rgba(196,181,253,.07);color:#d8caff;
+      font:700 9px Poppins,sans-serif;letter-spacing:.8px;cursor:pointer;
+    }
+    .rewind-action:disabled { opacity:.45;cursor:not-allowed; }
+    .rewind-action:focus-visible { outline:2px solid #c4b5fd;outline-offset:3px; }
+
     #discover-empty-state {
       position:absolute; inset:0; z-index:150; border-radius:28px;
       background:radial-gradient(circle at 50% 30%,rgba(167,139,250,.17),transparent 48%),#09080f;
@@ -613,6 +622,8 @@
         drop-shadow(0 0 12px rgba(124, 58, 237, 0.62)) !important;
     }
 </style>
+<script src="api-config.js"></script>
+<script src="api-client.js"></script>
 </head>
 <body>
 <header class="app-header">
@@ -694,6 +705,7 @@
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8.2-4.8-10.2-10.1C.2 6.6 2.5 3 6.4 3c2.3 0 4.1 1.3 5.6 3.2C13.5 4.3 15.3 3 17.6 3c3.9 0 6.2 3.6 4.6 7.9C20.2 16.2 12 21 12 21Z"/></svg>
           </button>
         </div>
+        <button id="btn-rewind" type="button" class="rewind-action" aria-label="Rewind your most recent NOPE for 100 points">↶ REWIND · 100 PTS</button>
       </div>
     </div>
     <div class="choice-btn nope">NOPE</div>
@@ -812,6 +824,7 @@
   const btnBack = document.getElementById('btn-back');
   const passButton = document.getElementById('btn-pass');
   const likeButton = document.getElementById('btn-like');
+  const rewindButton = document.getElementById('btn-rewind');
   const emptyDeck = document.getElementById('discover-empty-state');
   const resetDeckButton = document.getElementById('reset-discover-deck');
   const toast = document.getElementById('discover-toast');
@@ -833,6 +846,11 @@
   const DISCOVER_INDEX_KEY = 'seen_demo_discover_index';
   let currentIndex = Number(localStorage.getItem(DISCOVER_INDEX_KEY) || 0);
   if (!Number.isInteger(currentIndex) || currentIndex < 0) currentIndex = 0;
+  const requestedRewindProfile = new URLSearchParams(window.location.search).get('rewindProfile');
+  if (requestedRewindProfile) {
+    const rewindIndex = profiles.findIndex(profile => profile.name === requestedRewindProfile || profile.id === requestedRewindProfile);
+    if (rewindIndex >= 0) currentIndex = rewindIndex;
+  }
   let currentProfile = null;
   let currentPhotoIndex = 0;
   let profilePhotoUrls = [];
@@ -844,6 +862,7 @@
   let isDragging = false;
   let isDeciding = false;
   let toastTimer = null;
+  let lastDiscoverActionPromise = Promise.resolve();
 
   function readArray(key) {
     try {
@@ -1149,10 +1168,53 @@
     writeArray('seen_demo_matches', matches);
   }
 
+  async function performDiscoverRewind() {
+    if (!window.SEEN_API || !SEEN_API.getToken()) {
+      showToast('Sign in to use Rewind with your SEEN points.');
+      return;
+    }
+    if (rewindButton) rewindButton.disabled = true;
+    try {
+      await lastDiscoverActionPromise;
+      const result = await SEEN_API.rewind();
+      const profileName = result.action.profileId;
+      if (result.action.page === 'discover') {
+        const restoredIndex = profiles.findIndex(profile => profile.name === profileName || profile.id === profileName);
+        if (restoredIndex < 0) {
+          showToast('Your NOPE was rewound. Reopen Discover to see that profile.');
+          return;
+        }
+        currentIndex = restoredIndex;
+        localStorage.setItem(DISCOVER_INDEX_KEY,String(currentIndex));
+        card.style.transition = '';
+        card.style.transform = '';
+        card.style.opacity = '';
+        renderProfile(profiles[currentIndex]);
+        showToast('Rewind complete. 100 points used.');
+      } else {
+        window.location.href = 'Explore.html?rewindProfile=' + encodeURIComponent(profileName);
+      }
+    } catch (error) {
+      showToast(error.message || 'Your last swipe could not be rewound.');
+    } finally {
+      if (rewindButton) rewindButton.disabled = false;
+    }
+  }
+
   function handleDecision(liked) {
     if (!currentProfile || isDragging || isDeciding) return;
     isDeciding = true;
     const profile = currentProfile;
+    if (window.SEEN_API && SEEN_API.getToken()) {
+      lastDiscoverActionPromise = SEEN_API.recordDiscoveryAction({
+        page:'discover',
+        profileId:profile.name,
+        action:liked ? 'like' : 'nope'
+      }).catch(error => {
+        console.warn('Discover action could not be synced to the points ledger.',error);
+        return null;
+      });
+    }
     card.style.transition = 'transform .42s ease, opacity .42s ease';
     card.style.transform = liked ? 'translateX(145%) rotate(28deg)' : 'translateX(-145%) rotate(-28deg)';
     card.style.opacity = '0';
@@ -1212,6 +1274,7 @@
   btnBack.onclick = resetCardPanels;
   passButton.addEventListener('click', () => handleDecision(false));
   likeButton.addEventListener('click', () => handleDecision(true));
+  if (rewindButton) rewindButton.addEventListener('click',performDiscoverRewind);
   resetDeckButton.addEventListener('click', () => {
     currentIndex = 0;
     localStorage.setItem(DISCOVER_INDEX_KEY, '0');
@@ -1329,6 +1392,9 @@
   });
 
   renderProfile(profiles[currentIndex] || null);
+  if (requestedRewindProfile) {
+    window.history.replaceState({},'',window.location.pathname);
+  }
 </script>
 </body>
 </html>
