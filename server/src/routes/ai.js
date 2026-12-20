@@ -2,7 +2,7 @@ import express, { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { config } from '../config.js';
-import { withTransaction } from '../db.js';
+import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { debitPoints, ensureWallet } from '../points.js';
 
@@ -148,6 +148,14 @@ router.post('/respond', aiLimiter, async (req,res,next) => {
     }
 
     const price = actionConfig[data.action];
+    const idempotencyKey = 'seen-ai:'+req.user.id+':'+data.requestId;
+    const previousRequest = await pool.query(
+      'SELECT id FROM point_transactions WHERE user_id=$1 AND idempotency_key=$2 LIMIT 1',
+      [req.user.id,idempotencyKey]
+    );
+    if (previousRequest.rowCount) {
+      return res.status(409).json({error:'This SEEN AI request has already been used. Start a new request.'});
+    }
     const currentWallet = await withTransaction(client => ensureWallet(client,req.user.id));
     if (Number(currentWallet.balance) < price.cost) {
       return res.status(402).json({error:'You need '+price.cost+' points for this SEEN AI action.',balance:Number(currentWallet.balance),required:price.cost});
@@ -195,7 +203,7 @@ router.post('/respond', aiLimiter, async (req,res,next) => {
         price.cost,
         price.category,
         price.description,
-        'seen-ai:'+req.user.id+':'+data.requestId,
+        idempotencyKey,
         {action:data.action,tone:data.tone}
       );
       return {
@@ -204,6 +212,9 @@ router.post('/respond', aiLimiter, async (req,res,next) => {
         charged:debit.debited
       };
     });
+    if (!charge.insufficient && !charge.charged) {
+      return res.status(409).json({error:'This SEEN AI request was already processed. Start a new request.'});
+    }
     if (charge.insufficient) {
       return res.status(402).json({error:'Your points balance changed before this request finished. No points were charged. Please try again.',balance:charge.balance,required:price.cost});
     }
