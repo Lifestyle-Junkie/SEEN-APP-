@@ -653,6 +653,7 @@
   let startX = 0;
   let currentX = 0;
   let isDragging = false;
+  let isDeciding = false;
   let toastTimer = null;
 
   function readArray(key) {
@@ -762,7 +763,8 @@
   }
 
   function handleDecision(liked) {
-    if (!currentProfile || isDragging) return;
+    if (!currentProfile || isDragging || isDeciding) return;
+    isDeciding = true;
     const profile = currentProfile;
     card.style.transition = 'transform .42s ease, opacity .42s ease';
     card.style.transform = liked ? 'translateX(145%) rotate(28deg)' : 'translateX(-145%) rotate(-28deg)';
@@ -793,6 +795,7 @@
       card.style.transform = '';
       card.style.opacity = '';
       renderProfile(profiles[currentIndex] || null);
+      isDeciding = false;
     }, 460);
   }
 
@@ -820,7 +823,7 @@
   });
 
   function handleStart(event) {
-    if (event.target.closest('button')) return;
+    if (isDeciding || event.target.closest('button')) return;
     if (event.type.includes('mouse')) {
       if (event.button !== 0) return;
       startX = event.pageX;
