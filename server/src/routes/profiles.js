@@ -42,7 +42,13 @@ router.get('/', requireAuth, async (req, res) => {
   });
 });
 
-router.get('/me', requireAuth, async (req, res) => {\n  const result = await pool.query('SELECT * FROM profiles WHERE user_id=$1', [req.user.id]);\n  if (!result.rowCount) return res.status(404).json({ error: 'Profile not found.' });\n  return res.json({ profile: safePublicProfile(result.rows[0]) });\n});\n\nrouter.get('/:userId', async (req, res) => {
+router.get('/me', requireAuth, async (req, res) => {
+  const result = await pool.query('SELECT * FROM profiles WHERE user_id=$1', [req.user.id]);
+  if (!result.rowCount) return res.status(404).json({ error: 'Profile not found.' });
+  return res.json({ profile: safePublicProfile(result.rows[0]) });
+});
+
+router.get('/:userId', async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.userId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
   const result = await pool.query('SELECT * FROM profiles WHERE user_id=$1', [parsed.data]);
@@ -60,7 +66,8 @@ router.patch('/me', requireAuth, async (req, res) => {
     bio: 'bio',
     age: 'age',
     location: 'location',
-    avatarUrl: 'avatar_url',\n    interests: 'interests'
+    avatarUrl: 'avatar_url',
+    interests: 'interests'
   };
   const entries = Object.entries(parsed.data);
   if (!entries.length) return res.status(400).json({ error: 'There are no profile changes to save.' });
