@@ -1108,80 +1108,82 @@
     }
   }
 
-  function pointsBalance() {
-    const value = Number(localStorage.getItem(KEYS.points) || 0);
-    return Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
-  }
+  let pointsWallet = null;
+
+  function pointsBalance() { return pointsWallet ? Number(pointsWallet.balance || 0) : 0; }
 
   function claimedRewards() {
-    const value = readJSON(KEYS.claimed, []);
-    return Array.isArray(value) ? value : [];
+    if (!pointsWallet || !pointsWallet.rewards) return [];
+    const rewards = pointsWallet.rewards;
+    return [rewards.bio ? 'bio' : null, rewards.interests ? 'interests' : null].filter(Boolean);
   }
 
-  function awardOnce(id, amount) {
-    const claimed = claimedRewards();
-    if (claimed.includes(id)) return false;
-    claimed.push(id);
-    writeJSON(KEYS.claimed, claimed);
-    try {
-      localStorage.setItem(KEYS.points, String(pointsBalance() + amount));
-    } catch (error) {
-      console.warn('Could not save reward points.', error);
-      return false;
-    }
-    return true;
+  async function refreshPointsWallet() {
+    if (!window.SEEN_API || !SEEN_API.getToken()) { pointsWallet = null; renderPoints(); return null; }
+    try { const result = await SEEN_API.getWallet(); pointsWallet = result.wallet; renderPoints(); return pointsWallet; }
+    catch (error) { console.warn('Could not load the SEEN points wallet.', error); pointsWallet = null; renderPoints(); return null; }
+  }
+
+  async function awardOnce(id) {
+    if (!window.SEEN_API || !SEEN_API.getToken() || claimedRewards().includes(id)) return false;
+    const kind = id === 'bio' ? 'bio' : id === 'interests' ? 'interests' : null;
+    if (!kind) return false;
+    try { await SEEN_API.claimPoints(kind); await refreshPointsWallet(); return true; }
+    catch (error) { if (!/already claimed/i.test(error.message || '')) console.warn('Profile points reward could not be claimed.', error); return false; }
   }
 
   function dateKeyToday() {
     const now = new Date();
-    return now.getFullYear() + '-' +
-      String(now.getMonth() + 1).padStart(2, '0') + '-' +
-      String(now.getDate()).padStart(2, '0');
+    return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
   }
 
   function renderPoints() {
     const points = pointsBalance();
+    const lifetime = pointsWallet ? Number(pointsWallet.lifetimeEarned || 0) : 0;
     const tiers = [
       { name: 'NEWCOMER', floor: 0, next: 250, nextName: 'RISING' },
-      { name: 'RISING', floor: 250, next: 750, nextName: 'SPOTLIGHT' },
-      { name: 'SPOTLIGHT', floor: 750, next: 1500, nextName: 'ICON' },
+      { name: 'RISING', floor: 250, next: 750, nextName: 'FRONT & CENTER' },
+      { name: 'FRONT & CENTER', floor: 750, next: 1500, nextName: 'ICON' },
       { name: 'ICON', floor: 1500, next: 2500, nextName: 'LEGEND' },
       { name: 'LEGEND', floor: 2500, next: 2500, nextName: 'TOP TIER' }
     ];
-    const tier = tiers.find(item => points < item.next) || tiers[tiers.length - 1];
-
+    const tier = tiers.find(item => lifetime < item.next) || tiers[tiers.length - 1];
     if (byId('points-balance')) byId('points-balance').textContent = points.toLocaleString();
-    if (byId('points-tier-name')) byId('points-tier-name').textContent = tier.name;
-    if (byId('points-next-tier')) {
-      byId('points-next-tier').textContent = points >= 2500
-        ? 'You reached the top tier'
-        : Math.max(0, tier.next - points) + ' pts to ' + tier.nextName;
-    }
+    if (byId('points-tier-name')) byId('points-tier-name').textContent = pointsWallet ? tier.name : 'SIGN IN';
+    if (byId('points-next-tier')) byId('points-next-tier').textContent = !pointsWallet ? 'Connect your account wallet' : (lifetime >= 2500 ? 'You reached the top tier' : Math.max(0, tier.next - lifetime) + ' lifetime pts to ' + tier.nextName);
     if (byId('points-progress') && byId('points-progress-fill')) {
-      const percent = points >= 2500
-        ? 100
-        : Math.max(0, Math.min(100, ((points - tier.floor) / (tier.next - tier.floor)) * 100));
+      const percent = lifetime >= 2500 ? 100 : Math.max(0, Math.min(100, ((lifetime - tier.floor) / (tier.next - tier.floor)) * 100));
       byId('points-progress-fill').style.width = percent + '%';
       byId('points-progress').setAttribute('aria-valuenow', String(Math.round(percent)));
     }
-
     const dailyButton = byId('claim-daily-points');
     if (dailyButton) {
-      const claimedToday = localStorage.getItem(KEYS.daily) === dateKeyToday();
-      dailyButton.disabled = claimedToday;
-      dailyButton.textContent = claimedToday ? 'CLAIMED TODAY' : 'CLAIM +10';
+      const claimedToday = Boolean(pointsWallet && pointsWallet.rewards && pointsWallet.rewards.dailyCheckin);
+      dailyButton.disabled = claimedToday || !window.SEEN_API || !SEEN_API.getToken();
+      dailyButton.textContent = claimedToday ? 'CLAIMED TODAY' : (window.SEEN_API && SEEN_API.getToken() ? 'CLAIM +10' : 'SIGN IN TO CLAIM');
     }
   }
 
-  function savePoints(value) {
+  async function syncProfileToApi() {
+    if (!window.SEEN_API || !SEEN_API.getToken()) return false;
+    const interests = tagContainer ? Array.from(tagContainer.querySelectorAll('.tag span')).map(node => node.textContent.trim()).filter(Boolean) : [];
+    const bio = bioText ? bioText.textContent.trim() : '';
+    try { await SEEN_API.updateMyProfile({ bio, interests }); return true; }
+    catch (error) { console.warn('Profile details could not be synced to SEEN.', error); return false; }
+  }
+
+  async function hydrateProfileFromApi() {
+    if (!window.SEEN_API || !SEEN_API.getToken()) { await refreshPointsWallet(); return; }
     try {
-      localStorage.setItem(KEYS.points, String(Math.max(0, Math.floor(value))));
-      renderPoints();
-      return true;
-    } catch (error) {
-      alert('Your points could not be saved in this browser.');
-      return false;
-    }
+      const result = await SEEN_API.me();
+      const profile = result.user || {};
+      const localBio = bioText ? bioText.textContent.trim() : '';
+      if (bioText && profile.bio) { bioText.textContent = profile.bio; try { localStorage.setItem(KEYS.bio, profile.bio); } catch (error) {} }
+      if (tagContainer && Array.isArray(profile.interests) && profile.interests.length) { tagContainer.innerHTML = ''; profile.interests.forEach(value => createTag(value)); writeJSON(KEYS.tags, profile.interests); }
+      await refreshPointsWallet();
+      if ((!profile.bio && localBio) || !Array.isArray(profile.interests) || !profile.interests.length) await syncProfileToApi();
+      updateDashboard();
+    } catch (error) { console.warn('Could not restore the account profile from SEEN.', error); await refreshPointsWallet(); }
   }
 
   function bioIsComplete() {
