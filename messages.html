@@ -287,6 +287,14 @@
         drop-shadow(0 0 12px rgba(124, 58, 237, 0.62)) !important;
     }
 </style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('service-worker.js').catch(function () {});
+      });
+    }
+  </script>
 </head>
 <body>
   <div class="app-container" id="app">
