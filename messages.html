@@ -385,48 +385,20 @@
   </div>
 
   <script>
-    // ──────────────────────────────────────────────
-    // Load chats from sessionStorage (resets on refresh / tab close)
-    // ──────────────────────────────────────────────
-    function loadSavedChats() {
-      const savedChats = JSON.parse(sessionStorage.getItem('seen_chats') || '[]');
-      const tileWrapper = document.getElementById('tileWrapper');
-
-      savedChats.forEach(chat => {
-        // Prevent duplicates
-        if (document.querySelector(`[data-href="${chat.href}"]`)) return;
-
-        const newTile = document.createElement('div');
-        newTile.className = 'chat-tile';
-        newTile.setAttribute('data-href', chat.href);
-        newTile.innerHTML = `
-          <div class="chat-tile-inner">
-            <div class="selection-circle"></div>
-            <img class="avatar" src="${chat.avatar}" alt="">
-            <div class="chat-info">
-              <div class="chat-name">${chat.name}</div>
-              <div class="chat-preview">${chat.preview}</div>
-            </div>
-          </div>
-        `;
-        tileWrapper.prepend(newTile);
-      });
-    }
-
-    window.addEventListener('DOMContentLoaded', loadSavedChats);
-
-    // ──────────────────────────────────────────────
-    // Original messages script below (unchanged)
-    // ──────────────────────────────────────────────
-    const editToggle = document.getElementById('editToggle');
-    const deleteBtn = document.getElementById('deleteBtn');
-    const headerLogo = document.getElementById('headerLogo');
-    const app = document.getElementById('app');
-    const tileWrapper = document.getElementById('tileWrapper');
-    const requestBadge = document.getElementById('requestBadge');
-    let isEditing = false;
-
     const REQUESTS_KEY = 'seen_chat_requests';
+    const CHATS_KEY = 'seen_chats';
+    const MATCHES_KEY = 'seen_demo_matches';
+
+    function readList(key) {
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(value) ? value : [];
+      } catch (error) { return []; }
+    }
+    function writeList(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+      catch (error) { console.warn('Could not save ' + key, error); return false; }
+    }
 
     function getPendingRequests() {
       const saved = localStorage.getItem(REQUESTS_KEY);
@@ -434,27 +406,95 @@
         try {
           const parsed = JSON.parse(saved);
           return Array.isArray(parsed) ? parsed : [];
-        } catch (error) {
-          console.warn('Could not read pending chat requests.', error);
-          return [];
-        }
+        } catch (error) { return []; }
       }
-
-      // First visit: seed the shared list from the two starter request cards.
       const initialRequests = Array.from(document.querySelectorAll('.request-card')).map(card => ({
         id: card.dataset.requestId,
         name: card.dataset.name,
         avatar: card.dataset.avatar,
         preview: card.dataset.preview
       })).filter(request => request.id);
-
-      localStorage.setItem(REQUESTS_KEY, JSON.stringify(initialRequests));
+      writeList(REQUESTS_KEY, initialRequests);
       return initialRequests;
     }
 
+    function chatHref(chat) {
+      return 'Texting.html?id=' + encodeURIComponent(chat.id || chat.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')) +
+        '&name=' + encodeURIComponent(chat.name);
+    }
+
+    function renderSavedChats() {
+      const tileWrapper = document.getElementById('tileWrapper');
+      if (!tileWrapper) return;
+      const savedChats = readList(CHATS_KEY);
+      savedChats.forEach(chat => {
+        if (!chat || !chat.name) return;
+        const href = chat.href || chatHref(chat);
+        const existing = Array.from(tileWrapper.querySelectorAll('.chat-tile')).some(tile => tile.dataset.href === href);
+        if (existing) return;
+
+        const tile = document.createElement('div');
+        tile.className = 'chat-tile';
+        tile.dataset.href = href;
+        const inner = document.createElement('div');
+        inner.className = 'chat-tile-inner';
+        const selection = document.createElement('div');
+        selection.className = 'selection-circle';
+        const avatar = document.createElement('img');
+        avatar.className = 'avatar';
+        avatar.src = chat.avatar || ('https://i.pravatar.cc/150?u=' + encodeURIComponent(chat.id || chat.name));
+        avatar.alt = '';
+        const info = document.createElement('div');
+        info.className = 'chat-info';
+        const name = document.createElement('div');
+        name.className = 'chat-name';
+        name.textContent = chat.name;
+        const preview = document.createElement('div');
+        preview.className = 'chat-preview';
+        preview.textContent = chat.preview || 'You matched! Say hello 👋';
+        info.append(name, preview);
+        inner.append(selection, avatar, info);
+        tile.appendChild(inner);
+        tileWrapper.prepend(tile);
+      });
+    }
+
+    function saveAcceptedMatch(id, name, msg, avatar) {
+      const safeId = String(id || name.toLowerCase().replace(/[^a-z0-9]+/g,'-'));
+      const chat = {
+        id: safeId,
+        name: name,
+        avatar: avatar || ('https://i.pravatar.cc/500?u=' + encodeURIComponent(safeId)),
+        preview: msg || 'You matched! Say hello 👋',
+        href: 'Texting.html?id=' + encodeURIComponent(safeId) + '&name=' + encodeURIComponent(name),
+        demo: true
+      };
+      const chats = readList(CHATS_KEY);
+      const existing = chats.findIndex(item => String(item.id || item.name) === safeId);
+      if (existing >= 0) chats[existing] = {...chats[existing], ...chat};
+      else chats.unshift(chat);
+      writeList(CHATS_KEY, chats);
+
+      const matches = readList(MATCHES_KEY);
+      if (!matches.some(item => String(item.id) === safeId)) {
+        matches.unshift({...chat, createdAt: new Date().toISOString()});
+        writeList(MATCHES_KEY, matches);
+      }
+      return chat;
+    }
+
+    const editToggle = document.getElementById('editToggle');
+    const deleteBtn = document.getElementById('deleteBtn');
+    const headerLogo = document.getElementById('headerLogo');
+    const app = document.getElementById('app');
+    const tileWrapper = document.getElementById('tileWrapper');
+    const requestBadge = document.getElementById('requestBadge');
+    const requestList = document.getElementById('requestList');
+    let isEditing = false;
+
     function updateBadge() {
       const count = getPendingRequests().length;
-      requestBadge.textContent = count;
+      requestBadge.textContent = count > 9 ? '9+' : String(count);
       requestBadge.style.display = count > 0 ? 'flex' : 'none';
       const emptyState = document.getElementById('requestsEmptyState');
       if (emptyState) emptyState.hidden = count > 0;
@@ -468,12 +508,17 @@
       updateBadge();
     }
 
+    renderSavedChats();
     syncRequestCards();
+
     window.addEventListener('storage', function (event) {
-      if (event.key === REQUESTS_KEY || event.key === null) syncRequestCards();
+      if ([REQUESTS_KEY, CHATS_KEY].includes(event.key) || event.key === null) {
+        renderSavedChats();
+        syncRequestCards();
+      }
     });
 
-    editToggle.addEventListener('click', () => {
+    if (editToggle) editToggle.addEventListener('click', () => {
       isEditing = !isEditing;
       app.classList.toggle('is-editing', isEditing);
       editToggle.textContent = isEditing ? 'Cancel' : 'Edit';
@@ -481,16 +526,15 @@
       deleteBtn.style.display = isEditing ? 'block' : 'none';
     });
 
-    document.addEventListener('click', (e) => {
-      const tile = e.target.closest('.chat-tile');
-      if (tile) {
-        if (isEditing) tile.classList.toggle('selected');
-        else window.location.href = tile.getAttribute('data-href');
-      }
+    document.addEventListener('click', event => {
+      const tile = event.target.closest('.chat-tile');
+      if (!tile) return;
+      if (isEditing) tile.classList.toggle('selected');
+      else window.location.href = tile.getAttribute('data-href');
     });
 
-    deleteBtn.addEventListener('click', () => {
-      document.querySelectorAll('.chat-tile.selected').forEach(t => t.remove());
+    if (deleteBtn) deleteBtn.addEventListener('click', () => {
+      document.querySelectorAll('.chat-tile.selected').forEach(tile => tile.remove());
       editToggle.click();
     });
 
@@ -499,40 +543,37 @@
     }
 
     function handleRequest(id, action, name, msg) {
+      const request = getPendingRequests().find(item => String(item.id) === String(id));
       const card = document.getElementById('req-' + id);
-      if (!card) return;
+      if (!request && !card) return;
 
-      // Remove it from shared pending state immediately so the home badge updates.
-      const remainingRequests = getPendingRequests().filter(request => String(request.id) !== String(id));
-      localStorage.setItem(REQUESTS_KEY, JSON.stringify(remainingRequests));
+      const requestName = name || (request && request.name) || (card && card.dataset.name) || 'New match';
+      const requestAvatar = (request && request.avatar) || (card && card.dataset.avatar) || ('https://i.pravatar.cc/500?u=' + id);
+      const requestMessage = msg || (request && request.preview) || 'You matched! Say hello 👋';
+      writeList(REQUESTS_KEY, getPendingRequests().filter(item => String(item.id) !== String(id)));
       updateBadge();
 
-      card.style.opacity = '0';
-      setTimeout(() => {
-        card.remove();
+      if (card) {
+        card.style.opacity = '0';
+        card.style.pointerEvents = 'none';
+      }
+
+      if (action === 'approve') {
+        const match = saveAcceptedMatch(id, requestName, requestMessage, requestAvatar);
+        renderSavedChats();
+        toggleRequests(false);
+        window.setTimeout(() => {
+          window.location.href = match.href;
+        }, 260);
+      } else if (card) {
+        window.setTimeout(() => card.remove(), 250);
         updateBadge();
-        if (action === 'approve') {
-          const newTile = document.createElement('div');
-          newTile.className = 'chat-tile';
-          newTile.setAttribute('data-href', `Texting.html?name=${name}`);
-          newTile.innerHTML = `
-            <div class="chat-tile-inner">
-              <div class="selection-circle"></div>
-              <img class="avatar" src="https://i.pravatar.cc/150?u=${id}">
-              <div class="chat-info">
-                <div class="chat-name">${name}</div>
-                <div class="chat-preview">${msg}</div>
-              </div>
-            </div>
-          `;
-          tileWrapper.prepend(newTile);
-          toggleRequests(false);
-        }
-      }, 300);
+      }
     }
 
-    document.getElementById('searchInput').addEventListener('input', (e) => {
-      const term = e.target.value.toLowerCase();
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) searchInput.addEventListener('input', event => {
+      const term = event.target.value.toLowerCase();
       document.querySelectorAll('.chat-tile').forEach(tile => {
         const name = tile.querySelector('.chat-name')?.textContent.toLowerCase() || '';
         tile.style.display = name.includes(term) ? '' : 'none';
