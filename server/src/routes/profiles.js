@@ -24,7 +24,7 @@ router.get('/', requireAuth, async (req, res) => {
        JOIN users u ON u.id=p.user_id AND u.is_active=TRUE
       WHERE p.user_id <> $1
         AND ($2='' OR p.display_name ILIKE $3 OR COALESCE(p.username,'') ILIKE $3)
-      ORDER BY p.created_at DESC
+      ORDER BY front_and_center DESC,p.created_at DESC
       LIMIT $4`,
     [req.user.id, search, `%${search}%`, limit]
   );
