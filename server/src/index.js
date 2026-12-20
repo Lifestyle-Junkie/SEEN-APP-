@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.js';
 import profileRoutes from './routes/profiles.js';
 import matchRoutes from './routes/matches.js';
 import reviewRoutes from './routes/reviews.js';
+import pointsRoutes from './routes/points.js';
 
 const app = express();
 if (config.TRUST_PROXY) app.set('trust proxy', 1);
@@ -55,6 +56,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/profiles', profileRoutes);
 app.use('/api/matches', matchRoutes);
 app.use('/api', reviewRoutes);
+app.use('/api/points', pointsRoutes);
 
 app.use((_req, res) => res.status(404).json({ error: 'API route not found.' }));
 
