@@ -166,6 +166,7 @@ router.post('/boost', async (req, res) => {
 
   const result = await withTransaction(async client => {
     await ensureWallet(client,req.user.id);
+    await client.query('SELECT user_id FROM point_wallets WHERE user_id=$1 FOR UPDATE',[req.user.id]);
     const existing = await client.query(
       'SELECT id,ends_at FROM point_boosts WHERE user_id=$1 AND ends_at>NOW() ORDER BY ends_at DESC LIMIT 1 FOR UPDATE',
       [req.user.id]
