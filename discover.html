@@ -746,6 +746,13 @@
     catch (error) { console.warn('Could not save demo activity.', error); return false; }
   }
 
+  // Keep the demo photo galleries available when a match opens its chat page.
+  writeArray('seen_demo_profile_gallery', profiles.map(profile => ({
+    id: profile.id,
+    name: profile.name,
+    photos: Array.isArray(profile.photos) && profile.photos.length ? profile.photos : [profile.image]
+  })));
+
   function showToast(message) {
     if (!toast) return;
     toast.textContent = message;
@@ -966,6 +973,7 @@
       location: profile.location,
       bio: profile.bio,
       avatar: profile.image,
+      photos: Array.isArray(profile.photos) && profile.photos.length ? profile.photos.slice() : [profile.image],
       preview: 'You matched! Say hello 👋',
       href: 'Texting.html?id=' + encodeURIComponent(profile.id) + '&name=' + encodeURIComponent(profile.name),
       demo: true
@@ -978,10 +986,11 @@
     writeArray('seen_chats', chats);
 
     const matches = readArray('seen_demo_matches');
-    if (!matches.some(item => item.id === profile.id)) {
-      matches.unshift({...chat, createdAt: new Date().toISOString()});
-      writeArray('seen_demo_matches', matches);
-    }
+    const matchIndex = matches.findIndex(item => String(item.id) === String(profile.id));
+    const matchRecord = {...chat, createdAt: (matchIndex >= 0 && matches[matchIndex].createdAt) || new Date().toISOString()};
+    if (matchIndex >= 0) matches[matchIndex] = {...matches[matchIndex], ...matchRecord};
+    else matches.unshift(matchRecord);
+    writeArray('seen_demo_matches', matches);
   }
 
   function handleDecision(liked) {
