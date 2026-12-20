@@ -245,6 +245,8 @@ button:disabled{opacity:.48;cursor:not-allowed}
       document.getElementById('wallet-meta').textContent='Sign in from the SEEN login page to connect your account wallet.';
       document.getElementById('account-state').textContent='SIGN IN REQUIRED';
       document.querySelectorAll('[data-duration]').forEach(button=>button.disabled=true);
+      const dailyButton=document.getElementById('claim-daily-points');
+      if(dailyButton){dailyButton.disabled=true;dailyButton.textContent='SIGN IN TO CLAIM';}
       return;
     }
     try{
