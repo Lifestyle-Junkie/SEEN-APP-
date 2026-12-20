@@ -426,7 +426,16 @@
     function renderSavedChats() {
       const tileWrapper = document.getElementById('tileWrapper');
       if (!tileWrapper) return;
-      const savedChats = readList(CHATS_KEY);
+      let savedChats = readList(CHATS_KEY);
+      if (localStorage.getItem(CHATS_KEY) === null) {
+        try {
+          const legacyChats = JSON.parse(sessionStorage.getItem(CHATS_KEY) || '[]');
+          if (Array.isArray(legacyChats) && legacyChats.length) {
+            savedChats = legacyChats;
+            writeList(CHATS_KEY, savedChats);
+          }
+        } catch (error) { console.warn('Could not migrate older chat list.', error); }
+      }
       savedChats.forEach(chat => {
         if (!chat || !chat.name) return;
         const href = chat.href || chatHref(chat);
