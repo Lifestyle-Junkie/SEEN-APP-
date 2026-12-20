@@ -1064,6 +1064,7 @@
     card.querySelectorAll('.choice-btn').forEach(element => element.style.opacity = '0');
     if (Math.abs(diff) > 120) {
       suppressPhotoClick = true;
+      window.setTimeout(() => { suppressPhotoClick = false; }, 500);
       handleDecision(diff > 0);
     } else card.style.transform = '';
   }
