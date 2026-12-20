@@ -1130,7 +1130,7 @@
     if (!window.SEEN_API || !SEEN_API.getToken() || claimedRewards().includes(id)) return false;
     const kind = id === 'bio' ? 'bio' : id === 'interests' ? 'interests' : null;
     if (!kind) return false;
-    try { await SEEN_API.claimPoints(kind); await refreshPointsWallet(); return true; }
+    try { await SEEN_API.claimPoints(kind); await refreshPointsWallet(); updateDashboard(); return true; }
     catch (error) { if (!/already claimed/i.test(error.message || '')) console.warn('Profile points reward could not be claimed.', error); return false; }
   }
 
