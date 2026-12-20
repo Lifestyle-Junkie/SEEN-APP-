@@ -6,6 +6,7 @@ import { config } from '../config.js';
 import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
+import { creditPoints } from '../points.js';
 
 const router = Router();
 const s3 = config.objectStorageEnabled ? new S3Client({
@@ -164,7 +165,19 @@ router.post('/', requireAuth, async (req, res) => {
     }
 
     const media = await client.query('SELECT id,object_key,media_type,mime_type,size_bytes FROM review_media WHERE review_id=$1 ORDER BY created_at', [reviewId]);
-    return { ...inserted.rows[0], subjectUserId: subjectId, media: media.rows };
+    const monthlyRewards = await client.query(
+      "SELECT COUNT(*)::int AS count FROM point_transactions WHERE user_id=$1 AND category='verified_review' AND created_at>=date_trunc('month',NOW())",
+      [req.user.id]
+    );
+    let pointsAwarded = 0;
+    if (monthlyRewards.rows[0].count < 4) {
+      const reward = await creditPoints(
+        client,req.user.id,25,'verified_review','Verified meetup review reward',
+        'verified-review:'+reviewId,{reviewId,matchId:match.id}
+      );
+      if (reward.credited) pointsAwarded = 25;
+    }
+    return { ...inserted.rows[0], subjectUserId: subjectId, media: media.rows, pointsAwarded };
     });
   } catch (error) {
     if (error.code === '23505') return res.status(409).json({ error: 'You have already left a review for this meetup.' });
