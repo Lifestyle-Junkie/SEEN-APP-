@@ -38,6 +38,13 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .boost-card{position:relative}.boost-card .duration{font-size:17px;font-weight:900}.boost-card .cost{font-size:12px;color:var(--purple);font-weight:800;margin:3px 0 11px}
 .boost-card button{margin-top:0}.boost-note{font-size:10px;color:var(--muted);line-height:1.6;margin-top:14px}
 .transaction-list{display:grid;gap:8px;margin-top:13px}.transaction{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025)}
+.game-form{display:grid;gap:12px;margin-top:12px}
+.game-question{border:1px solid var(--line);border-radius:13px;padding:12px;background:rgba(255,255,255,.025)}
+.game-question legend{font-size:12px;font-weight:800;line-height:1.5;padding:0 4px}
+.game-option{display:flex;align-items:center;gap:9px;margin-top:9px;padding:8px;border-radius:9px;background:rgba(255,255,255,.035);font-size:11px;color:#e7e1f0}
+.game-option input{accent-color:#a78bfa}
+.game-result{margin-top:12px;padding:12px;border:1px solid rgba(196,181,253,.28);border-radius:12px;background:rgba(139,92,246,.12);font-size:12px;line-height:1.6}
+
 .transaction strong{font-size:11px;display:block}.transaction small{font-size:9px;color:var(--muted)}.amount{font-size:12px;font-weight:800;white-space:nowrap}.amount.positive{color:#b8f7d0}.amount.negative{color:#ffb5c2}
 .empty{font-size:11px;color:var(--muted);text-align:center;padding:20px 10px;border:1px dashed var(--line);border-radius:14px}
 .toast{position:fixed;left:50%;bottom:105px;transform:translate(-50%,12px);opacity:0;pointer-events:none;z-index:1200;max-width:min(90vw,430px);padding:11px 16px;border:1px solid rgba(196,181,253,.35);border-radius:13px;background:#1a1524;color:#fff;font-size:11px;text-align:center;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}
@@ -111,6 +118,19 @@ button:disabled{opacity:.48;cursor:not-allowed}
       <button class="primary" id="claim-daily-points" type="button">CLAIM +10</button>
     </article>
     <article class="card" style="margin-bottom:12px">
+      <div class="card-kicker">Play and earn · up to twice daily</div>
+      <h3>Quick Quiz · +5 points</h3>
+      <p>Answer three quick questions. Complete a round to earn 5 points. You can play twice per day.</p>
+      <button class="primary" id="start-quick-game" type="button">PLAY QUICK QUIZ</button>
+      <div id="quick-game-area" hidden></div>
+    </article>
+    <article class="card" style="margin-bottom:12px">
+      <div class="card-kicker">Rewarded video</div>
+      <h3>Watch an ad · +10 points</h3>
+      <p>Rewarded ads will be available as an optional way to earn points once SEEN's ad provider is connected.</p>
+      <button type="button" disabled>REWARDED ADS COMING SOON</button>
+    </article>
+    <article class="card" style="margin-bottom:12px">
       <div class="card-kicker">Undo your last pass</div><h3>Rewind · 100 points</h3>
       <p>Undo your most recent NOPE in Explore or Discover. Rewind is available from the swipe screen and only works on your latest NOPE.</p>
       <button class="secondary" type="button" onclick="window.location.href='discover.html'">OPEN DISCOVER</button>
@@ -134,7 +154,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
   </section>
 
   <div class="notice" id="earn-note">
-    Earn points: daily check-in (+10), complete your bio (+40 once), add 3 interests (+25 once), and verified meetup reviews (+25, up to 4 eligible reviews per month). Mini-games and rewarded ads will be added after those systems are connected.
+    Earn points: daily check-in (+10), Quick Quiz (+5 per completed game, twice daily), complete your bio (+40 once), add 3 interests (+25 once), verified meetup reviews (+25, up to 4 eligible reviews per month), and rewarded ads (+10 once daily when the provider is connected).
   </div>
 </main>
 
@@ -241,6 +261,88 @@ button:disabled{opacity:.48;cursor:not-allowed}
     tabs.forEach(item=>item.classList.toggle('active',item===tab));
     panels.forEach(panel=>panel.classList.toggle('active',panel.id===tab.dataset.panel));
   }));
+  const startGameButton=document.getElementById('start-quick-game');
+  const gameArea=document.getElementById('quick-game-area');
+  let activeGame=null;
+
+  function renderGameQuestions(game){
+    gameArea.innerHTML='';
+    gameArea.hidden=false;
+    const form=document.createElement('form');
+    form.className='game-form';
+    game.questions.forEach((question,index)=>{
+      const fieldset=document.createElement('fieldset');
+      fieldset.className='game-question';
+      const legend=document.createElement('legend');
+      legend.textContent=(index+1)+'. '+question.prompt;
+      fieldset.appendChild(legend);
+      question.options.forEach(option=>{
+        const label=document.createElement('label');
+        label.className='game-option';
+        const input=document.createElement('input');
+        input.type='radio';
+        input.name='answer-'+question.id;
+        input.value=option.id;
+        input.required=true;
+        const text=document.createElement('span');
+        text.textContent=option.text;
+        label.append(input,text);
+        fieldset.appendChild(label);
+      });
+      form.appendChild(fieldset);
+    });
+    const submit=document.createElement('button');
+    submit.type='submit';
+    submit.className='primary';
+    submit.textContent='SUBMIT ANSWERS · EARN 5 POINTS';
+    form.appendChild(submit);
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(!activeGame)return;
+      submit.disabled=true;
+      try{
+        const answers=game.questions.map(question=>{
+          const selected=form.querySelector('input[name="answer-'+question.id+'"]:checked');
+          return {questionId:question.id,optionId:selected&&selected.value};
+        });
+        if(answers.some(answer=>!answer.optionId))throw new Error('Answer all three questions first.');
+        const result=await SEEN_API.completePointGame({sessionId:activeGame.sessionId,answers});
+        activeGame=null;
+        gameArea.innerHTML='';
+        const resultBox=document.createElement('div');
+        resultBox.className='game-result';
+        resultBox.textContent='You scored '+result.score+'/'+result.total+'. '+(result.pointsAwarded>0?'+'+result.pointsAwarded+' points added to your wallet.':'Round completed.');
+        gameArea.appendChild(resultBox);
+        await refreshWallet();
+        notify('Quick Quiz complete. Points added to your account.');
+      }catch(error){
+        notify(error.message||'Your game could not be submitted.');
+        submit.disabled=false;
+      }
+    });
+    gameArea.appendChild(form);
+  }
+
+  if(startGameButton){
+    startGameButton.addEventListener('click',async()=>{
+      if(!window.SEEN_API||!SEEN_API.getToken()){
+        notify('Sign in to play Quick Quiz and earn points.');
+        return;
+      }
+      startGameButton.disabled=true;
+      startGameButton.textContent='LOADING QUIZ…';
+      try{
+        activeGame=await SEEN_API.startPointGame();
+        renderGameQuestions(activeGame);
+      }catch(error){
+        notify(error.message||'A new game could not be started.');
+      }finally{
+        startGameButton.disabled=false;
+        startGameButton.textContent='PLAY QUICK QUIZ';
+      }
+    });
+  }
+
 
   document.querySelectorAll('[data-duration]').forEach(button=>button.addEventListener('click',async()=>{
     const duration=Number(button.dataset.duration);
