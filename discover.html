@@ -375,6 +375,40 @@
       line-height:1.6;text-align:center;
     }
 
+    /* Reviews are a dedicated full-card view, not a cramped section under the photo. */
+    #main-card.showing-reviews .swipe-card-media { display:none !important; }
+    #main-card.showing-reviews .swipe-card-details {
+      flex:1 1 100%;min-height:0;margin-top:0;border-radius:22px;
+    }
+    #main-card.showing-reviews .swipe-bio-panel {
+      flex:1 1 0%;min-height:0;overflow:hidden;padding:12px !important;
+    }
+    #main-card.showing-reviews #reviews-content {
+      display:flex !important;flex-direction:column;gap:10px;
+      width:100%;height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;
+      padding:3px 4px 14px;
+      -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    }
+    #main-card.showing-reviews .discover-review-card {
+      display:flex !important;flex:0 0 auto;flex-direction:column;align-items:stretch;
+      gap:9px;width:100%;min-width:0;box-sizing:border-box;
+      padding:13px;border-radius:14px;
+    }
+    #main-card.showing-reviews .discover-review-meta,
+    #main-card.showing-reviews .discover-review-media { width:100%;min-width:0;box-sizing:border-box; }
+    #main-card.showing-reviews .discover-review-copy {
+      display:block;width:100%;min-width:0;box-sizing:border-box;line-height:1.65;
+    }
+    #main-card.showing-reviews .discover-review-audio {
+      display:block !important;width:100% !important;max-width:100% !important;
+      min-width:0;box-sizing:border-box;align-self:stretch;
+    }
+    #main-card.showing-reviews #btn-back {
+      position:relative !important;top:auto !important;left:auto !important;
+      align-self:flex-start;margin:10px 0 8px;
+      flex:0 0 auto;
+    }
+
     #video-overlay {
       position: absolute;
       inset: 0;
@@ -794,6 +828,7 @@
   }
 
   function resetCardPanels() {
+    card.classList.remove('showing-reviews');
     videoOverlay.style.display = 'none';
     reviewBubbles.style.display = 'none';
     bioContent.style.display = 'block';
@@ -1104,6 +1139,7 @@
   }
 
   btnVideo.onclick = () => {
+    card.classList.remove('showing-reviews');
     videoOverlay.style.display = 'grid';
     reviewBubbles.style.display = 'none';
     btnBack.style.display = 'block';
@@ -1111,10 +1147,11 @@
     reviewsContent.classList.add('hidden');
   };
   btnReviews.onclick = () => {
+    card.classList.add('showing-reviews');
     bioContent.style.display = 'none';
     reviewsContent.classList.remove('hidden');
     videoOverlay.style.display = 'none';
-    reviewBubbles.style.display = 'block';
+    reviewBubbles.style.display = 'none';
     btnBack.style.display = 'block';
     if (currentProfile) {
       const token = ++reviewLoadToken;
