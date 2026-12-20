@@ -65,6 +65,7 @@ Authorization: Bearer <session-token>
 Passwords must be at least 12 characters. Registration currently creates an account immediately; email verification and password-reset delivery still need to be connected before a public launch.
 
 ### Profiles
+- `GET /api/profiles` — discover member profiles (requires sign-in; accepts optional `search` and `limit` query parameters)
 - `GET /api/profiles/:userId` — public profile
 - `PATCH /api/profiles/me` — update the signed-in member's profile
 
@@ -89,7 +90,7 @@ The API derives the reviewed member from the accepted match. Clients cannot sele
 ## Important current boundaries
 
 - This service is committed to GitHub, but it is **not live** until a host, PostgreSQL database, environment variables, and storage bucket are configured.
-- The current GitHub Pages frontend still uses its browser-local demo storage. It does not yet have a real account/login flow or the production API URL. Do not enter real member information into the demo screens.
+- The GitHub Pages login/register screen calls the API account endpoints once `api-config.js` contains the deployed Railway URL. Discovery, chat/messaging, Notifications, profile editing, and community-review screens are still browser-demo features and have not yet been migrated to the live API. Do not treat demo activity as real member activity.
 - Email verification, password resets, user blocking/reporting, moderation tools, account deletion/export, privacy/retention policy, object cleanup, automated database backups, and production monitoring are launch requirements still to be completed.
 - The in-memory rate limiter is suitable for an initial single-instance deployment; use a shared store before horizontally scaling.
 - Configure database backups and object-storage access policies before real member data is collected.
