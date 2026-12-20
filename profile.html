@@ -1350,7 +1350,26 @@
   cropStage.addEventListener('pointerup', stopCropDrag);
   cropStage.addEventListener('pointercancel', stopCropDrag);
 
+  if (uploadInput) {
+    uploadInput.addEventListener('change', async function (event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || currentSlotIndex === null) return;
 
+      if (!file.type || !file.type.startsWith('image/')) {
+        alert('Please choose an image file.');
+        uploadInput.value = '';
+        currentSlotIndex = null;
+        return;
+      }
+
+      try {
+        await openCropEditor(file);
+      } catch (error) {
+        closeCropEditor();
+        alert(error.message || 'This image could not be opened.');
+      }
+    });
+  }
 
   const dailyButton = byId('claim-daily-points');
   if (dailyButton) {
