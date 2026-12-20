@@ -1081,7 +1081,7 @@
           action:liked ? 'like' : 'nope'
         }).catch(error => {
           console.warn('Explore action could not be synced to the points ledger.',error);
-          throw error;
+          return null;
         });
       }
       const status = document.createElement('span');
