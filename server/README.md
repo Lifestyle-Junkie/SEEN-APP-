@@ -98,3 +98,26 @@ The API derives the reviewed member from the accepted match. Clients cannot sele
 ## Tests
 
 Run `npm test` for the built-in Node test suite. Database-backed endpoint tests require a configured PostgreSQL database.
+
+## Admin API foundation
+
+The admin API is protected by the existing bearer-session middleware plus a server-side role check. New accounts always receive the database default role `user`; public registration does not accept a role or admin flag.
+
+After migration `002_admin_foundation.sql` has run, promote a trusted existing account manually through Railway's PostgreSQL Console using a verified account email:
+
+```sql
+UPDATE users
+SET role = 'super_admin', updated_at = NOW()
+WHERE email = 'YOUR-VERIFIED-ACCOUNT-EMAIL'
+  AND is_active = TRUE;
+```
+
+Verify exactly one account was updated. Never expose or share Railway database credentials or console output containing secrets.
+
+Protected endpoints:
+- `GET /api/admin/me` — current admin identity and role
+- `GET /api/admin/overview` — basic operational counts
+- `GET /api/admin/users?page=1&limit=25&search=` — paginated member listing
+- `GET /api/admin/audit-logs?limit=50` — recent admin access audit events
+
+These endpoints are read-only. Member suspension, role changes, point adjustments, and other destructive admin actions should be implemented with explicit authorization rules and audit records before being enabled.
