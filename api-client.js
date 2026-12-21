@@ -170,7 +170,22 @@
     getReviews: id => request('/api/profiles/' + encodeURIComponent(id) + '/reviews'),
     createReview: data => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
     getWallet: () => isGuestMode() ? Promise.resolve(guestGetWallet()) : request('/api/points/wallet'),
-    seenAIRespond: data => request('/api/ai/respond', { method: 'POST', body: JSON.stringify(data) }),
+    seenAIRespond: async data => {
+      // Guest demo uses the live Railway AI endpoint with a local demo wallet.
+      // Only deduct demo points after the server successfully returns generated replies.
+      const guest = isGuestMode();
+      const wallet = guest ? guestGetWallet().wallet : null;
+      const cost = data && data.action === 'refine' ? 10 : data && data.action === 'regenerate' ? 10 : 25;
+      if (guest && wallet.balance < cost) throw new Error('Not enough guest demo points for this AI action.');
+      const result = await request('/api/ai/respond', { method: 'POST', body: JSON.stringify(data) });
+      if (guest) {
+        const w = guestWallet();
+        guestTx(w, -cost, 'seen_ai_demo', 'SEEN AI guest demo · ' + cost + ' points');
+        result.balance = w.balance;
+        result.cost = cost;
+      }
+      return result;
+    },
     claimPoints: kind => isGuestMode() ? Promise.resolve(guestClaimPoints(kind)) : request('/api/points/claim', { method: 'POST', body: JSON.stringify({kind}) }),
     recordDiscoveryAction: data => request('/api/points/actions', { method: 'POST', body: JSON.stringify(data) }),
     rewind: () => request('/api/points/rewind', { method: 'POST' }),
