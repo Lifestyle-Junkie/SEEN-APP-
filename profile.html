@@ -1294,7 +1294,19 @@
   }
 
   async function hydrateProfileFromApi() {
-    if (!window.SEEN_API || !SEEN_API.getToken()) { await refreshPointsWallet(); await loadProfileViewers(); return; }
+    if (!window.SEEN_API || !SEEN_API.getToken()) {
+      // Guest demo fallback: ensure the one-time 1,000-point test grant is applied
+      // when the profile loads, even if the login-page click handler was skipped.
+      try {
+        const guestResult = await SEEN_API.getWallet();
+        if (guestResult && guestResult.wallet && guestResult.wallet.guestMode && !guestResult.wallet.testGrantUsed) {
+          SEEN_API.grantGuestTestPoints();
+        }
+      } catch (error) { console.warn('Could not initialize guest demo points.', error); }
+      await refreshPointsWallet();
+      await loadProfileViewers();
+      return;
+    }
     try {
       const result = await SEEN_API.me();
       const profile = result.user || {};
