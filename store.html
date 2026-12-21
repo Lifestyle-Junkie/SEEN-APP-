@@ -89,6 +89,11 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px)) !important;}
 .nav-bar button.active-nav svg,.nav-bar button.active svg,.nav-bar .active-nav svg,.nav-bar .nav-button.active svg{color:#c4b5fd!important;filter:drop-shadow(0 0 7px rgba(196,181,253,.7))!important}
 body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
 
+
+/* Fix Store nav: its five icons are wrapped in .button-container. */
+.nav-bar .button-container{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;width:100%!important;height:100%!important;align-items:center!important;justify-items:center!important;gap:0!important;margin:0!important;padding:0!important;}
+.nav-bar .button-container>.button{width:100%!important;min-width:0!important;max-width:none!important;height:54px!important;margin:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;}
+.nav-bar{box-sizing:border-box!important;overflow:visible!important;}
 </style>
 </head>
 <body>
