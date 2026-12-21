@@ -228,7 +228,8 @@
       }
       function setBusy(next){
         busy=next;
-        analyzeButton.disabled=busy||!imageData||!hasAccount();
+        // Let guest demo users tap Generate too; runAction will explain that AI generation currently requires sign-in.
+        analyzeButton.disabled=busy||!imageData;
         regenerateButton.disabled=busy||!imageData;
         styleButton.disabled=busy||!imageData;
         document.querySelectorAll('.reply-actions button').forEach(button=>button.disabled=busy);
