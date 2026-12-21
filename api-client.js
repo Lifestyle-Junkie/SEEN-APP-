@@ -99,9 +99,12 @@
   }
   function guestGrantTestPoints() {
     const w=guestWallet();
-    if(w.testGrantUsed) throw new Error('The 1,000-point guest test grant has already been used on this browser.');
-    w.testGrantUsed=true; guestTx(w,1000,'guest_test_credit','Guest testing grant · 1,000 points');
-    return {awarded:1000,balance:w.balance};
+    // Recover a stale/partial demo grant record instead of leaving the guest at 0.
+    const hasGrantTransaction=w.transactions.some(tx=>tx.category==='guest_test_credit');
+    if(w.testGrantUsed && hasGrantTransaction) return {awarded:0,balance:w.balance,alreadyGranted:true};
+    w.testGrantUsed=true;
+    guestTx(w,1000,'guest_test_credit','Guest testing grant · 1,000 points');
+    return {awarded:1000,balance:w.balance,recovered:true};
   }
   function guestClaimPoints(kind) {
     const w=guestWallet();
