@@ -353,21 +353,19 @@
         guestLink.addEventListener('click', function (event) {
           event.preventDefault();
           try {
+            // Explicitly enter guest mode so the demo wallet is used, not a signed-in account.
+            if (window.SEEN_API && window.SEEN_API.clearSession) window.SEEN_API.clearSession();
             const wallet = window.SEEN_API && window.SEEN_API.getWallet
               ? window.SEEN_API.getWallet()
               : null;
-            // Guest demo wallet is local; grant 1,000 points only once per browser.
-            if (wallet && typeof wallet.then === 'function') {
-              wallet.then(result => {
-                if (!result.wallet.testGrantUsed) window.SEEN_API.grantGuestTestPoints();
-                window.location.href = 'discover.html';
-              }).catch(() => { window.location.href = 'discover.html'; });
-            } else {
-              window.SEEN_API.grantGuestTestPoints();
+            Promise.resolve(wallet).then(result => {
+              if (!result || !result.wallet || !result.wallet.testGrantUsed) {
+                window.SEEN_API.grantGuestTestPoints();
+              }
               window.location.href = 'discover.html';
-            }
+            }).catch(() => { window.location.href = 'discover.html'; });
           } catch (error) {
-            // If the grant was already claimed, let the guest continue with their saved demo wallet.
+            // If the grant was already claimed, continue with the saved demo wallet.
             window.location.href = 'discover.html';
           }
         });
