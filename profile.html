@@ -1159,7 +1159,8 @@
   }
 
   async function refreshPointsWallet() {
-    if (!window.SEEN_API || !SEEN_API.getToken()) { pointsWallet = null; renderPoints(); return null; }
+    if (!window.SEEN_API) { pointsWallet = null; renderPoints(); return null; }
+    // Signed-in members load their server wallet; guest mode loads the browser-local test wallet.
     try { const result = await SEEN_API.getWallet(); pointsWallet = result.wallet; renderPoints(); return pointsWallet; }
     catch (error) { console.warn('Could not load the SEEN points wallet.', error); pointsWallet = null; renderPoints(); return null; }
   }
