@@ -44,18 +44,46 @@ Replace `Postgres` in the reference with the exact display name of your database
 
 ## SEEN AI screenshot analysis (optional)
 
-SEEN AI uses an Ollama-hosted vision model through Ollama's /api/chat endpoint to read a screenshot and generate three reply suggestions. The screenshot is sent from the browser to the SEEN API and then to the configured Ollama host for processing. SEEN does not write screenshot bytes or generated conversation text to its database; point transactions record only the action and cost.
+SEEN AI uses the Ollama vision model `qwen2.5vl:7b` to read a screenshot and generate three reply suggestions. The screenshot is sent from the browser to the SEEN API and then to the configured Ollama host for processing. SEEN does not write screenshot bytes or generated conversation text to its database; point transactions record only the action and cost.
 
-To enable live generation, first run Ollama on a machine or hosting service that can handle a vision model and is reachable securely from Railway. Then add these variables to the Railway API service:
+### Development: run Ollama on your Windows PC
 
-```env
-OLLAMA_BASE_URL=https://your-ollama-host.example.com
-OLLAMA_MODEL=qwen2.5vl:7b
-```
+Ollama's local API has no built-in API-key auth, so do not tunnel port 11434 directly. This repository includes `server/local-ollama-gateway.mjs`, a small Node 18+ bridge that binds only to 127.0.0.1:8787, accepts only POST /api/chat with a long bearer secret, and forwards to local Ollama.
 
-Pull the model on the Ollama host with `ollama pull qwen2.5vl:7b`. Use a private network, authenticated reverse proxy, or equivalent protection for the Ollama endpoint; do not expose an unrestricted model server to the public internet. Ollama/model weights can be free to use under their licenses, but hosting the model for SEEN users still costs compute. The example is a vision-capable model that accepts images through Ollama's chat API.
+1. Install Node.js 18 or newer on the PC if it is not already installed.
+2. Download the gateway script from the repository to a folder on the PC, or run it from a local clone.
+3. In PowerShell, generate a strong token and set it for the current session:
+   ```powershell
+   $token = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+   $env:SEEN_OLLAMA_GATEWAY_TOKEN = $token
+   $token
+   ```
+   Copy the displayed token privately into Railway's `OLLAMA_GATEWAY_TOKEN` variable. Never commit it or post it in chat.
+4. Start the local gateway from the repository root:
+   ```powershell
+   node server/local-ollama-gateway.mjs
+   ```
+   If you downloaded the file separately, use its actual local path instead.
+5. In a second PowerShell window, start a temporary tunnel to the gateway (not to Ollama itself):
+   ```powershell
+   cloudflared tunnel --url http://localhost:8787
+   ```
+   Copy the generated `https://….trycloudflare.com` URL. Quick Tunnels are temporary and anyone can reach the URL, but the gateway rejects requests without the secret bearer token.
+6. In Railway's SEEN API service Variables, set:
+   ```env
+   OLLAMA_BASE_URL=https://YOUR-QUICK-TUNNEL.trycloudflare.com
+   OLLAMA_MODEL=qwen2.5vl:7b
+   OLLAMA_GATEWAY_TOKEN=PASTE_THE_PRIVATE_TOKEN_HERE
+   ```
+   Replace the URL with the exact URL cloudflared prints. Redeploy/restart the Railway service after changing variables.
 
-Without both variables, the SEEN AI screen still loads, but the API returns a setup message and does not charge points. The PWA manifest also registers SEEN as an image share target on compatible installed devices; screenshot upload remains available in browsers that do not support incoming app shares. The action prices are 25 points for the first analysis, 10 for regenerate, 5 for changing style, and 10 for refining one suggestion. Points are charged only after a usable AI result is returned.
+Keep both PowerShell windows open, Ollama running, and the laptop awake while testing. The Quick Tunnel URL changes when restarted, so update Railway's variable each time. This is a development bridge only—not reliable production hosting; model inference on your PC is limited by its hardware and availability.
+
+### Production
+
+For production traffic, host the model on a dedicated compute provider or use a persistent Cloudflare Tunnel with an authenticated service and stable hostname. Ollama/model weights may be free under their licenses, but running a hosted model costs compute. Never expose an unrestricted Ollama server to the public internet.
+
+Without the base URL, model, and gateway token, the SEEN AI screen still loads but the API returns a setup message and does not charge points. The PWA manifest also registers SEEN as an image share target on compatible installed devices; screenshot upload remains available in browsers that do not support incoming app shares. Action prices are 25 points for the first analysis, 10 for regenerate, 5 for changing style, and 10 for refining one suggestion. Points are charged only after a usable AI result is returned.
 
 ## 3. Add private review-media storage
 
