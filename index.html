@@ -266,7 +266,16 @@
       .slide.far.right { transform: scale(0.6) translateX(160px); }
       .logo { font-size: 3.2rem; }
     }
-  </style>
+  
+/* Stable shared bottom navigation: grid the inner row, not the nav wrapper */
+.nav-bar{position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:none!important;height:calc(76px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important;margin:0!important;padding:0 0 env(safe-area-inset-bottom,0px)!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important;background:rgba(5,5,7,.96)!important;backdrop-filter:blur(22px)!important;border-top:1px solid rgba(255,255,255,.12)!important;z-index:5000!important;transform:none!important}
+.nav-bar>.button-container,.nav-bar>.button-row{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;justify-items:center!important;gap:0!important;width:100%!important;max-width:none!important;height:76px!important;min-width:0!important;margin:0!important;padding:0!important;box-sizing:border-box!important;}
+.nav-bar>.button-container>.button,.nav-bar>.button-container>button,.nav-bar>.button-container>a,.nav-bar>.button-row>.button,.nav-bar>.button-row>button,.nav-bar>.button-row>a{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;max-width:none!important;min-width:0!important;height:54px!important;margin:0!important;padding:0!important;box-sizing:border-box!important;background:transparent!important;border:0!important;box-shadow:none!important;position:relative!important;transform:none!important;}
+.nav-bar .icon,.nav-bar svg,.nav-bar .nav-icon{display:block!important;flex:0 0 26px!important;width:26px!important;height:26px!important;max-width:26px!important;max-height:26px!important;margin:0!important;padding:0!important;opacity:1!important;}
+.nav-bar .active-nav,.nav-bar .active-nav .icon,.nav-bar .active-nav svg{color:#c4b5fd!important;filter:drop-shadow(0 0 7px rgba(196,181,253,.7))!important}
+body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
+
+</style>
 </head>
 <body>
   <div class="carousel-container">
