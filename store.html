@@ -80,6 +80,15 @@ button:disabled{opacity:.48;cursor:not-allowed}
   color:#c4b5fd !important; filter:drop-shadow(0 0 7px rgba(196,181,253,.72)) !important;
 }
 body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px)) !important;}
+
+/* Unified SEEN bottom-nav appearance and active-tab behavior */
+.nav-bar{position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:none!important;margin:0!important;height:calc(76px + env(safe-area-inset-bottom,0px))!important;min-height:calc(76px + env(safe-area-inset-bottom,0px))!important;padding:0 0 env(safe-area-inset-bottom,0px)!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;justify-items:center!important;background:rgba(5,5,7,.96)!important;backdrop-filter:blur(22px)!important;border-top:1px solid rgba(255,255,255,.12)!important;z-index:5000!important;transform:none!important}
+.nav-bar button,.nav-bar .button,.nav-bar .nav-button{width:100%!important;height:54px!important;min-width:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#fff!important;opacity:1!important;filter:none!important}
+.nav-bar svg,.nav-bar .icon,.nav-bar .nav-icon{width:26px!important;height:26px!important;color:#fff!important;opacity:1!important;filter:none!important;transition:color .16s ease,filter .16s ease!important}
+.nav-bar button.active-nav,.nav-bar button.active,.nav-bar .active-nav,.nav-bar .nav-button.active{color:#c4b5fd!important}
+.nav-bar button.active-nav svg,.nav-bar button.active svg,.nav-bar .active-nav svg,.nav-bar .nav-button.active svg{color:#c4b5fd!important;filter:drop-shadow(0 0 7px rgba(196,181,253,.7))!important}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+
 </style>
 </head>
 <body>
@@ -197,7 +206,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px)) !important;}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <nav class="nav-bar">
   <div class="button-container">
-    <button class="button active-nav"><svg class="icon" viewBox="0 0 1024 1024" fill="currentColor"><path d="M946.5 505L560.1 118.8l-25.9-25.9a31.5 31.5 0 0 0-44.4 0L77.5 505a63.9 63.9 0 0 0-18.8 46c.4 35.2 29.7 63.3 64.9 63.3h42.5V940h691.8V614.3h43.4c17.1 0 33.2-6.7 45.3-18.8a63.6 63.6 0 0 0 18.7-45.3c0-17-6.7-33.1-18.8-45.2zM568 868H456V664h112v204zm217.9-325.7V868H632V640c0-22.1-17.9-40-40-40H432c-22.1 0-40 17.9-40 40v228H238.1V542.3h-96l370-369.7 23.1 23.1L882 542.3h-96.1z"></path></svg></button>
+    <button class="button"><svg class="icon" viewBox="0 0 1024 1024" fill="currentColor"><path d="M946.5 505L560.1 118.8l-25.9-25.9a31.5 31.5 0 0 0-44.4 0L77.5 505a63.9 63.9 0 0 0-18.8 46c.4 35.2 29.7 63.3 64.9 63.3h42.5V940h691.8V614.3h43.4c17.1 0 33.2-6.7 45.3-18.8a63.6 63.6 0 0 0 18.7-45.3c0-17-6.7-33.1-18.8-45.2zM568 868H456V664h112v204zm217.9-325.7V868H632V640c0-22.1-17.9-40-40-40H432c-22.1 0-40 17.9-40 40v228H238.1V542.3h-96l370-369.7 23.1 23.1L882 542.3h-96.1z"></path></svg></button>
    
     <button class="button" onclick="window.location.href='Explore.html'">
       <svg class="icon" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
