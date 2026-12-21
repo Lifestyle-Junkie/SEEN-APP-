@@ -81,3 +81,373 @@ button:disabled{opacity:.48;cursor:not-allowed}
 }
 body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px)) !important;}
 
+/* Unified SEEN bottom-nav appearance and active-tab behavior */
+.nav-bar{position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:none!important;margin:0!important;height:calc(76px + env(safe-area-inset-bottom,0px))!important;min-height:calc(76px + env(safe-area-inset-bottom,0px))!important;padding:0 0 env(safe-area-inset-bottom,0px)!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;justify-items:center!important;background:rgba(5,5,7,.96)!important;backdrop-filter:blur(22px)!important;border-top:1px solid rgba(255,255,255,.12)!important;z-index:5000!important;transform:none!important}
+.nav-bar button,.nav-bar .button,.nav-bar .nav-button{width:100%!important;height:54px!important;min-width:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#fff!important;opacity:1!important;filter:none!important}
+.nav-bar svg,.nav-bar .icon,.nav-bar .nav-icon{width:26px!important;height:26px!important;color:#fff!important;opacity:1!important;filter:none!important;transition:color .16s ease,filter .16s ease!important}
+.nav-bar button.active-nav,.nav-bar button.active,.nav-bar .active-nav,.nav-bar .nav-button.active{color:#c4b5fd!important}
+.nav-bar button.active-nav svg,.nav-bar button.active svg,.nav-bar .active-nav svg,.nav-bar .nav-button.active svg{color:#c4b5fd!important;filter:drop-shadow(0 0 7px rgba(196,181,253,.7))!important}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topline">
+    <div><div class="eyebrow">SEEN REWARDS</div><h1>The Store</h1></div>
+    <span class="wallet-pill" id="account-state">ACCOUNT WALLET</span>
+  </header>
+
+  <section class="wallet" aria-live="polite">
+    <div class="wallet-top">
+      <div><div class="wallet-label">Your points balance</div><div class="wallet-balance"><span id="wallet-balance">—</span> <small>PTS</small></div></div>
+      <span class="wallet-pill" id="wallet-rank">SEEN MEMBER</span>
+    </div>
+    <div class="wallet-meta" id="wallet-meta">Sign in to load your secure SEEN wallet.</div>
+    <div id="guest-test-tools" style="display:none;margin-top:12px"><div class="notice" style="margin-bottom:10px">GUEST TEST MODE · This wallet is saved only in this browser and is not connected to a registered SEEN account.</div><button class="primary" id="grant-guest-test-points" type="button">ADD 1,000 TEST POINTS</button><p class="section-sub" style="margin-top:8px">One-time test grant on this browser. Use it to try wallet, daily claim, Quick Quiz, and point spending UI.</p></div>
+    <div class="boost-status" id="boost-status"></div>
+  </section>
+
+  <nav class="tabs" aria-label="Store sections">
+    <button class="tab active" data-panel="memberships" type="button">Memberships</button>
+    <button class="tab" data-panel="buy-points" type="button">Buy Points</button>
+    <button class="tab" data-panel="redeem-points" type="button">Redeem</button>
+  </nav>
+
+  <section class="panel active" id="memberships">
+    <h2 class="section-title">Choose your SEEN experience</h2>
+    <p class="section-sub">Memberships add features and a monthly points allowance. Points are granted only after subscription billing is connected and a renewal is confirmed.</p>
+    <div class="plan-grid">
+      <article class="card">
+        <div class="card-kicker">More ways to connect</div><h3>SEEN Plus</h3>
+        <div class="price">$5<small>/month</small></div>
+        <p>Unlimited daily swipes in Explore and Discover, plus 500 points per successful monthly renewal.</p>
+        <button type="button" disabled>SUBSCRIPTION CHECKOUT COMING SOON</button>
+      </article>
+      <article class="card featured">
+        <div class="card-kicker">The full experience</div><h3>SEEN Ultra</h3>
+        <div class="price">$20<small>/month</small></div>
+        <p>Unlimited daily swipes in Explore and Discover, plus 1,500 points per successful monthly renewal and the full SEEN experience.</p>
+        <button type="button" disabled>SUBSCRIPTION CHECKOUT COMING SOON</button>
+      </article>
+    </div>
+    <div class="notice" id="membership-status">Free membership includes 25 swipes per day. SEEN Plus and Ultra include unlimited swipes. Subscription checkout and automatic monthly point grants are still pending billing integration.</div>
+  </section>
+
+  <section class="panel" id="buy-points">
+    <h2 class="section-title">Add points to your wallet</h2>
+    <p class="section-sub">Choose a pack when you want more points for Rewinds, boosts, and other SEEN perks.</p>
+    <div class="package-grid">
+      <article class="card"><div class="card-kicker">Starter</div><h3>100 points</h3><div class="price">$0.99</div><p>100 points</p><button disabled>CHECKOUT COMING SOON</button></article>
+      <article class="card"><div class="card-kicker">Small pack</div><h3>300 points</h3><div class="price">$2.99</div><p>300 points</p><button disabled>CHECKOUT COMING SOON</button></article>
+      <article class="card"><div class="card-kicker">Bonus pack</div><h3>550 points</h3><div class="price">$4.99</div><p>Includes 50 bonus points.</p><button disabled>CHECKOUT COMING SOON</button></article>
+      <article class="card"><div class="card-kicker">Popular</div><h3>1,200 points</h3><div class="price">$9.99</div><p>Includes 200 bonus points.</p><button disabled>CHECKOUT COMING SOON</button></article>
+      <article class="card"><div class="card-kicker">Value pack</div><h3>2,600 points</h3><div class="price">$19.99</div><p>Includes 600 bonus points.</p><button disabled>CHECKOUT COMING SOON</button></article>
+      <article class="card"><div class="card-kicker">Big pack</div><h3>7,000 points</h3><div class="price">$49.99</div><p>Includes 2,000 bonus points.</p><button disabled>CHECKOUT COMING SOON</button></article>
+      <article class="card featured" style="grid-column:1/-1"><div class="card-kicker">Maximum value</div><h3>15,000 points</h3><div class="price">$99.00</div><p>Includes 5,100 bonus points.</p><button disabled>CHECKOUT COMING SOON</button></article>
+    </div>
+    <div class="notice">Purchases are not active yet. A payment provider and verified purchase callbacks must be connected before any money can be charged or points credited.</div>
+  </section>
+
+  <section class="panel" id="redeem-points">
+    <h2 class="section-title">Use your points</h2>
+    <p class="section-sub">Spend points on tools that help you get another chance or get noticed.</p>
+    <article class="card daily" style="margin-bottom:12px">
+      <div class="daily-copy"><strong>Daily check-in · +10 points</strong><span>Claim once per day. Points are added directly to your account wallet.</span></div>
+      <button class="primary" id="claim-daily-points" type="button">CLAIM +10</button>
+    </article>
+    <article class="card" style="margin-bottom:12px">
+      <div class="card-kicker">Play and earn · up to twice daily</div>
+      <h3>Quick Quiz · +5 points</h3>
+      <p>Answer three quick questions. Complete a round to earn 5 points. You can play twice per day.</p>
+      <button class="primary" id="start-quick-game" type="button">PLAY QUICK QUIZ</button>
+      <div id="quick-game-area" hidden></div>
+    </article>
+    <article class="card" style="margin-bottom:12px">
+      <div class="card-kicker">Rewarded video</div>
+      <h3>Watch an ad · +10 points</h3>
+      <p>Rewarded ads will be available as an optional way to earn points once SEEN's ad provider is connected.</p>
+      <button type="button" disabled>REWARDED ADS COMING SOON</button>
+    </article>
+    <article class="card" style="margin-bottom:12px">
+      <div class="card-kicker">Profile insights</div>
+      <h3>Who viewed you · 25 points each</h3>
+      <p>Reveal the identity of a hidden SEEN member who viewed your profile.</p>
+      <button class="secondary" type="button" onclick="window.location.href='profile.html'">VIEW PROFILE VISITORS</button>
+    </article>
+    <article class="card" style="margin-bottom:12px">
+      <div class="card-kicker">Undo your last pass</div><h3>Rewind · 100 points</h3>
+      <p>Undo your most recent NOPE in Explore or Discover. Rewind is available from the swipe screen and only works on your latest NOPE.</p>
+      <button class="secondary" type="button" onclick="window.location.href='discover.html'">OPEN DISCOVER</button>
+    </article>
+    <div class="card featured" style="margin-bottom:12px">
+      <div class="card-kicker">Explore + Discover</div><h3>FRONT &amp; CENTER</h3>
+      <p>One boost is designed to increase your visibility across both Explore and Discover. Activation is temporarily locked until both pages use live member profiles, so no points can be spent before the visibility placement is active.</p>
+      <div class="boost-grid">
+        <article class="card boost-card"><div class="duration">30 minutes</div><div class="cost">125 points</div><button data-duration="30" disabled>PLACEMENT COMING SOON</button></article>
+        <article class="card boost-card"><div class="duration">1 hour</div><div class="cost">225 points</div><button data-duration="60" disabled>PLACEMENT COMING SOON</button></article>
+        <article class="card boost-card"><div class="duration">3 hours</div><div class="cost">550 points</div><button data-duration="180" disabled>PLACEMENT COMING SOON</button></article>
+        <article class="card boost-card"><div class="duration">6 hours</div><div class="cost">950 points</div><button data-duration="360" disabled>PLACEMENT COMING SOON</button></article>
+        <article class="card boost-card"><div class="duration">12 hours</div><div class="cost">1,650 points</div><button data-duration="720" disabled>PLACEMENT COMING SOON</button></article>
+        <article class="card boost-card"><div class="duration">24 hours</div><div class="cost">2,700 points</div><button data-duration="1440" disabled>PLACEMENT COMING SOON</button></article>
+      </div>
+      <div class="boost-note">Only one Front &amp; Center boost can run at a time. Activating starts the clock immediately.</div>
+    </div>
+    <h2 class="section-title" style="margin-top:22px">Your activity</h2>
+    <p class="section-sub">Recent point credits and spending from your account ledger.</p>
+    <div id="transactions" class="transaction-list"><div class="empty">Sign in to see your points activity.</div></div>
+  </section>
+
+  <div class="notice" id="earn-note">
+    Earn points: daily check-in (+10), Quick Quiz (+5 per completed game, twice daily), complete your bio (+40 once), add 3 interests (+25 once), verified meetup reviews (+25, up to 4 eligible reviews per month), and rewarded ads (+10 once daily when the provider is connected).
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<nav class="nav-bar">
+  <div class="button-container">
+    <button class="button"><svg class="icon" viewBox="0 0 1024 1024" fill="currentColor"><path d="M946.5 505L560.1 118.8l-25.9-25.9a31.5 31.5 0 0 0-44.4 0L77.5 505a63.9 63.9 0 0 0-18.8 46c.4 35.2 29.7 63.3 64.9 63.3h42.5V940h691.8V614.3h43.4c17.1 0 33.2-6.7 45.3-18.8a63.6 63.6 0 0 0 18.7-45.3c0-17-6.7-33.1-18.8-45.2zM568 868H456V664h112v204zm217.9-325.7V868H632V640c0-22.1-17.9-40-40-40H432c-22.1 0-40 17.9-40 40v228H238.1V542.3h-96l370-369.7 23.1 23.1L882 542.3h-96.1z"></path></svg></button>
+   
+    <button class="button" onclick="window.location.href='Explore.html'">
+      <svg class="icon" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+    </button>
+   
+    <button class="button" type="button" aria-label="SEEN AI" title="SEEN AI" onclick="window.location.href='seen-ai.html'"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.7 6.3L20 11l-6.3 1.7L12 19l-1.7-6.3L4 11l6.3-1.7L12 3Z"/><path d="m19 14 .7 2.3L22 17l-2.3.7L19 20l-.7-2.3L16 17l2.3-.7L19 14Z"/></svg></button><button class="button" onclick="window.location.href='profile.html'">
+      <svg class="icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5a5.5 5.5 0 0 1 3.096 10.047 9.005 9.005 0 0 1 5.9 8.181.75.75 0 1 1-1.499.044 7.5 7.5 0 0 0-14.993 0 .75.75 0 0 1-1.5-.045 9.005 9.005 0 0 1 5.9-8.18A5.5 5.5 0 0 1 12 2.5ZM8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0Z"></path></svg>
+    </button>
+   
+    <button class="button active-nav" aria-current="page">
+      <svg class="icon" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle></svg>
+    </button>
+  </div>
+</nav>
+<script src="api-config.js"></script>
+<script src="api-client.js"></script>
+<script>
+(function(){
+  'use strict';
+  const tabs=[...document.querySelectorAll('.tab')];
+  const panels=[...document.querySelectorAll('.panel')];
+  const toast=document.getElementById('toast');
+  let wallet=null, toastTimer=null, timerId=null;
+
+  function notify(message){
+    toast.textContent=message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>toast.classList.remove('show'),2600);
+  }
+  function formatNumber(value){return Number(value||0).toLocaleString();}
+  function rankFor(total){
+    const ranks=[['NEWCOMER',0],['RISING',250],['FRONT & CENTER',750],['ICON',1500],['LEGEND',2500]];
+    let current=ranks[0][0];
+    ranks.forEach(([name,floor])=>{if(Number(total)>=floor)current=name;});
+    return current;
+  }
+  function renderWallet(){
+    if(!wallet)return;
+    document.getElementById('wallet-balance').textContent=formatNumber(wallet.balance);
+    document.getElementById('wallet-rank').textContent=rankFor(wallet.lifetimeEarned);
+    document.getElementById('wallet-meta').textContent=wallet.guestMode ? formatNumber(wallet.lifetimeEarned)+' guest test points earned · stored on this browser only' : formatNumber(wallet.lifetimeEarned)+' lifetime points earned · synced to your SEEN account';
+    document.getElementById('guest-test-tools').style.display=wallet.guestMode?'block':'none';
+    document.getElementById('account-state').textContent=wallet.guestMode?'GUEST TEST WALLET':'WALLET CONNECTED';
+    const testGrant=document.getElementById('grant-guest-test-points');
+    if(testGrant){testGrant.disabled=Boolean(wallet.testGrantUsed);testGrant.textContent=wallet.testGrantUsed?'TEST GRANT ALREADY USED':'ADD 1,000 TEST POINTS';}
+    document.getElementById('account-state').textContent='WALLET CONNECTED';
+    const membership=wallet.membership||{plan:'free',active:false};
+    const swipeInfo=wallet.swipes||{used:0,limit:25,remaining:25,unlimited:false};
+    const membershipStatus=document.getElementById('membership-status');
+    if(membershipStatus) {
+      const planLabel=membership.plan==='ultra'?'SEEN ULTRA':membership.plan==='plus'?'SEEN PLUS':'FREE MEMBER';
+      membershipStatus.textContent=membership.active
+        ? planLabel+' active · Unlimited swipes in Explore + Discover. '+formatNumber(membership.plan==='ultra'?1500:500)+' monthly points are reserved for confirmed billing renewals.'
+        : 'FREE MEMBER · '+formatNumber(swipeInfo.remaining)+' of 25 daily swipes remaining. SEEN Plus and Ultra include unlimited swipes; checkout and automatic monthly point grants are pending billing integration.';
+    }
+
+    const status=document.getElementById('boost-status');
+    if(wallet.activeBoost){
+      status.style.display='block';
+      renderBoostTimer();
+    }else{
+      status.style.display='none';
+      document.querySelectorAll('[data-duration]').forEach(button=>{
+        if(wallet.guestMode){const costs={30:125,60:225,180:550,360:950,720:1650,1440:2700};button.disabled=wallet.balance<costs[Number(button.dataset.duration)];button.textContent='ACTIVATE TEST BOOST';}
+        else{button.disabled=true;button.textContent='PLACEMENT COMING SOON';}
+      });
+    }
+    const dailyButton=document.getElementById('claim-daily-points');
+    if(dailyButton){
+      const claimed=Boolean(wallet.rewards&&wallet.rewards.dailyCheckin);
+      dailyButton.disabled=claimed;
+      dailyButton.textContent=claimed?'CLAIMED TODAY':'CLAIM +10';
+    }
+    renderTransactions();
+  }
+  function renderBoostTimer(){
+    const boost=wallet&&wallet.activeBoost;
+    const status=document.getElementById('boost-status');
+    if(!boost){status.style.display='none';return;}
+    const end=new Date(boost.endsAt).getTime();
+    const remaining=Math.max(0,end-Date.now());
+    if(remaining<=0){status.style.display='none';refreshWallet();return;}
+    const hours=Math.floor(remaining/3600000);
+    const minutes=Math.floor((remaining%3600000)/60000);
+    const seconds=Math.floor((remaining%60000)/1000);
+    status.textContent='✦ FRONT & CENTER ACTIVE ON EXPLORE + DISCOVER · '+[hours,minutes,seconds].map(v=>String(v).padStart(2,'0')).join(':')+' remaining';
+    document.querySelectorAll('[data-duration]').forEach(button=>{button.disabled=true;button.textContent='BOOST ACTIVE';});
+  }
+  function renderTransactions(){
+    const root=document.getElementById('transactions');
+    const entries=wallet.transactions||[];
+    if(!entries.length){root.innerHTML='<div class="empty">Your points activity will appear here.</div>';return;}
+    root.innerHTML='';
+    entries.forEach(entry=>{
+      const row=document.createElement('div');row.className='transaction';
+      const copy=document.createElement('div');
+      const title=document.createElement('strong');title.textContent=entry.description;
+      const date=document.createElement('small');date.textContent=new Date(entry.createdAt).toLocaleString();
+      copy.append(title,date);
+      const amount=document.createElement('span');amount.className='amount '+(entry.amount>=0?'positive':'negative');
+      amount.textContent=(entry.amount>0?'+':'')+formatNumber(entry.amount)+' pts';
+      row.append(copy,amount);root.appendChild(row);
+    });
+  }
+  async function refreshWallet(){
+    if(!window.SEEN_API||!SEEN_API.getToken()){
+      document.getElementById('wallet-balance').textContent='—';
+      document.getElementById('wallet-meta').textContent='Sign in from the SEEN login page to connect your account wallet.';
+      document.getElementById('account-state').textContent='SIGN IN REQUIRED';
+      document.querySelectorAll('[data-duration]').forEach(button=>button.disabled=true);
+      const dailyButton=document.getElementById('claim-daily-points');
+      if(dailyButton){dailyButton.disabled=true;dailyButton.textContent='SIGN IN TO CLAIM';}
+      return;
+    }
+    try{
+      const result=await SEEN_API.getWallet();wallet=result.wallet;renderWallet();
+      if(timerId)clearInterval(timerId);
+      timerId=setInterval(renderBoostTimer,1000);
+    }catch(error){
+      document.getElementById('wallet-meta').textContent=error.message||'Could not load your points wallet.';
+      document.getElementById('account-state').textContent='WALLET UNAVAILABLE';
+    }
+  }
+
+  tabs.forEach(tab=>tab.addEventListener('click',()=>{
+    tabs.forEach(item=>item.classList.toggle('active',item===tab));
+    panels.forEach(panel=>panel.classList.toggle('active',panel.id===tab.dataset.panel));
+  }));
+  const startGameButton=document.getElementById('start-quick-game');
+  const gameArea=document.getElementById('quick-game-area');
+  let activeGame=null;
+
+  function renderGameQuestions(game){
+    gameArea.innerHTML='';
+    gameArea.hidden=false;
+    const form=document.createElement('form');
+    form.className='game-form';
+    game.questions.forEach((question,index)=>{
+      const fieldset=document.createElement('fieldset');
+      fieldset.className='game-question';
+      const legend=document.createElement('legend');
+      legend.textContent=(index+1)+'. '+question.prompt;
+      fieldset.appendChild(legend);
+      question.options.forEach(option=>{
+        const label=document.createElement('label');
+        label.className='game-option';
+        const input=document.createElement('input');
+        input.type='radio';
+        input.name='answer-'+question.id;
+        input.value=option.id;
+        input.required=true;
+        const text=document.createElement('span');
+        text.textContent=option.text;
+        label.append(input,text);
+        fieldset.appendChild(label);
+      });
+      form.appendChild(fieldset);
+    });
+    const submit=document.createElement('button');
+    submit.type='submit';
+    submit.className='primary';
+    submit.textContent='SUBMIT ANSWERS · EARN 5 POINTS';
+    form.appendChild(submit);
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(!activeGame)return;
+      submit.disabled=true;
+      try{
+        const answers=game.questions.map(question=>{
+          const selected=form.querySelector('input[name="answer-'+question.id+'"]:checked');
+          return {questionId:question.id,optionId:selected&&selected.value};
+        });
+        if(answers.some(answer=>!answer.optionId))throw new Error('Answer all three questions first.');
+        const result=await SEEN_API.completePointGame({sessionId:activeGame.sessionId,answers});
+        activeGame=null;
+        gameArea.innerHTML='';
+        const resultBox=document.createElement('div');
+        resultBox.className='game-result';
+        resultBox.textContent='You scored '+result.score+'/'+result.total+'. '+(result.pointsAwarded>0?'+'+result.pointsAwarded+' points added to your wallet.':'Round completed.');
+        gameArea.appendChild(resultBox);
+        await refreshWallet();
+        notify('Quick Quiz complete. Points added to your account.');
+      }catch(error){
+        notify(error.message||'Your game could not be submitted.');
+        submit.disabled=false;
+      }
+    });
+    gameArea.appendChild(form);
+  }
+
+  if(startGameButton){
+    startGameButton.addEventListener('click',async()=>{
+      if(!window.SEEN_API||!SEEN_API.getToken()){
+        notify('Sign in to play Quick Quiz and earn points.');
+        return;
+      }
+      startGameButton.disabled=true;
+      startGameButton.textContent='LOADING QUIZ…';
+      try{
+        activeGame=await SEEN_API.startPointGame();
+        renderGameQuestions(activeGame);
+      }catch(error){
+        notify(error.message||'A new game could not be started.');
+      }finally{
+        startGameButton.disabled=false;
+        startGameButton.textContent='PLAY QUICK QUIZ';
+      }
+    });
+  }
+
+
+  document.querySelectorAll('[data-duration]').forEach(button=>button.addEventListener('click',async()=>{
+    const duration=Number(button.dataset.duration);
+    button.disabled=true;button.textContent='ACTIVATING…';
+    try{
+      const result=await SEEN_API.startFrontAndCenter(duration);
+      notify('Front & Center is active on Explore and Discover.');
+      await refreshWallet();
+    }catch(error){
+      notify(error.message||'Your boost could not be activated.');
+      button.disabled=false;button.textContent='ACTIVATE';
+      if(error.message&&/sign in/i.test(error.message))window.location.href='index.html';
+    }
+  }));
+
+  document.getElementById('grant-guest-test-points').addEventListener('click',async()=>{
+    const button=document.getElementById('grant-guest-test-points');button.disabled=true;
+    try{const result=SEEN_API.grantGuestTestPoints();notify('+'+formatNumber(result.awarded)+' guest test points added.');await refreshWallet();}
+    catch(error){notify(error.message||'Could not add guest test points.');button.disabled=false;}
+  });
+
+  document.getElementById('claim-daily-points').addEventListener('click',async()=>{
+    const button=document.getElementById('claim-daily-points');
+    button.disabled=true;
+    try{await SEEN_API.claimPoints('daily');notify('+10 points added to your wallet.');await refreshWallet();}
+    catch(error){notify(error.message||'Could not claim daily points.');button.disabled=false;}
+  });
+
+  refreshWallet();
+})();
+</script>
+</body>
+</html>
