@@ -140,18 +140,23 @@ router.post('/respond', aiLimiter, async (req,res,next) => {
     }
 
     const price = actionConfig[data.action];
-    // Only authenticated accounts have a server-side wallet and idempotency record.
+    // Treat a request as signed in only when auth middleware supplied a valid user ID.
     // Guest demo points are tracked locally by the frontend.
-    const idempotencyKey = req.user ? 'seen-ai:'+req.user.id+':'+data.requestId : null;
-    if (req.user) {
+    const userId = req.user?.id;
+    const authenticatedUser = typeof userId === 'string' && userId.length > 0;
+    if (req.get('authorization') && !authenticatedUser) {
+      return res.status(401).json({error:'Your session could not be verified. Please sign in again.'});
+    }
+    const idempotencyKey = authenticatedUser ? 'seen-ai:'+userId+':'+data.requestId : null;
+    if (authenticatedUser) {
       const previousRequest = await pool.query(
         'SELECT id FROM point_transactions WHERE user_id=$1 AND idempotency_key=$2 LIMIT 1',
-        [req.user.id,idempotencyKey]
+        [userId,idempotencyKey]
       );
       if (previousRequest.rowCount) {
         return res.status(409).json({error:'This SEEN AI request has already been used. Start a new request.'});
       }
-      const currentWallet = await withTransaction(client => ensureWallet(client,req.user.id));
+      const currentWallet = await withTransaction(client => ensureWallet(client,userId));
       if (Number(currentWallet.balance) < price.cost) {
         return res.status(402).json({error:'You need '+price.cost+' points for this SEEN AI action.',balance:Number(currentWallet.balance),required:price.cost});
       }
@@ -192,14 +197,14 @@ router.post('/respond', aiLimiter, async (req,res,next) => {
       };
     }
 
-    if (!req.user) {
+    if (!authenticatedUser) {
       return res.json({...responseData,action:data.action,cost:price.cost,guestMode:true});
     }
 
     const charge = await withTransaction(async client => {
       const debit = await debitPoints(
         client,
-        req.user.id,
+        userId,
         price.cost,
         price.category,
         price.description,
