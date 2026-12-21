@@ -90,7 +90,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px)) !important;}
 body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
 
 
-/* Fix Store nav: its five icons are wrapped in .button-container. */
+/* Fix Store nav: parent must not grid-place its single wrapper into column one. */
 .nav-bar .button-container{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;width:100%!important;height:100%!important;align-items:center!important;justify-items:center!important;gap:0!important;margin:0!important;padding:0!important;}
 .nav-bar .button-container>.button{width:100%!important;min-width:0!important;max-width:none!important;height:54px!important;margin:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;}
 .nav-bar{box-sizing:border-box!important;overflow:visible!important;}
@@ -456,3 +456,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
 </script>
 </body>
 </html>
+<style id="store-nav-layout-final-fix">
+.nav-bar{display:flex!important;align-items:stretch!important;justify-content:center!important;}
+.nav-bar>.button-container{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;width:100%!important;max-width:100%!important;flex:1 1 100%!important;}
+.nav-bar>.button-container>.button{width:100%!important;max-width:100%!important;}
+</style>
