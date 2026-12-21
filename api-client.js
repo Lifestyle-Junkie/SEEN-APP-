@@ -67,7 +67,89 @@
     catch { return null; }
   }
 
+
+  const GUEST_KEY = 'seen_guest_test_wallet_v1';
+  const GUEST_ID_KEY = 'seen_guest_test_id';
+  function isGuestMode() { return !getToken(); }
+  function guestId() {
+    let id = localStorage.getItem(GUEST_ID_KEY);
+    if (!id) { id = crypto.randomUUID(); localStorage.setItem(GUEST_ID_KEY, id); }
+    return id;
+  }
+  function guestWallet() {
+    let wallet = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null');
+    if (!wallet || wallet.guestId !== guestId()) {
+      wallet = { guestId: guestId(), balance: 0, lifetimeEarned: 0, transactions: [], rewards: { dailyCheckin: false }, activeBoost: null, testGrantUsed: false, gamesToday: 0, lastGameDay: '' };
+      localStorage.setItem(GUEST_KEY, JSON.stringify(wallet));
+    }
+    return wallet;
+  }
+  function saveGuestWallet(wallet) { localStorage.setItem(GUEST_KEY, JSON.stringify(wallet)); return wallet; }
+  function guestTx(wallet, amount, category, description) {
+    wallet.balance += amount;
+    if (amount > 0) wallet.lifetimeEarned += amount;
+    wallet.transactions.unshift({ id: crypto.randomUUID(), amount, category, description, createdAt: new Date().toISOString() });
+    wallet.transactions = wallet.transactions.slice(0,30);
+    saveGuestWallet(wallet);
+    return wallet;
+  }
+  function guestGetWallet() {
+    const w = guestWallet();
+    return { wallet: { balance:w.balance, lifetimeEarned:w.lifetimeEarned, transactions:w.transactions, rewards:w.rewards, activeBoost:w.activeBoost, membership:{plan:'guest-test',active:false}, swipes:{used:0,limit:25,remaining:25,unlimited:false}, guestMode:true, testGrantUsed:w.testGrantUsed } };
+  }
+  function guestGrantTestPoints() {
+    const w=guestWallet();
+    if(w.testGrantUsed) throw new Error('The 1,000-point guest test grant has already been used on this browser.');
+    w.testGrantUsed=true; guestTx(w,1000,'guest_test_credit','Guest testing grant · 1,000 points');
+    return {awarded:1000,balance:w.balance};
+  }
+  function guestClaimPoints(kind) {
+    const w=guestWallet();
+    if(kind!=='daily') throw new Error('This guest test currently supports the daily points claim.');
+    const today=new Date().toISOString().slice(0,10);
+    if(w.rewards.dailyCheckinDate===today) throw new Error('Daily check-in already claimed today.');
+    w.rewards.dailyCheckinDate=today; w.rewards.dailyCheckin=true;
+    guestTx(w,10,'daily_checkin','Guest test daily check-in');
+    return {awarded:10,balance:w.balance};
+  }
+  function guestStartGame() {
+    const w=guestWallet(), today=new Date().toISOString().slice(0,10);
+    if(w.lastGameDay!==today){w.lastGameDay=today;w.gamesToday=0;}
+    if(w.gamesToday>=2) throw new Error('Guest test limit: two quiz plays per day.');
+    w.gamesToday++;
+    const questions=[
+      {id:'planet',prompt:'Which planet is the largest in our solar system?',options:[{id:'a',text:'Mars'},{id:'b',text:'Jupiter'},{id:'c',text:'Venus'}],answerId:'b'},
+      {id:'ocean',prompt:'Which ocean is the largest?',options:[{id:'a',text:'Pacific Ocean'},{id:'b',text:'Atlantic Ocean'},{id:'c',text:'Indian Ocean'}],answerId:'a'},
+      {id:'color',prompt:'Which two colors make green when mixed?',options:[{id:'a',text:'Red and blue'},{id:'b',text:'Yellow and blue'},{id:'c',text:'Red and yellow'}],answerId:'b'},
+      {id:'days',prompt:'How many days are in a leap year?',options:[{id:'a',text:'365'},{id:'b',text:'366'},{id:'c',text:'364'}],answerId:'b'},
+      {id:'hexagon',prompt:'How many sides does a hexagon have?',options:[{id:'a',text:'Five'},{id:'b',text:'Seven'},{id:'c',text:'Six'}],answerId:'c'},
+      {id:'light',prompt:'What is the closest star to Earth?',options:[{id:'a',text:'The Sun'},{id:'b',text:'Sirius'},{id:'c',text:'Polaris'}],answerId:'a'}
+    ];
+    const picked=questions.sort(()=>Math.random()-.5).slice(0,3).map(q=>({...q,options:q.options.sort(()=>Math.random()-.5)}));
+    saveGuestWallet(w); return {sessionId:'guest-'+crypto.randomUUID(),questions:picked.map(({answerId,...q})=>q),_answers:picked.map(q=>({questionId:q.id,answerId:q.answerId}))};
+  }
+  let guestGameAnswers=null;
+  function guestCompleteGame(data) {
+    if(!guestGameAnswers) throw new Error('Start a guest quiz before submitting answers.');
+    const score=guestGameAnswers.reduce((n,q)=>n+(data.answers.find(a=>a.questionId===q.questionId)?.optionId===q.answerId?1:0),0);
+    guestGameAnswers=null; const w=guestWallet(); guestTx(w,5,'mini_game','Guest test Quick Quiz completed');
+    return {score,total:3,pointsAwarded:5,balance:w.balance};
+  }
+  function guestBoost(durationMinutes) {
+    const costs={30:125,60:225,180:550,360:950,720:1650,1440:2700};
+    const w=guestWallet(), cost=costs[durationMinutes];
+    if(!cost) throw new Error('Choose a supported boost duration.');
+    if(w.activeBoost && new Date(w.activeBoost.endsAt)>new Date()) throw new Error('A guest test boost is already active.');
+    if(w.balance<cost) throw new Error('Not enough guest test points.');
+    guestTx(w,-cost,'front_and_center_boost','Guest test Front & Center boost');
+    w.activeBoost={id:'guest-boost',durationMinutes,pointsSpent:cost,startsAt:new Date().toISOString(),endsAt:new Date(Date.now()+durationMinutes*60000).toISOString()};
+    saveGuestWallet(w); return {boost:w.activeBoost,balance:w.balance};
+  }
+
   window.SEEN_API = Object.freeze({
+    isGuestMode,
+    getGuestId: guestId,
+    grantGuestTestPoints: guestGrantTestPoints,
     isConfigured,
     request,
     getToken,
@@ -84,14 +166,14 @@
     revealProfileViewer: viewId => request('/api/profiles/me/views/' + encodeURIComponent(viewId) + '/reveal', { method: 'POST' }),
     getReviews: id => request('/api/profiles/' + encodeURIComponent(id) + '/reviews'),
     createReview: data => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
-    getWallet: () => request('/api/points/wallet'),
+    getWallet: () => isGuestMode() ? Promise.resolve(guestGetWallet()) : request('/api/points/wallet'),
     seenAIRespond: data => request('/api/ai/respond', { method: 'POST', body: JSON.stringify(data) }),
-    claimPoints: kind => request('/api/points/claim', { method: 'POST', body: JSON.stringify({kind}) }),
+    claimPoints: kind => isGuestMode() ? Promise.resolve(guestClaimPoints(kind)) : request('/api/points/claim', { method: 'POST', body: JSON.stringify({kind}) }),
     recordDiscoveryAction: data => request('/api/points/actions', { method: 'POST', body: JSON.stringify(data) }),
     rewind: () => request('/api/points/rewind', { method: 'POST' }),
-    startFrontAndCenter: durationMinutes => request('/api/points/boost', { method: 'POST', body: JSON.stringify({durationMinutes}) }),
-    startPointGame: () => request('/api/points/games/start', { method: 'POST' }),
-    completePointGame: data => request('/api/points/games/complete', { method: 'POST', body: JSON.stringify(data) }),
+    startFrontAndCenter: durationMinutes => isGuestMode() ? Promise.resolve(guestBoost(durationMinutes)) : request('/api/points/boost', { method: 'POST', body: JSON.stringify({durationMinutes}) }),
+    startPointGame: () => isGuestMode() ? Promise.resolve(guestStartGame()).then(game => { guestGameAnswers=game._answers; delete game._answers; return game; }) : request('/api/points/games/start', { method: 'POST' }),
+    completePointGame: data => isGuestMode() ? Promise.resolve(guestCompleteGame(data)) : request('/api/points/games/complete', { method: 'POST', body: JSON.stringify(data) }),
     updateMyProfile: data => request('/api/profiles/me', { method: 'PATCH', body: JSON.stringify(data) })
   });
 })();
