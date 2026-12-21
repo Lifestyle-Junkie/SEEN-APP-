@@ -212,12 +212,12 @@
         return Boolean(window.SEEN_API&&SEEN_API.isConfigured()&&SEEN_API.getToken());
       }
       async function refreshWallet(){
-        if(!window.SEEN_API||!SEEN_API.isConfigured()||!SEEN_API.getToken()){
-          walletBalance.textContent='SIGN IN';
+        if(!window.SEEN_API||!SEEN_API.isConfigured()){
+          walletBalance.textContent='— PTS';
           signinNote.style.display='block';
           return;
         }
-        signinNote.style.display='none';
+        signinNote.style.display=SEEN_API.getToken()?'none':'block';
         try{
           const result=await SEEN_API.getWallet();
           walletBalance.textContent=Number(result.wallet.balance).toLocaleString()+' PTS';
@@ -368,7 +368,7 @@
       async function runAction(action,options){
         if(busy)return;
         if(!imageData){setStatus('Upload a screenshot first.',true);return;}
-        if(!hasAccount()){setStatus('Sign in to use SEEN AI and your points.',true);signinNote.style.display='block';return;}
+        if(!window.SEEN_API||!SEEN_API.isConfigured()){setStatus('SEEN AI API is not configured.',true);return;}
         const settings=options||{};
         const payload={
           action:action,
