@@ -221,7 +221,10 @@ button:disabled{opacity:.48;cursor:not-allowed}
       renderBoostTimer();
     }else{
       status.style.display='none';
-      document.querySelectorAll('[data-duration]').forEach(button=>{button.disabled=true;button.textContent='PLACEMENT COMING SOON';});
+      document.querySelectorAll('[data-duration]').forEach(button=>{
+        if(wallet.guestMode){const costs={30:125,60:225,180:550,360:950,720:1650,1440:2700};button.disabled=wallet.balance<costs[Number(button.dataset.duration)];button.textContent='ACTIVATE TEST BOOST';}
+        else{button.disabled=true;button.textContent='PLACEMENT COMING SOON';}
+      });
     }
     const dailyButton=document.getElementById('claim-daily-points');
     if(dailyButton){
@@ -381,7 +384,13 @@ button:disabled{opacity:.48;cursor:not-allowed}
     }
   }));
 
-  document.getElementById('grant-guest-test-points').addEventListener('click',async()=>{\n    const button=document.getElementById('grant-guest-test-points');button.disabled=true;\n    try{const result=SEEN_API.grantGuestTestPoints();notify('+'+formatNumber(result.awarded)+' guest test points added.');await refreshWallet();}\n    catch(error){notify(error.message||'Could not add guest test points.');button.disabled=false;}\n  });\n\n  document.getElementById('claim-daily-points').addEventListener('click',async()=>{
+  document.getElementById('grant-guest-test-points').addEventListener('click',async()=>{
+    const button=document.getElementById('grant-guest-test-points');button.disabled=true;
+    try{const result=SEEN_API.grantGuestTestPoints();notify('+'+formatNumber(result.awarded)+' guest test points added.');await refreshWallet();}
+    catch(error){notify(error.message||'Could not add guest test points.');button.disabled=false;}
+  });
+
+  document.getElementById('claim-daily-points').addEventListener('click',async()=>{
     const button=document.getElementById('claim-daily-points');
     button.disabled=true;
     try{await SEEN_API.claimPoints('daily');notify('+10 points added to your wallet.');await refreshWallet();}
