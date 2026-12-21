@@ -142,7 +142,7 @@ router.post('/respond', aiLimiter, async (req,res,next) => {
     const price = actionConfig[data.action];
     // Treat a request as signed in only when auth middleware supplied a valid user ID.
     // Guest demo points are tracked locally by the frontend.
-    const userId = req.user?.id;
+    const userId = req.user && typeof req.user === 'object' ? req.user.id : undefined;
     const authenticatedUser = typeof userId === 'string' && userId.length > 0;
     if (req.get('authorization') && !authenticatedUser) {
       return res.status(401).json({error:'Your session could not be verified. Please sign in again.'});
