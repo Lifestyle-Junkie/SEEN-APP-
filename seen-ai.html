@@ -75,7 +75,7 @@
     .secondary-button{flex:1;border:1px solid rgba(196,181,253,.3);background:rgba(167,139,250,.1);color:#e6ddfa;border-radius:12px;padding:11px 7px;font-size:9px;font-weight:800;cursor:pointer}
     .secondary-button span{color:#bba6f5}
     .empty-note{font-size:9px;color:#857d93;text-align:center;padding:10px 4px}
-    .nav-bar{position:absolute;bottom:0;left:0;right:0;height:calc(76px + env(safe-area-inset-bottom,0px));padding:0 12px env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;background:rgba(7,6,11,.94);backdrop-filter:blur(22px);border-top:1px solid rgba(255,255,255,.1);z-index:20}
+    .nav-bar{position:fixed;bottom:0;left:0;right:0;height:calc(76px + env(safe-area-inset-bottom,0px));padding:0 12px env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;background:rgba(7,6,11,.94);backdrop-filter:blur(22px);border-top:1px solid rgba(255,255,255,.1);z-index:20}
     .nav-button{appearance:none;border:0;background:none;color:#8d849f;width:100%;height:54px;display:flex;align-items:center;justify-content:center;cursor:pointer}
     .nav-button svg{width:25px;height:25px;filter:drop-shadow(0 0 4px rgba(167,139,250,.2))}
     .nav-button.active{color:#c4b5fd;filter:drop-shadow(0 0 7px rgba(196,181,253,.7))}
@@ -84,7 +84,16 @@
     .signin-note{display:none;border:1px solid rgba(255,196,134,.2);background:rgba(255,196,134,.07);color:#e8c8a6;border-radius:12px;padding:10px 12px;font-size:9px;line-height:1.5;margin-bottom:12px}
     @media(min-width:700px){.app-shell{border-left:1px solid rgba(255,255,255,.04);border-right:1px solid rgba(255,255,255,.04)}}
     @media(max-width:360px){.scroll-area{padding-left:12px;padding-right:12px}.panel{padding:13px}.brand{font-size:22px}.tone-grid{gap:5px}.tone-choice{font-size:8px}}
-  </style>
+  
+/* Unified SEEN bottom-nav appearance and active-tab behavior */
+.nav-bar{position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:none!important;margin:0!important;height:calc(76px + env(safe-area-inset-bottom,0px))!important;min-height:calc(76px + env(safe-area-inset-bottom,0px))!important;padding:0 0 env(safe-area-inset-bottom,0px)!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;justify-items:center!important;background:rgba(5,5,7,.96)!important;backdrop-filter:blur(22px)!important;border-top:1px solid rgba(255,255,255,.12)!important;z-index:5000!important;transform:none!important}
+.nav-bar button,.nav-bar .button,.nav-bar .nav-button{width:100%!important;height:54px!important;min-width:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#fff!important;opacity:1!important;filter:none!important}
+.nav-bar svg,.nav-bar .icon,.nav-bar .nav-icon{width:26px!important;height:26px!important;color:#fff!important;opacity:1!important;filter:none!important;transition:color .16s ease,filter .16s ease!important}
+.nav-bar button.active-nav,.nav-bar button.active,.nav-bar .active-nav,.nav-bar .nav-button.active{color:#c4b5fd!important}
+.nav-bar button.active-nav svg,.nav-bar button.active svg,.nav-bar .active-nav svg,.nav-bar .nav-button.active svg{color:#c4b5fd!important;filter:drop-shadow(0 0 7px rgba(196,181,253,.7))!important}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+
+</style>
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     if ('serviceWorker' in navigator) {
