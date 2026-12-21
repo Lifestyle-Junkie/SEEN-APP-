@@ -1299,7 +1299,7 @@
       // when the profile loads, even if the login-page click handler was skipped.
       try {
         const guestResult = await SEEN_API.getWallet();
-        if (guestResult && guestResult.wallet && guestResult.wallet.guestMode && !guestResult.wallet.testGrantUsed) {
+        if (guestResult && guestResult.wallet && guestResult.wallet.guestMode && Number(guestResult.wallet.balance || 0) < 1000) {
           SEEN_API.grantGuestTestPoints();
         }
       } catch (error) { console.warn('Could not initialize guest demo points.', error); }
