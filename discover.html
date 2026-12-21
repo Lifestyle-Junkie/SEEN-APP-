@@ -35,6 +35,10 @@
       z-index: 2000;
       padding-top: env(safe-area-inset-top);
     }
+
+    .guest-points-pill { position:fixed; top:76px; left:50%; transform:translateX(-50%); z-index:2100; display:none; align-items:center; gap:7px; padding:7px 13px; border:1px solid rgba(196,181,253,.42); border-radius:999px; background:rgba(18,15,28,.92); color:#e9ddff; font:800 11px/1 'Poppins',sans-serif; box-shadow:0 0 16px rgba(167,139,250,.18); cursor:pointer; white-space:nowrap; }
+    .guest-points-pill span { color:#c4b5fd; font-size:13px; }
+    .guest-points-pill[hidden] { display:none !important; }
     .logo-text {
       font-weight: 900;
       font-size: 1.8rem;
@@ -640,6 +644,20 @@
 </style>
 <script src="api-config.js"></script>
 <script src="api-client.js"></script>
+<script>
+(function(){
+  const pill=document.getElementById('guest-points-pill');
+  const balance=document.getElementById('guest-points-balance');
+  if(!pill||!window.SEEN_API||!window.SEEN_API.isGuestMode()) return;
+  pill.style.display='inline-flex';
+  pill.addEventListener('click',()=>{window.location.href='store.html';});
+  window.SEEN_API.getWallet().then(result=>{
+    const wallet=result&&result.wallet;
+    if(wallet&&wallet.guestMode){balance.textContent=Number(wallet.balance||0).toLocaleString();pill.title='Guest testing wallet · Tap to open Store';}
+  }).catch(()=>{balance.textContent='—';});
+})();
+</script>
+
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     if ('serviceWorker' in navigator) {
@@ -659,6 +677,7 @@
     <span class="activity-notification-badge" id="activity-notification-badge" aria-hidden="true">2</span>
   </button>
   <span class="logo-text">SEEN</span>
+  <button class="guest-points-pill" id="guest-points-pill" type="button" aria-label="Guest test points wallet"><span>✦</span> <b id="guest-points-balance">0</b> TEST POINTS</button>
   <button class="top-icon-btn" id="home-messages-button" onclick="window.location.href='messages.html'" aria-label="Messages, 2 pending requests">
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
