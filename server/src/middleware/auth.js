@@ -11,7 +11,7 @@ export async function requireAuth(req, res, next) {
   const tokenHash = hashSessionToken(match[1]);
   try {
     const result = await pool.query(
-      `SELECT u.id, u.email, u.email_verified_at, p.display_name, p.username, p.avatar_url
+      `SELECT u.id, u.email, u.email_verified_at, u.role, p.display_name, p.username, p.avatar_url
          FROM sessions s
          JOIN users u ON u.id = s.user_id
          JOIN profiles p ON p.user_id = u.id
@@ -32,4 +32,11 @@ export async function requireAuth(req, res, next) {
   } catch (error) {
     return next(error);
   }
+}
+
+export function requireAdmin(req, res, next) {
+  if (!req.user || !['admin', 'super_admin'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Admin access is required.' });
+  }
+  return next();
 }
