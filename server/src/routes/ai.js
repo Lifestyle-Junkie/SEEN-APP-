@@ -140,17 +140,21 @@ router.post('/respond', aiLimiter, async (req,res,next) => {
     }
 
     const price = actionConfig[data.action];
-    const idempotencyKey = 'seen-ai:'+req.user.id+':'+data.requestId;
-    const previousRequest = await pool.query(
-      'SELECT id FROM point_transactions WHERE user_id=$1 AND idempotency_key=$2 LIMIT 1',
-      [req.user.id,idempotencyKey]
-    );
-    if (previousRequest.rowCount) {
-      return res.status(409).json({error:'This SEEN AI request has already been used. Start a new request.'});
-    }
-    const currentWallet = await withTransaction(client => ensureWallet(client,req.user.id));
-    if (Number(currentWallet.balance) < price.cost) {
-      return res.status(402).json({error:'You need '+price.cost+' points for this SEEN AI action.',balance:Number(currentWallet.balance),required:price.cost});
+    // Only authenticated accounts have a server-side wallet and idempotency record.
+    // Guest demo points are tracked locally by the frontend.
+    const idempotencyKey = req.user ? 'seen-ai:'+req.user.id+':'+data.requestId : null;
+    if (req.user) {
+      const previousRequest = await pool.query(
+        'SELECT id FROM point_transactions WHERE user_id=$1 AND idempotency_key=$2 LIMIT 1',
+        [req.user.id,idempotencyKey]
+      );
+      if (previousRequest.rowCount) {
+        return res.status(409).json({error:'This SEEN AI request has already been used. Start a new request.'});
+      }
+      const currentWallet = await withTransaction(client => ensureWallet(client,req.user.id));
+      if (Number(currentWallet.balance) < price.cost) {
+        return res.status(402).json({error:'You need '+price.cost+' points for this SEEN AI action.',balance:Number(currentWallet.balance),required:price.cost});
+      }
     }
 
     const prompt = buildPrompt(data);
