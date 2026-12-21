@@ -95,7 +95,10 @@ async function generateWithOllama({imageData,prompt}) {
   const imageBase64 = imageData.slice(imageData.indexOf(',') + 1);
   const response = await fetch(baseUrl + '/api/chat', {
     method:'POST',
-    headers:{'Content-Type':'application/json'},
+    headers:{
+      'Content-Type':'application/json',
+      'Authorization':'Bearer '+config.OLLAMA_GATEWAY_TOKEN
+    },
     body:JSON.stringify({
       model:config.OLLAMA_MODEL,
       stream:false,
@@ -127,8 +130,8 @@ router.post('/respond', aiLimiter, async (req,res,next) => {
     if (data.action === 'refine' && !data.selectedResponse) {
       return res.status(400).json({error:'Choose a response to refine.'});
     }
-    if (!config.OLLAMA_BASE_URL || !config.OLLAMA_MODEL) {
-      return res.status(503).json({error:'SEEN AI is not connected yet. Add the Ollama host URL and vision model to the backend settings.'});
+    if (!config.OLLAMA_BASE_URL || !config.OLLAMA_MODEL || !config.OLLAMA_GATEWAY_TOKEN) {
+      return res.status(503).json({error:'SEEN AI is not connected yet. Add the Ollama gateway URL, gateway token, and vision model to the backend settings.'});
     }
 
     const price = actionConfig[data.action];
