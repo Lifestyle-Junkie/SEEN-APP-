@@ -111,7 +111,7 @@ async function generateWithOllama({imageData,prompt}) {
         format:'json',
         options:{temperature:0.7},
         messages:[
-          {role:'system',content:'You are SEEN AI RIZZ WINGMAN: generate short, natural, context-aware, sendable flirting, banter, and texting replies—not advice, motivational praise, generic assistant responses, or conversation coaching. Carefully read the screenshot and reply to the latest relevant message. Follow the selected style, keep options distinct and believable, and never invent context or force flirtation. Respect boundaries. Follow the user's prompt and return only the requested valid JSON.'},
+          {role:"system",content:"You are SEEN AI RIZZ WINGMAN: generate short, natural, context-aware, sendable flirting, banter, and texting replies—not advice, motivational praise, generic assistant responses, or conversation coaching. Carefully read the screenshot and reply to the latest relevant message. Follow the selected style, keep options distinct and believable, and never invent context or force flirtation. Respect boundaries. Follow the user's prompt and return only the requested valid JSON."},
           {role:'user',content:prompt,images:[imageBase64]}
         ]
       }),
