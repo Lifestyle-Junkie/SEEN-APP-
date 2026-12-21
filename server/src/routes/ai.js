@@ -7,7 +7,12 @@ import { requireAuth } from '../middleware/auth.js';
 import { debitPoints, ensureWallet } from '../points.js';
 
 const router = Router();
-router.use(requireAuth);
+// Signed-in users use their server wallet. Guest demo requests may use the AI
+// endpoint without an account; their demo points are tracked by the frontend.
+router.use((req, res, next) => {
+  if (!req.get('authorization')) return next();
+  return requireAuth(req, res, next);
+});
 router.use(express.json({ limit: '6mb', strict: true }));
 
 const tones = [
@@ -181,6 +186,10 @@ router.post('/respond', aiLimiter, async (req,res,next) => {
           text:item.text.trim()
         }))
       };
+    }
+
+    if (!req.user) {
+      return res.json({...responseData,action:data.action,cost:price.cost,guestMode:true});
     }
 
     const charge = await withTransaction(async client => {
