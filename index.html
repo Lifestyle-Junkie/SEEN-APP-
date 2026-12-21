@@ -304,7 +304,7 @@
         <span class="text" id="auth-toggle-label">REGISTER</span>
       </button>
     </div>
-    <a href="discover.html" class="guest-link">CONTINUE AS GUEST · DEMO MODE</a>
+    <a href="discover.html" id="continue-as-guest" class="guest-link">CONTINUE AS GUEST · DEMO MODE</a>
   </form>
 
   <script src="api-config.js"></script>
@@ -346,6 +346,31 @@
           : 'Sign in to your SEEN account.';
         forgotNote.textContent = 'Password reset will be available soon.';
         showMessage('', false);
+      }
+
+      const guestLink = document.getElementById('continue-as-guest');
+      if (guestLink) {
+        guestLink.addEventListener('click', function (event) {
+          event.preventDefault();
+          try {
+            const wallet = window.SEEN_API && window.SEEN_API.getWallet
+              ? window.SEEN_API.getWallet()
+              : null;
+            // Guest demo wallet is local; grant 1,000 points only once per browser.
+            if (wallet && typeof wallet.then === 'function') {
+              wallet.then(result => {
+                if (!result.wallet.testGrantUsed) window.SEEN_API.grantGuestTestPoints();
+                window.location.href = 'discover.html';
+              }).catch(() => { window.location.href = 'discover.html'; });
+            } else {
+              window.SEEN_API.grantGuestTestPoints();
+              window.location.href = 'discover.html';
+            }
+          } catch (error) {
+            // If the grant was already claimed, let the guest continue with their saved demo wallet.
+            window.location.href = 'discover.html';
+          }
+        });
       }
 
       toggleButton.addEventListener('click', function () {
