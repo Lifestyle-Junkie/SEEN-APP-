@@ -66,6 +66,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
       <span class="wallet-pill" id="wallet-rank">SEEN MEMBER</span>
     </div>
     <div class="wallet-meta" id="wallet-meta">Sign in to load your secure SEEN wallet.</div>
+    <div id="guest-test-tools" style="display:none;margin-top:12px"><div class="notice" style="margin-bottom:10px">GUEST TEST MODE · This wallet is saved only in this browser and is not connected to a registered SEEN account.</div><button class="primary" id="grant-guest-test-points" type="button">ADD 1,000 TEST POINTS</button><p class="section-sub" style="margin-top:8px">One-time test grant on this browser. Use it to try wallet, daily claim, Quick Quiz, and point spending UI.</p></div>
     <div class="boost-status" id="boost-status"></div>
   </section>
 
@@ -198,7 +199,11 @@ button:disabled{opacity:.48;cursor:not-allowed}
     if(!wallet)return;
     document.getElementById('wallet-balance').textContent=formatNumber(wallet.balance);
     document.getElementById('wallet-rank').textContent=rankFor(wallet.lifetimeEarned);
-    document.getElementById('wallet-meta').textContent=formatNumber(wallet.lifetimeEarned)+' lifetime points earned · synced to your SEEN account';
+    document.getElementById('wallet-meta').textContent=wallet.guestMode ? formatNumber(wallet.lifetimeEarned)+' guest test points earned · stored on this browser only' : formatNumber(wallet.lifetimeEarned)+' lifetime points earned · synced to your SEEN account';
+    document.getElementById('guest-test-tools').style.display=wallet.guestMode?'block':'none';
+    document.getElementById('account-state').textContent=wallet.guestMode?'GUEST TEST WALLET':'WALLET CONNECTED';
+    const testGrant=document.getElementById('grant-guest-test-points');
+    if(testGrant){testGrant.disabled=Boolean(wallet.testGrantUsed);testGrant.textContent=wallet.testGrantUsed?'TEST GRANT ALREADY USED':'ADD 1,000 TEST POINTS';}
     document.getElementById('account-state').textContent='WALLET CONNECTED';
     const membership=wallet.membership||{plan:'free',active:false};
     const swipeInfo=wallet.swipes||{used:0,limit:25,remaining:25,unlimited:false};
@@ -376,7 +381,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
     }
   }));
 
-  document.getElementById('claim-daily-points').addEventListener('click',async()=>{
+  document.getElementById('grant-guest-test-points').addEventListener('click',async()=>{\n    const button=document.getElementById('grant-guest-test-points');button.disabled=true;\n    try{const result=SEEN_API.grantGuestTestPoints();notify('+'+formatNumber(result.awarded)+' guest test points added.');await refreshWallet();}\n    catch(error){notify(error.message||'Could not add guest test points.');button.disabled=false;}\n  });\n\n  document.getElementById('claim-daily-points').addEventListener('click',async()=>{
     const button=document.getElementById('claim-daily-points');
     button.disabled=true;
     try{await SEEN_API.claimPoints('daily');notify('+10 points added to your wallet.');await refreshWallet();}
