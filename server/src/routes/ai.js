@@ -98,28 +98,36 @@ function buildPrompt({action,tone,mySide,previousResponses,selectedResponse}) {
 async function generateWithOllama({imageData,prompt}) {
   const baseUrl = config.OLLAMA_BASE_URL.replace(/\/+$/, '');
   const imageBase64 = imageData.slice(imageData.indexOf(',') + 1);
-  const response = await fetch(baseUrl + '/api/chat', {
-    method:'POST',
-    headers:{
-      'Content-Type':'application/json',
-      'Authorization':'Bearer '+config.OLLAMA_GATEWAY_TOKEN
-    },
-    body:JSON.stringify({
-      model:config.OLLAMA_MODEL,
-      stream:false,
-      format:'json',
-      options:{temperature:0.7},
-      messages:[
-        {role:'system',content:'You are SEEN AI, a respectful and practical conversation-response coach. Be accurate about what the screenshot shows. Never pretend to know more context than is visible.'},
-        {role:'user',content:prompt,images:[imageBase64]}
-      ]
-    }),
-    signal:AbortSignal.timeout(90_000)
-  });
-  const payload = await response.json().catch(()=>({}));
+  let response;
+  try {
+    response = await fetch(baseUrl + '/api/chat', {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+config.OLLAMA_GATEWAY_TOKEN
+      },
+      body:JSON.stringify({
+        model:config.OLLAMA_MODEL,
+        stream:false,
+        format:'json',
+        options:{temperature:0.7},
+        messages:[
+          {role:'system',content:'You are SEEN AI, a respectful and practical conversation-response coach. Be accurate about what the screenshot shows. Never pretend to know more context than is visible.'},
+          {role:'user',content:prompt,images:[imageBase64]}
+        ]
+      }),
+      signal:AbortSignal.timeout(90_000)
+    });
+  } catch (error) {
+    console.error('SEEN Ollama gateway connection failed:', error?.cause || error);
+    throw new Error('SEEN AI could not reach the Ollama gateway. Check that the Cloudflare tunnel and local gateway are running and the Railway OLLAMA_BASE_URL is current.');
+  }
+  const responseText = await response.text();
+  let payload = {};
+  try { payload = JSON.parse(responseText); } catch {}
   if (!response.ok) {
-    console.error('SEEN Ollama provider returned HTTP',response.status);
-    throw new Error('SEEN AI could not analyze that screenshot right now. Please try again.');
+    console.error('SEEN Ollama provider returned HTTP',response.status,'body:',responseText.slice(0,1000));
+    throw new Error('SEEN Ollama gateway returned HTTP '+response.status+'. Check the gateway and Ollama logs.');
   }
   return parseModelJson(payload?.message?.content || '');
 }
