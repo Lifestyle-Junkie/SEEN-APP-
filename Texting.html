@@ -1635,11 +1635,25 @@
         if (!window.SEEN_API || !SEEN_API.getToken() || !railwayChatReady || !railwayConversationId) {
           throw new Error('Chat is still connecting to Railway. Your message was not sent or saved. Wait a moment and try again.');
         }
-        const saved = await SEEN_API.sendChatMessage(railwayConversationId, msg);
-        renderStoredMessage(saved.message);
+        // Save the user's message and the demo bot reply together on Railway,
+        // before relying on any browser-side typing timer or navigation.
+        const reply = Fake[i % Fake.length];
+        const exchange = await SEEN_API.sendDemoChatExchange(railwayConversationId, msg, reply);
+        renderStoredMessage(exchange.userMessage);
         $('.message-input').val('');
         updateScrollbar();
-        setTimeout(fakeMessage, 1000 + (Math.random() * 20) * 100);
+        const $avatar = $('<figure class="avatar"><img alt=""></figure>');
+        $avatar.find('img').attr('src', contactAvatarUrl).attr('alt', contactName);
+        const $typingBubble = $('<div class="message typing-indicator new" role="status" aria-label="Typing"></div>');
+        $typingBubble.append($avatar);
+        $typingBubble.append($('<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>'));
+        $typingBubble.appendTo($messages);
+        updateScrollbar();
+        setTimeout(function () {
+          $typingBubble.remove();
+          renderStoredMessage(exchange.botMessage);
+          setDate(); updateScrollbar(); i++;
+        }, 1100);
       } catch (error) {
         alert(error.message || 'Message could not be saved. Please try again.');
       } finally { if (submit) submit.disabled = false; }
