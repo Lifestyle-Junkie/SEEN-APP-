@@ -126,7 +126,7 @@ router.get('/users/:id/message-history', requirePortalAdmin, async (req, res) =>
      VALUES ($1,NULL,$2,NULL,$3::jsonb,$4,$5)`,
     [newId(),'admin.message_history_viewed',JSON.stringify({adminUsername:req.portalAdmin.username,targetUserId:userId.data,targetEmail:member.rows[0].email,conversationCount:conversations.rowCount}),req.ip||null,String(req.get('user-agent')||'').slice(0,500)]
   );
-  return res.json({ conversations: conversations.rows });
+  return res.json({ member_id: userId.data, conversation_count: conversations.rowCount, conversations: conversations.rows });
 });
 
 router.get('/conversations/:conversationId/messages', requirePortalAdmin, async (req, res) => {
