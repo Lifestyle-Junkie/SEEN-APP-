@@ -1585,13 +1585,11 @@
       const submit = document.querySelector('.message-submit');
       if (submit) submit.disabled = true;
       try {
-        if (window.SEEN_API && SEEN_API.getToken()) {
-          if (!railwayChatReady || !railwayConversationId) throw new Error('Chat is still connecting to Railway. Wait a moment and try again.');
-          const saved = await SEEN_API.sendChatMessage(railwayConversationId, msg);
-          renderStoredMessage(saved.message);
-        } else {
-          $('<div class="message message-personal new"></div>').text(msg).appendTo($messages);
+        if (!window.SEEN_API || !SEEN_API.getToken() || !railwayChatReady || !railwayConversationId) {
+          throw new Error('Chat is still connecting to Railway. Your message was not sent or saved. Wait a moment and try again.');
         }
+        const saved = await SEEN_API.sendChatMessage(railwayConversationId, msg);
+        renderStoredMessage(saved.message);
         $('.message-input').val('');
         updateScrollbar();
         setTimeout(fakeMessage, 1000 + (Math.random() * 20) * 100);
