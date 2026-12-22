@@ -11,6 +11,7 @@ import reviewRoutes from './routes/reviews.js';
 import pointsRoutes from './routes/points.js';
 import aiRoutes from './routes/ai.js';
 import adminRoutes from './routes/admin.js';
+import adminPortalAuthRoutes from './routes/admin-portal-auth.js';
 
 const app = express();
 if (config.TRUST_PROXY) app.set('trust proxy', 1);
@@ -57,6 +58,8 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api/auth/register', authLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth', authRoutes);
+app.use('/api/admin-portal/login', authLimiter);
+app.use('/api/admin-portal', adminPortalAuthRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/profiles', profileRoutes);
 app.use('/api/matches', matchRoutes);
