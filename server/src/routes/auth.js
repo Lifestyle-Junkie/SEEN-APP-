@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -25,6 +26,32 @@ async function issueSession(userId) {
   );
   return { token, expiresAt: expiresAt.toISOString() };
 }
+
+router.post('/guest', async (req, res) => {
+  const parsed = z.object({ guestId: z.string().uuid() }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Guest session identifier is invalid.' });
+  const guestId = parsed.data.guestId;
+  const email = 'guest-' + guestId + '@guest.seen.invalid';
+  const displayName = 'Guest account';
+  const username = 'guest_' + guestId.replace(/-/g, '').slice(0, 12);
+  const passwordHash = await hashPassword(randomBytes(32).toString('base64url'));
+  const userId = newId();
+  await withTransaction(async client => {
+    await client.query(
+      `INSERT INTO users (id,email,password_hash,account_type,guest_key)
+       VALUES ($1,$2,$3,'guest',$4)
+       ON CONFLICT (guest_key) DO NOTHING`,
+      [userId,email,passwordHash,guestId]
+    );
+    const saved = await client.query('SELECT id FROM users WHERE guest_key=$1',[guestId]);
+    await client.query(
+      `INSERT INTO profiles (user_id,username,display_name)
+       VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING`,
+      [saved.rows[0].id,username,displayName]
+    );
+  });
+  return res.status(201).json({ persisted: true, accountType: 'guest' });
+});
 
 router.post('/register', async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
