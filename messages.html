@@ -323,6 +323,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       <div class="search-bar">
         <input type="text" id="searchInput" placeholder="Search" />
       </div>
+      <div id="chatSyncStatus" style="display:none;margin:0 0 14px;padding:10px 12px;border:1px solid rgba(255,69,58,.35);border-radius:12px;color:#ff9b95;font-size:12px;"></div>
       <div id="tileWrapper">
         <div data-href="Texting.html?name=Ella" class="chat-tile">
           <div class="chat-tile-inner">
@@ -449,7 +450,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         try {
           const result = await window.SEEN_API.getChatConversations();
           const conversations = Array.isArray(result.conversations) ? result.conversations : [];
-          tileWrapper.querySelectorAll('.chat-tile[data-railway="true"]').forEach(tile => tile.remove());
+          tileWrapper.querySelectorAll('.chat-tile').forEach(tile => tile.remove());
+          const syncStatus = document.getElementById('chatSyncStatus');
+          if (syncStatus) syncStatus.style.display = 'none';
           conversations.forEach(conversation => {
             const id = String(conversation.other_user_id || '');
             if (!id || !conversation.id) return;
@@ -482,11 +485,28 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           });
           return;
         } catch (error) {
-          console.error('Could not load Railway conversations; showing local demo list as fallback.', error);
+          console.error('Could not load Railway conversations:', error);
+          const syncStatus = document.getElementById('chatSyncStatus');
+          if (syncStatus) {
+            syncStatus.textContent = 'Railway chat history failed to load. Check your connection or sign in again; local demo chats are hidden.';
+            syncStatus.style.display = 'block';
+          }
+          tileWrapper.querySelectorAll('.chat-tile[data-railway="true"]').forEach(tile => tile.remove());
+          return;
         }
       }
 
-      // Legacy prototype fallback when not signed in or the API is unavailable.
+      // Do not show fake/local prototype chats for a guest or signed-in server session.
+      if (window.SEEN_API && SEEN_API.isConfigured() && (SEEN_API.getToken() || SEEN_API.isGuestMode())) {
+        const syncStatus = document.getElementById('chatSyncStatus');
+        if (syncStatus) {
+          syncStatus.textContent = 'Could not restore your Railway session. Your server chat history is unavailable right now.';
+          syncStatus.style.display = 'block';
+        }
+        tileWrapper.querySelectorAll('.chat-tile').forEach(tile => tile.remove());
+        return;
+      }
+
       let savedChats = readList(CHATS_KEY);
       if (localStorage.getItem(CHATS_KEY) === null) {
         try {
