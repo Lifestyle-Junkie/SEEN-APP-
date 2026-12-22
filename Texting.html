@@ -1443,6 +1443,8 @@
       railwayChatReady = false;
       try {
         await ensureServerSession();
+        const activeGuest = SEEN_API.getUser();
+        console.info('[SEEN CHAT RESTORE]', { guestUserId: activeGuest && activeGuest.id, guestBrowserId: SEEN_API.getGuestId(), contact: contactName, requestedConversationId: urlParams.get('conversationId') || null });
         const name = contactName.trim().toLowerCase();
         const normalizedName = name.replace(/[^a-z0-9]+/g,'');
         const slug = String(matchId || '').trim().toLowerCase();
@@ -1502,21 +1504,21 @@
           railwayConversationId = created.conversation.id;
           }
         }
+        console.info('[SEEN CHAT THREAD]', { guestUserId: activeGuest && activeGuest.id, botUserId: bot.id, conversationId: railwayConversationId });
         const history = await SEEN_API.getChatMessages(railwayConversationId);
+        console.info('[SEEN CHAT HISTORY RESULT]', { conversationId: railwayConversationId, messageCount: (history.messages || []).length, messageIds: (history.messages || []).map(message => message.id) });
         $messages.empty();
         (history.messages || []).forEach(renderStoredMessage);
         railwayChatReady = true;
         i = Math.min((history.messages || []).filter(message => String(message.sender_id) !== String(SEEN_API.getUser()?.id)).length, Fake.length);
         updateScrollbar();
         if (!(history.messages || []).length) {
-          const greeting = Fake[0];
-          const saved = await SEEN_API.sendDemoChatReply(railwayConversationId, greeting);
-          renderStoredMessage(saved.message); updateScrollbar(); i = 1;
+          console.warn('[SEEN CHAT RESTORE] Server returned an empty thread; leaving it empty instead of inserting a fresh greeting.');
         }
       } catch (error) {
         railwayChatReady = false;
         railwayConversationId = null;
-        console.error('Railway chat sync failed:', error);
+        console.error('[SEEN CHAT RESTORE FAILED]', { error: error.message, guestUserId: SEEN_API.getUser() && SEEN_API.getUser().id, requestedConversationId: urlParams.get('conversationId') || null }, error);
         $messages.empty();
         $('<div class="message new chat-sync-error"></div>').text('Messages are not synced to Railway: ' + (error.message || 'please retry.')).appendTo($messages);
       }
