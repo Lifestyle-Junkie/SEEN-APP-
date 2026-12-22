@@ -9,7 +9,7 @@ router.use(requireAuth);
 
 router.get('/conversations', async (req,res) => {
   const result=await pool.query(
-    \`SELECT c.id,c.updated_at,
+    `SELECT c.id,c.updated_at,
             CASE WHEN c.user_one_id=$1 THEN c.user_two_id ELSE c.user_one_id END AS other_user_id,
             p.username,p.display_name,p.avatar_url,
             (SELECT m.body FROM chat_messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS latest_message,
@@ -17,7 +17,7 @@ router.get('/conversations', async (req,res) => {
        FROM chat_conversations c
        JOIN profiles p ON p.user_id=CASE WHEN c.user_one_id=$1 THEN c.user_two_id ELSE c.user_one_id END
       WHERE c.user_one_id=$1 OR c.user_two_id=$1
-      ORDER BY c.updated_at DESC\`,[req.user.id]);
+      ORDER BY c.updated_at DESC`,[req.user.id]);
   return res.json({conversations:result.rows});
 });
 
@@ -30,9 +30,9 @@ router.post('/conversations', async (req,res) => {
   if(!exists.rowCount) return res.status(404).json({error:'Member not found.'});
   const [one,two]=[req.user.id,other].sort();
   const result=await pool.query(
-    \`INSERT INTO chat_conversations (id,user_one_id,user_two_id) VALUES ($1,$2,$3)
+    `INSERT INTO chat_conversations (id,user_one_id,user_two_id) VALUES ($1,$2,$3)
      ON CONFLICT (user_one_id,user_two_id) DO UPDATE SET updated_at=chat_conversations.updated_at
-     RETURNING id,user_one_id,user_two_id,created_at,updated_at\`,[newId(),one,two]);
+     RETURNING id,user_one_id,user_two_id,created_at,updated_at`,[newId(),one,two]);
   return res.status(201).json({conversation:result.rows[0]});
 });
 
@@ -44,9 +44,9 @@ router.get('/conversations/:id/messages', async (req,res) => {
     [parsed.data,req.user.id]);
   if(!conversation.rowCount) return res.status(404).json({error:'Conversation not found.'});
   const messages=await pool.query(
-    \`SELECT m.id,m.sender_id,m.body,m.created_at,m.edited_at,p.username,p.display_name
+    `SELECT m.id,m.sender_id,m.body,m.created_at,m.edited_at,p.username,p.display_name
        FROM chat_messages m LEFT JOIN profiles p ON p.user_id=m.sender_id
-      WHERE m.conversation_id=$1 ORDER BY m.created_at ASC LIMIT 2000\`,[parsed.data]);
+      WHERE m.conversation_id=$1 ORDER BY m.created_at ASC LIMIT 2000`,[parsed.data]);
   return res.json({messages:messages.rows});
 });
 
