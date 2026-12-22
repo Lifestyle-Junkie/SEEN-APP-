@@ -36,6 +36,7 @@ router.post('/guest', async (req, res) => {
   const username = 'guest_' + guestId.replace(/-/g, '').slice(0, 12);
   const passwordHash = await hashPassword(randomBytes(32).toString('base64url'));
   const userId = newId();
+  let savedUserId = userId;
   await withTransaction(async client => {
     await client.query(
       `INSERT INTO users (id,email,password_hash,account_type,guest_key)
@@ -44,13 +45,23 @@ router.post('/guest', async (req, res) => {
       [userId,email,passwordHash,guestId]
     );
     const saved = await client.query('SELECT id FROM users WHERE guest_key=$1',[guestId]);
+    if (!saved.rowCount) throw new Error('Guest account was not saved.');
+    savedUserId = saved.rows[0].id;
     await client.query(
       `INSERT INTO profiles (user_id,username,display_name)
        VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING`,
-      [saved.rows[0].id,username,displayName]
+      [savedUserId,username,displayName]
     );
   });
-  return res.status(201).json({ persisted: true, accountType: 'guest' });
+  const session = await issueSession(savedUserId);
+  const profile = await pool.query('SELECT * FROM profiles WHERE user_id=$1',[savedUserId]);
+  return res.status(200).json({
+    persisted: true,
+    accountType: 'guest',
+    token: session.token,
+    expiresAt: session.expiresAt,
+    user: safePublicProfile(profile.rows[0])
+  });
 });
 
 router.post('/register', async (req, res) => {
