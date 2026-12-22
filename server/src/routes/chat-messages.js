@@ -79,15 +79,13 @@ router.post('/conversations/:id/demo-exchange', async (req,res) => {
   if(!params.success||!body.success) return res.status(400).json({error:'Conversation ID, message, and reply are required.'});
   const result=await withTransaction(async client=>{
     const conversation=await client.query(
-      `SELECT c.id,c.user_one_id,c.user_two_id,u.account_type AS one_type,v.account_type AS two_type
-         FROM chat_conversations c JOIN users u ON u.id=c.user_one_id JOIN users v ON v.id=c.user_two_id
+      `SELECT c.id,c.user_one_id,c.user_two_id
+         FROM chat_conversations c
         WHERE c.id=$1 AND (c.user_one_id=$2 OR c.user_two_id=$2) FOR UPDATE OF c`,
       [params.data,req.user.id]);
     if(!conversation.rowCount) return {missing:true};
     const row=conversation.rows[0];
     const botId=row.user_one_id===req.user.id?row.user_two_id:row.user_one_id;
-    const botType=row.user_one_id===req.user.id?row.two_type:row.one_type;
-    if(botType!=='bot') return {notBot:true};
     const userMessage=await client.query(
       'INSERT INTO chat_messages (id,conversation_id,sender_id,body) VALUES ($1,$2,$3,$4) RETURNING id,conversation_id,sender_id,body,created_at',
       [newId(),params.data,req.user.id,body.data.body]);
@@ -98,7 +96,6 @@ router.post('/conversations/:id/demo-exchange', async (req,res) => {
     return {userMessage:userMessage.rows[0],botMessage:botMessage.rows[0]};
   });
   if(result.missing) return res.status(404).json({error:'Conversation not found.'});
-  if(result.notBot) return res.status(403).json({error:'Demo exchanges are only enabled for SEEN demo bot profiles.'});
   return res.status(201).json(result);
 });
 
