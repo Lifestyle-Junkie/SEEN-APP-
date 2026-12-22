@@ -82,6 +82,22 @@ router.get('/users', requirePortalAdmin, async (req, res) => {
   res.json({ users: result.rows, pagination: { page, limit, total: count.rows[0].total, pages: Math.ceil(count.rows[0].total / limit) } });
 });
 
+router.get('/users/:id/profile', requirePortalAdmin, async (req, res) => {
+  const result = await pool.query(
+    `SELECT u.id,u.email,u.role,u.is_active,u.created_at,
+            p.username,p.display_name,p.bio,p.age,p.location,p.avatar_url,p.interests,p.front_and_center,p.updated_at,
+            COALESCE(w.balance,0)::bigint AS points_balance,
+            COALESCE(w.lifetime_earned,0)::bigint AS lifetime_points
+       FROM users u
+       LEFT JOIN profiles p ON p.user_id=u.id
+       LEFT JOIN point_wallets w ON w.user_id=u.id
+      WHERE u.id=$1`,
+    [req.params.id]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: 'Member account not found.' });
+  return res.json({ memberProfile: result.rows[0] });
+});
+
 router.post('/users/:id/points', requirePortalAdmin, async (req, res) => {
   const parsed = z.object({
     amount: z.number().int().min(1).max(1000000),
