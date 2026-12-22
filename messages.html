@@ -401,7 +401,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     </nav>
   </div>
 
-  <script>
+  <script src="api-config.js"></script>\n  <script src="api-client.js"></script>\n  <script>
     const REQUESTS_KEY = 'seen_chat_requests';
     const CHATS_KEY = 'seen_chats';
     const MATCHES_KEY = 'seen_demo_matches';
@@ -440,9 +440,53 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         '&name=' + encodeURIComponent(chat.name);
     }
 
-    function renderSavedChats() {
+    async function renderSavedChats() {
       const tileWrapper = document.getElementById('tileWrapper');
       if (!tileWrapper) return;
+
+      // Railway is the source of truth for real chats and saved message threads.
+      if (window.SEEN_API && window.SEEN_API.isConfigured() && window.SEEN_API.getToken()) {
+        try {
+          const result = await window.SEEN_API.getChatConversations();
+          const conversations = Array.isArray(result.conversations) ? result.conversations : [];
+          tileWrapper.querySelectorAll('.chat-tile[data-railway="true"]').forEach(tile => tile.remove());
+          conversations.forEach(conversation => {
+            const id = String(conversation.other_user_id || '');
+            if (!id || !conversation.id) return;
+            const name = conversation.display_name || conversation.username || 'SEEN member';
+            const href = 'Texting.html?id=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name);
+            const tile = document.createElement('div');
+            tile.className = 'chat-tile';
+            tile.dataset.href = href;
+            tile.dataset.railway = 'true';
+            const inner = document.createElement('div');
+            inner.className = 'chat-tile-inner';
+            const selection = document.createElement('div');
+            selection.className = 'selection-circle';
+            const avatar = document.createElement('img');
+            avatar.className = 'avatar';
+            avatar.src = conversation.avatar_url || ('https://i.pravatar.cc/150?u=' + encodeURIComponent(id));
+            avatar.alt = '';
+            const info = document.createElement('div');
+            info.className = 'chat-info';
+            const title = document.createElement('div');
+            title.className = 'chat-name';
+            title.textContent = name;
+            const preview = document.createElement('div');
+            preview.className = 'chat-preview';
+            preview.textContent = conversation.latest_message || 'Open conversation';
+            info.append(title, preview);
+            inner.append(selection, avatar, info);
+            tile.appendChild(inner);
+            tileWrapper.appendChild(tile);
+          });
+          return;
+        } catch (error) {
+          console.error('Could not load Railway conversations; showing local demo list as fallback.', error);
+        }
+      }
+
+      // Legacy prototype fallback when not signed in or the API is unavailable.
       let savedChats = readList(CHATS_KEY);
       if (localStorage.getItem(CHATS_KEY) === null) {
         try {
@@ -458,7 +502,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         const href = chat.href || chatHref(chat);
         const existing = Array.from(tileWrapper.querySelectorAll('.chat-tile')).some(tile => tile.dataset.href === href);
         if (existing) return;
-
         const tile = document.createElement('div');
         tile.className = 'chat-tile';
         tile.dataset.href = href;
