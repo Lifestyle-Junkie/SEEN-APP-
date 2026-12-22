@@ -77,7 +77,7 @@ router.get('/users', requirePortalAdmin, async (req, res) => {
   const { page, limit, search } = parsed.data;
   const offset = (page - 1) * limit;
   const filter = `($1 = '' OR u.email ILIKE $2 OR p.display_name ILIKE $2 OR COALESCE(p.username, '') ILIKE $2)`;
-  const result = await pool.query(`SELECT u.id, u.email, u.role, u.is_active, u.email_verified_at, u.created_at, p.display_name, p.username FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE ${filter} ORDER BY u.created_at DESC LIMIT $3 OFFSET $4`, [search, `%${search}%`, limit, offset]);
+  const result = await pool.query(`SELECT u.id, u.email, u.role, u.account_type, u.is_active, u.email_verified_at, u.created_at, p.display_name, p.username FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE ${filter} ORDER BY u.created_at DESC LIMIT $3 OFFSET $4`, [search, `%${search}%`, limit, offset]);
   const count = await pool.query(`SELECT COUNT(*)::int AS total FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE ${filter}`, [search, `%${search}%`]);
   res.json({ users: result.rows, pagination: { page, limit, total: count.rows[0].total, pages: Math.ceil(count.rows[0].total / limit) } });
 });
