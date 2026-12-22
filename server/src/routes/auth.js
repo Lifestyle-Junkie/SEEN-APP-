@@ -41,7 +41,7 @@ router.post('/guest', async (req, res) => {
     await client.query(
       `INSERT INTO users (id,email,password_hash,account_type,guest_key)
        VALUES ($1,$2,$3,'guest',$4)
-       ON CONFLICT (guest_key) DO NOTHING`,
+       ON CONFLICT (guest_key) WHERE guest_key IS NOT NULL DO NOTHING`,
       [userId,email,passwordHash,guestId]
     );
     const saved = await client.query('SELECT id FROM users WHERE guest_key=$1',[guestId]);
