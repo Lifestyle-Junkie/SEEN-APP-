@@ -34,5 +34,4 @@ JOIN (VALUES
   ('bot+kai@seen.demo','kai.bythewater','Kai','Ocean lover, music fan, and amateur photographer. Better at planning adventures than choosing a movie. Most weekends I am near the water, checking out live music, or trying a new place to eat.',26,'Fort Lauderdale','https://i.pravatar.cc/600?img=18')
 ) AS v(email,username,display_name,bio,age,location,avatar_url) ON u.email=v.email
 ON CONFLICT (user_id) DO UPDATE SET username=EXCLUDED.username,display_name=EXCLUDED.display_name,bio=EXCLUDED.bio,age=EXCLUDED.age,location=EXCLUDED.location,avatar_url=EXCLUDED.avatar_url,updated_at=NOW();
-
-INSERT INTO api_migrations (name) VALUES ('008_seed_discover_bots.sql') ON CONFLICT (name) DO NOTHING;
+\n
