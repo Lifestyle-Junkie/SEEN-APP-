@@ -457,7 +457,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             const id = String(conversation.other_user_id || '');
             if (!id || !conversation.id) return;
             const name = conversation.display_name || conversation.username || 'SEEN member';
-            const href = 'Texting.html?id=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name);
+            const href = 'Texting.html?id=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name) + '&conversationId=' + encodeURIComponent(conversation.id);
             const tile = document.createElement('div');
             tile.className = 'chat-tile';
             tile.dataset.href = href;
