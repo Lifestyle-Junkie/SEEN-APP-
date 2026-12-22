@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { pool } from '../db.js';
+import { pool, withTransaction } from '../db.js';
+import { creditPoints } from '../points.js';
+import { newId } from '../security.js';
 
 const router = Router();
 const TOKEN_TTL_SECONDS = 8 * 60 * 60;
@@ -78,6 +80,37 @@ router.get('/users', requirePortalAdmin, async (req, res) => {
   const result = await pool.query(`SELECT u.id, u.email, u.role, u.is_active, u.email_verified_at, u.created_at, p.display_name, p.username FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE ${filter} ORDER BY u.created_at DESC LIMIT $3 OFFSET $4`, [search, `%${search}%`, limit, offset]);
   const count = await pool.query(`SELECT COUNT(*)::int AS total FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE ${filter}`, [search, `%${search}%`]);
   res.json({ users: result.rows, pagination: { page, limit, total: count.rows[0].total, pages: Math.ceil(count.rows[0].total / limit) } });
+});
+
+router.post('/users/:id/points', requirePortalAdmin, async (req, res) => {
+  const parsed = z.object({
+    amount: z.number().int().min(1).max(1000000),
+    reason: z.string().trim().min(3).max(200)
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Enter a whole-number points amount (1–1,000,000) and a reason.' });
+
+  const userResult = await pool.query('SELECT id,email FROM users WHERE id=$1', [req.params.id]);
+  if (!userResult.rowCount) return res.status(404).json({ error: 'Member account not found.' });
+  const target = userResult.rows[0];
+  const grantId = newId();
+  const result = await withTransaction(async client => {
+    const credit = await creditPoints(
+      client, target.id, parsed.data.amount, 'admin_grant',
+      'Admin points grant: ' + parsed.data.reason,
+      'admin-grant:' + grantId,
+      { adminUsername: req.portalAdmin.username, reason: parsed.data.reason }
+    );
+    await client.query(
+      `INSERT INTO admin_audit_logs
+        (id, actor_user_id, action, target_user_id, metadata, ip_address, user_agent)
+       VALUES ($1, NULL, $2, $3, $4::jsonb, $5, $6)`,
+      [newId(), 'admin.points_granted', target.id,
+        JSON.stringify({ adminUsername: req.portalAdmin.username, amount: parsed.data.amount, reason: parsed.data.reason, newBalance: Number(credit.wallet.balance) }),
+        req.ip || null, String(req.get('user-agent') || '').slice(0, 500)]
+    );
+    return { balance: Number(credit.wallet.balance), amount: parsed.data.amount };
+  });
+  return res.status(201).json({ member: { id: target.id, email: target.email }, ...result });
 });
 
 router.get('/audit-logs', requirePortalAdmin, async (req, res) => {
