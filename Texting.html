@@ -1410,23 +1410,31 @@
       $bubble.appendTo($messages);
     }
     async function initializeRailwayChat() {
-      if (!window.SEEN_API || !SEEN_API.getToken()) return;
+      if (!window.SEEN_API || !SEEN_API.getToken()) {
+        railwayChatReady = false;
+        return;
+      }
       try {
         const directory = await SEEN_API.getProfiles({limit:100});
         const name = contactName.trim().toLowerCase();
-        const slug = String(matchId).trim().toLowerCase();
-        const bot = (directory.profiles || []).find(profile =>
-          String(profile.displayName || '').trim().toLowerCase() === name ||
+        const normalizedName = name.replace(/[^a-z0-9]+/g,'');
+        const slug = String(matchId || '').trim().toLowerCase();
+        const profiles = directory.profiles || [];
+        const bot = profiles.find(profile =>
+          String(profile.id || '').toLowerCase() === slug ||
           String(profile.username || '').trim().toLowerCase() === slug ||
-          String(profile.username || '').trim().toLowerCase() === name.replace(/[^a-z0-9]+/g,'')
+          String(profile.displayName || '').trim().toLowerCase() === name ||
+          String(profile.username || '').trim().toLowerCase() === normalizedName ||
+          String(profile.username || '').trim().toLowerCase().replace(/[^a-z0-9]+/g,'') === normalizedName
         );
-        if (!bot) throw new Error('Demo match is not seeded in Railway yet. Run the demo bot migration.');
+        if (!bot) throw new Error('Could not match this chat contact to a Railway profile. Confirm the demo bot seed migration has run.');
         const created = await SEEN_API.createChatConversation(bot.id);
         railwayConversationId = created.conversation.id;
         const history = await SEEN_API.getChatMessages(railwayConversationId);
         $messages.empty();
         (history.messages || []).forEach(renderStoredMessage);
         railwayChatReady = true;
+        i = Math.min((history.messages || []).filter(message => String(message.sender_id) !== String(SEEN_API.getUser()?.id)).length, Fake.length);
         updateScrollbar();
         if (!(history.messages || []).length) {
           const greeting = Fake[0];
@@ -1434,8 +1442,11 @@
           renderStoredMessage(saved.message); updateScrollbar(); i = 1;
         }
       } catch (error) {
+        railwayChatReady = false;
+        railwayConversationId = null;
         console.error('Railway chat sync failed:', error);
-        $('<div class="message new"></div>').text('History sync unavailable: ' + (error.message || 'try again.')).appendTo($messages);
+        $messages.empty();
+        $('<div class="message new chat-sync-error"></div>').text('Messages are not synced to Railway: ' + (error.message || 'please retry.')).appendTo($messages);
       }
     }
     initializeRailwayChat();
