@@ -1415,12 +1415,27 @@
       if (!window.SEEN_API || !SEEN_API.isConfigured()) {
         throw new Error('Railway API is not configured for chat history.');
       }
-      if (SEEN_API.getToken()) return;
-      // Texting can be opened directly from a guest demo link. In that case,
-      // bootstrap the same stable browser guest ID into a real Railway session.
+
+      // Validate a cached token before trusting it. Expired/revoked tokens can
+      // otherwise block the chat from restoring its persistent guest thread.
+      if (SEEN_API.getToken()) {
+        try {
+          await SEEN_API.me();
+          return;
+        } catch (error) {
+          console.warn('Cached SEEN session is invalid; attempting guest recovery:', error.message);
+          SEEN_API.clearSession();
+        }
+      }
+
+      // Recover the same server-side guest account using the stable browser ID.
+      // This issues a fresh token but does not create a new guest identity/thread.
+      if (!SEEN_API.isGuestMode()) {
+        throw new Error('Your SEEN session expired. Please sign in again.');
+      }
       const guestAccount = await SEEN_API.createGuestAccount();
       if (!guestAccount || !guestAccount.persisted || !guestAccount.token || !guestAccount.user) {
-        throw new Error('Railway did not create a persistent guest session.');
+        throw new Error('Railway did not restore the persistent guest account.');
       }
       SEEN_API.saveSession(guestAccount.token, guestAccount.user);
     }
