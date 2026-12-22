@@ -113,6 +113,28 @@ router.post('/users/:id/points', requirePortalAdmin, async (req, res) => {
   return res.status(201).json({ member: { id: target.id, email: target.email }, ...result });
 });
 
+router.delete('/users/:id', requirePortalAdmin, async (req, res) => {
+  const userResult = await pool.query('SELECT id,email,role FROM users WHERE id=$1', [req.params.id]);
+  if (!userResult.rowCount) return res.status(404).json({ error: 'Member account not found.' });
+  const target = userResult.rows[0];
+  if (target.role === 'super_admin' || target.role === 'admin') {
+    return res.status(403).json({ error: 'Admin-role accounts cannot be deleted from this portal.' });
+  }
+
+  await withTransaction(async client => {
+    await client.query('DELETE FROM users WHERE id=$1', [target.id]);
+    await client.query(
+      `INSERT INTO admin_audit_logs
+        (id, actor_user_id, action, target_user_id, metadata, ip_address, user_agent)
+       VALUES ($1, NULL, $2, NULL, $3::jsonb, $4, $5)`,
+      [newId(), 'admin.user_deleted',
+        JSON.stringify({ adminUsername: req.portalAdmin.username, deletedUserId: target.id, deletedEmail: target.email }),
+        req.ip || null, String(req.get('user-agent') || '').slice(0, 500)]
+    );
+  });
+  return res.json({ deleted: true, user: { id: target.id, email: target.email } });
+});
+
 router.get('/audit-logs', requirePortalAdmin, async (req, res) => {
   const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
   const result = await pool.query(`SELECT id, actor_user_id, action, target_user_id, metadata, ip_address, user_agent, created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT $1`, [limit]);
