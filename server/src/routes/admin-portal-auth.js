@@ -133,11 +133,14 @@ router.get('/conversations/:conversationId/messages', requirePortalAdmin, async 
             p.username AS sender_username,p.display_name AS sender_display_name
        FROM chat_messages m LEFT JOIN profiles p ON p.user_id=m.sender_id
       WHERE m.conversation_id=$1 ORDER BY m.created_at ASC LIMIT 2000`,[conversationId.data]);
-  await pool.query(
-    `INSERT INTO admin_audit_logs (id,actor_user_id,action,target_user_id,metadata,ip_address,user_agent)
-     VALUES ($1,NULL,$2,NULL,$3::jsonb,$4,$5)`,
-    [newId(),'admin.conversation_messages_viewed',JSON.stringify({adminUsername:req.portalAdmin.username,conversationId:conversationId.data,participants:[conversation.rows[0].user_one_id,conversation.rows[0].user_two_id],messageCount:messages.rowCount}),req.ip||null,String(req.get('user-agent')||'').slice(0,500)]
-  );
+  // Log an intentional history open, but not every live refresh poll.
+  if (req.query.live !== '1') {
+    await pool.query(
+      `INSERT INTO admin_audit_logs (id,actor_user_id,action,target_user_id,metadata,ip_address,user_agent)
+       VALUES ($1,NULL,$2,NULL,$3::jsonb,$4,$5)`,
+      [newId(),'admin.conversation_messages_viewed',JSON.stringify({adminUsername:req.portalAdmin.username,conversationId:conversationId.data,participants:[conversation.rows[0].user_one_id,conversation.rows[0].user_two_id],messageCount:messages.rowCount}),req.ip||null,String(req.get('user-agent')||'').slice(0,500)]
+    );
+  }
   return res.json({ conversation:conversation.rows[0], messages:messages.rows });
 });
 
