@@ -1441,8 +1441,21 @@
           String(profile.username || '').trim().toLowerCase().replace(/[^a-z0-9]+/g,'') === normalizedName
         );
         if (!bot) throw new Error('Could not match this chat contact to a Railway profile. Confirm the demo bot seed migration has run.');
-        const created = await SEEN_API.createChatConversation(bot.id);
-        railwayConversationId = created.conversation.id;
+        // First restore the existing Railway thread for this exact guest + bot pair.
+        // The server's conversation list is authoritative; do not rely on a page-local ID.
+        const conversations = await SEEN_API.getChatConversations();
+        const existing = (conversations.conversations || []).find(conversation =>
+          String(conversation.other_user_id || '') === String(bot.id)
+        );
+        if (existing && existing.id) {
+          railwayConversationId = existing.id;
+        } else {
+          const created = await SEEN_API.createChatConversation(bot.id);
+          if (!created || !created.conversation || !created.conversation.id) {
+            throw new Error('Railway did not return a conversation ID.');
+          }
+          railwayConversationId = created.conversation.id;
+        }
         const history = await SEEN_API.getChatMessages(railwayConversationId);
         $messages.empty();
         (history.messages || []).forEach(renderStoredMessage);
