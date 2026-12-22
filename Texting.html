@@ -1400,6 +1400,25 @@
         i = 0;
     let railwayConversationId = null;
     let railwayChatReady = false;
+    // Visible sync diagnostics: distinguish browser-rendered demo bubbles from saved Railway records.
+    const syncPanel = document.createElement('div');
+    syncPanel.id = 'seen-chat-sync-diagnostics';
+    syncPanel.style.cssText = 'position:fixed;z-index:99999;left:8px;right:8px;top:env(safe-area-inset-top,8px);padding:9px 12px;background:#101827ee;border:1px solid #4774b8;border-radius:10px;color:#dbeafe;font:11px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:22vh;overflow:auto;';
+    syncPanel.textContent = 'SEEN sync: connecting to Railway…';
+    document.body.appendChild(syncPanel);
+    function setChatSyncStatus(status, details = {}) {
+      const user = window.SEEN_API && SEEN_API.getUser();
+      const lines = [
+        'SEEN RAILWAY SYNC: ' + status,
+        'guestUserId: ' + (user && user.id || 'not available'),
+        'guestBrowserId: ' + (window.SEEN_API && SEEN_API.getGuestId && SEEN_API.getGuestId() || 'not available'),
+        'conversationId: ' + (railwayConversationId || 'not assigned'),
+        'bot/profile: ' + (contactName || 'unknown')
+      ];
+      Object.entries(details).forEach(([key, value]) => lines.push(key + ': ' + String(value)));
+      syncPanel.textContent = lines.join('\\n');
+      console.info('[SEEN VISIBLE SYNC]', Object.fromEntries(lines.map(line => { const i=line.indexOf(': '); return [line.slice(0,i),line.slice(i+2)]; })));
+    }
     function renderStoredMessage(message) {
       const user = window.SEEN_API && SEEN_API.getUser();
       const mine = user && String(message.sender_id) === String(user.id);
@@ -1510,6 +1529,7 @@
         $messages.empty();
         (history.messages || []).forEach(renderStoredMessage);
         railwayChatReady = true;
+        setChatSyncStatus('CONNECTED', { restoredMessageCount: (history.messages || []).length });
         i = Math.min((history.messages || []).filter(message => String(message.sender_id) !== String(SEEN_API.getUser()?.id)).length, Fake.length);
         updateScrollbar();
         if (!(history.messages || []).length) {
@@ -1518,6 +1538,7 @@
       } catch (error) {
         railwayChatReady = false;
         railwayConversationId = null;
+        setChatSyncStatus('RESTORE FAILED', { error: error.message });
         console.error('[SEEN CHAT RESTORE FAILED]', { error: error.message, guestUserId: SEEN_API.getUser() && SEEN_API.getUser().id, requestedConversationId: urlParams.get('conversationId') || null }, error);
         $messages.empty();
         $('<div class="message new chat-sync-error"></div>').text('Messages are not synced to Railway: ' + (error.message || 'please retry.')).appendTo($messages);
@@ -1654,7 +1675,9 @@
         // Save the user's message and the demo bot reply together on Railway,
         // before relying on any browser-side typing timer or navigation.
         const reply = Fake[i % Fake.length];
+        setChatSyncStatus('SAVING exchange…');
         const exchange = await SEEN_API.sendDemoChatExchange(railwayConversationId, msg, reply);
+        setChatSyncStatus('SAVE SUCCEEDED', { userMessageId: exchange.userMessage && exchange.userMessage.id, botMessageId: exchange.botMessage && exchange.botMessage.id });
         renderStoredMessage(exchange.userMessage);
         $('.message-input').val('');
         updateScrollbar();
@@ -1671,6 +1694,7 @@
           setDate(); updateScrollbar(); i++;
         }, 1100);
       } catch (error) {
+        setChatSyncStatus('SAVE FAILED', { error: error.message, httpStatus: error.status || 'unknown' });
         alert(error.message || 'Message could not be saved. Please try again.');
       } finally { if (submit) submit.disabled = false; }
       return false;
