@@ -1409,12 +1409,23 @@
       }
       $bubble.appendTo($messages);
     }
-    async function initializeRailwayChat() {
-      if (!window.SEEN_API || !SEEN_API.getToken()) {
-        railwayChatReady = false;
-        return;
+    async function ensureServerSession() {
+      if (!window.SEEN_API || !SEEN_API.isConfigured()) {
+        throw new Error('Railway API is not configured for chat history.');
       }
+      if (SEEN_API.getToken()) return;
+      // Texting can be opened directly from a guest demo link. In that case,
+      // bootstrap the same stable browser guest ID into a real Railway session.
+      const guestAccount = await SEEN_API.createGuestAccount();
+      if (!guestAccount || !guestAccount.persisted || !guestAccount.token || !guestAccount.user) {
+        throw new Error('Railway did not create a persistent guest session.');
+      }
+      SEEN_API.saveSession(guestAccount.token, guestAccount.user);
+    }
+    async function initializeRailwayChat() {
+      railwayChatReady = false;
       try {
+        await ensureServerSession();
         const directory = await SEEN_API.getProfiles({limit:100});
         const name = contactName.trim().toLowerCase();
         const normalizedName = name.replace(/[^a-z0-9]+/g,'');
