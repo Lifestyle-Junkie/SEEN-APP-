@@ -359,23 +359,23 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
       const guestLink = document.getElementById('continue-as-guest');
       if (guestLink) {
-        guestLink.addEventListener('click', function (event) {
+        guestLink.addEventListener('click', async function (event) {
           event.preventDefault();
+          if (!window.SEEN_API || !window.SEEN_API.isConfigured()) {
+            showMessage('Guest account persistence needs the Railway API connection.', true);
+            return;
+          }
           try {
-            // Explicitly enter guest mode so the demo wallet is used, not a signed-in account.
-            if (window.SEEN_API && window.SEEN_API.clearSession) window.SEEN_API.clearSession();
-            const wallet = window.SEEN_API && window.SEEN_API.getWallet
-              ? window.SEEN_API.getWallet()
-              : null;
-            Promise.resolve(wallet).then(result => {
-              if (!result || !result.wallet || !result.wallet.testGrantUsed) {
-                window.SEEN_API.grantGuestTestPoints();
-              }
-              window.location.href = 'discover.html';
-            }).catch(() => { window.location.href = 'discover.html'; });
-          } catch (error) {
-            // If the grant was already claimed, continue with the saved demo wallet.
+            if (window.SEEN_API.clearSession) window.SEEN_API.clearSession();
+            showMessage('Saving your guest account to SEEN…', false);
+            await window.SEEN_API.createGuestAccount();
+            const wallet = window.SEEN_API.getWallet ? await window.SEEN_API.getWallet() : null;
+            if (!wallet || !wallet.wallet || !wallet.wallet.testGrantUsed) {
+              window.SEEN_API.grantGuestTestPoints();
+            }
             window.location.href = 'discover.html';
+          } catch (error) {
+            showMessage(error.message || 'Could not save guest account. Please try again.', true);
           }
         });
       }
