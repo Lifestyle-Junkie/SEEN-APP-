@@ -72,13 +72,19 @@ router.get('/overview', requirePortalAdmin, async (_req, res) => {
 });
 
 router.get('/users', requirePortalAdmin, async (req, res) => {
-  const parsed = z.object({ page: z.coerce.number().int().min(1).max(100000).default(1), limit: z.coerce.number().int().min(1).max(100).default(25), search: z.string().trim().max(100).default('') }).safeParse(req.query);
+  const parsed = z.object({
+    page: z.coerce.number().int().min(1).max(100000).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(25),
+    search: z.string().trim().max(100).default(''),
+    accountType: z.enum(['all','guest','registered','bot']).default('all')
+  }).safeParse(req.query);
   if (!parsed.success) return res.status(400).json({ error: 'User list filters are invalid.' });
-  const { page, limit, search } = parsed.data;
+  const { page, limit, search, accountType } = parsed.data;
   const offset = (page - 1) * limit;
-  const filter = `($1 = '' OR u.email ILIKE $2 OR p.display_name ILIKE $2 OR COALESCE(p.username, '') ILIKE $2)`;
-  const result = await pool.query(`SELECT u.id, u.email, u.role, u.account_type, u.is_active, u.email_verified_at, u.created_at, p.display_name, p.username FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE ${filter} ORDER BY u.created_at DESC LIMIT $3 OFFSET $4`, [search, `%${search}%`, limit, offset]);
-  const count = await pool.query(`SELECT COUNT(*)::int AS total FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE ${filter}`, [search, `%${search}%`]);
+  const filter = `($1 = '' OR u.email ILIKE $2 OR p.display_name ILIKE $2 OR COALESCE(p.username, '') ILIKE $2)
+                 AND ($3 = 'all' OR u.account_type = $3)`;
+  const result = await pool.query(`SELECT u.id, u.email, u.role, u.account_type, u.is_active, u.email_verified_at, u.created_at, p.display_name, p.username FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE ${filter} ORDER BY u.created_at DESC LIMIT $4 OFFSET $5`, [search, `%${search}%`, accountType, limit, offset]);
+  const count = await pool.query(`SELECT COUNT(*)::int AS total FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE ${filter}`, [search, `%${search}%`, accountType]);
   res.json({ users: result.rows, pagination: { page, limit, total: count.rows[0].total, pages: Math.ceil(count.rows[0].total / limit) } });
 });
 
