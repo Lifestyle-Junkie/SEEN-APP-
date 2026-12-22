@@ -41,9 +41,11 @@ router.post('/register', async (req, res) => {
         'INSERT INTO users (id,email,password_hash) VALUES ($1,$2,$3)',
         [userId, email, passwordHash]
       );
+      const usernameBase = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 15) || 'user';
+      const username = usernameBase + '_' + userId.replace(/-/g, '').slice(0, 8);
       await client.query(
-        'INSERT INTO profiles (user_id,display_name) VALUES ($1,$2)',
-        [userId, displayName]
+        'INSERT INTO profiles (user_id,username,display_name) VALUES ($1,$2,$3)',
+        [userId, username, displayName]
       );
     });
     const session = await issueSession(userId);
