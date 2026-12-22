@@ -1396,9 +1396,49 @@
     var $messages = $('.messages-content'),
         d, h, m,
         i = 0;
-    $(window).on('load', function() {
-      setTimeout(fakeMessage, 100);
-    });
+    let railwayConversationId = null;
+    let railwayChatReady = false;
+    function renderStoredMessage(message) {
+      const user = window.SEEN_API && SEEN_API.getUser();
+      const mine = user && String(message.sender_id) === String(user.id);
+      const $bubble = $('<div class="message' + (mine ? ' message-personal' : '') + ' new"></div>').text(message.body || '');
+      if (!mine) {
+        const $avatar = $('<figure class="avatar"><img alt=""></figure>');
+        $avatar.find('img').attr('src', contactAvatarUrl).attr('alt', contactName);
+        $bubble.prepend($avatar);
+      }
+      $bubble.appendTo($messages);
+    }
+    async function initializeRailwayChat() {
+      if (!window.SEEN_API || !SEEN_API.getToken()) return;
+      try {
+        const directory = await SEEN_API.getProfiles({limit:100});
+        const name = contactName.trim().toLowerCase();
+        const slug = String(matchId).trim().toLowerCase();
+        const bot = (directory.profiles || []).find(profile =>
+          String(profile.displayName || '').trim().toLowerCase() === name ||
+          String(profile.username || '').trim().toLowerCase() === slug ||
+          String(profile.username || '').trim().toLowerCase() === name.replace(/[^a-z0-9]+/g,'')
+        );
+        if (!bot) throw new Error('Demo match is not seeded in Railway yet. Run the demo bot migration.');
+        const created = await SEEN_API.createChatConversation(bot.id);
+        railwayConversationId = created.conversation.id;
+        const history = await SEEN_API.getChatMessages(railwayConversationId);
+        $messages.empty();
+        (history.messages || []).forEach(renderStoredMessage);
+        railwayChatReady = true;
+        updateScrollbar();
+        if (!(history.messages || []).length) {
+          const greeting = Fake[0];
+          const saved = await SEEN_API.sendDemoChatReply(railwayConversationId, greeting);
+          renderStoredMessage(saved.message); updateScrollbar(); i = 1;
+        }
+      } catch (error) {
+        console.error('Railway chat sync failed:', error);
+        $('<div class="message new"></div>').text('History sync unavailable: ' + (error.message || 'try again.')).appendTo($messages);
+      }
+    }
+    initializeRailwayChat();
     // Per-contact appearance preferences live on this device.
     const messagesViewport = document.getElementById('chat-messages');
     const settingsBackdrop = document.getElementById('chat-settings-backdrop');
@@ -1517,19 +1557,25 @@
         $('<div class="timestamp">' + d.getHours() + ':' + (m < 10 ? '0'+m : m) + '</div>').appendTo($('.message:last'));
       }
     }
-    function insertMessage() {
-      const msg = $('.message-input').val();
-      if ($.trim(msg) === '') return false;
-
-      // Insert message text as text (not HTML) so punctuation or markup cannot break the bubble.
-      $('<div class="message message-personal new"></div>')
-        .text(msg)
-        .appendTo($messages);
-
-      setDate();
-      $('.message-input').val('');
-      updateScrollbar();
-      setTimeout(fakeMessage, 1000 + (Math.random() * 20) * 100);
+    async function insertMessage() {
+      const msg = String($('.message-input').val() || '').trim();
+      if (!msg) return false;
+      const submit = document.querySelector('.message-submit');
+      if (submit) submit.disabled = true;
+      try {
+        if (window.SEEN_API && SEEN_API.getToken()) {
+          if (!railwayChatReady || !railwayConversationId) throw new Error('Chat is still connecting to Railway. Wait a moment and try again.');
+          const saved = await SEEN_API.sendChatMessage(railwayConversationId, msg);
+          renderStoredMessage(saved.message);
+        } else {
+          $('<div class="message message-personal new"></div>').text(msg).appendTo($messages);
+        }
+        $('.message-input').val('');
+        updateScrollbar();
+        setTimeout(fakeMessage, 1000 + (Math.random() * 20) * 100);
+      } catch (error) {
+        alert(error.message || 'Message could not be saved. Please try again.');
+      } finally { if (submit) submit.disabled = false; }
       return false;
     }
     $('.message-submit').click(insertMessage);
@@ -1570,16 +1616,17 @@
         $typingBubble.remove();
 
         const reply = Fake[i % Fake.length];
-        const $reply = $('<div class="message new"></div>');
-        const $replyAvatar = $('<figure class="avatar"><img alt=""></figure>');
-        $replyAvatar.find('img').attr('src', contactAvatarUrl).attr('alt', contactName);
-        $reply.append($replyAvatar);
-        $reply.append(document.createTextNode(reply));
-        $reply.appendTo($messages);
-
-        setDate();
-        updateScrollbar();
-        i++;
+        if (railwayChatReady && railwayConversationId) {
+          SEEN_API.sendDemoChatReply(railwayConversationId, reply)
+            .then(result => { renderStoredMessage(result.message); setDate(); updateScrollbar(); i++; })
+            .catch(error => console.error('Could not persist demo reply:', error));
+        } else {
+          const $reply = $('<div class="message new"></div>');
+          const $replyAvatar = $('<figure class="avatar"><img alt=""></figure>');
+          $replyAvatar.find('img').attr('src', contactAvatarUrl).attr('alt', contactName);
+          $reply.append($replyAvatar).append(document.createTextNode(reply)).appendTo($messages);
+          setDate(); updateScrollbar(); i++;
+        }
       }, 1000 + (Math.random() * 20) * 100);
     }
   </script>
