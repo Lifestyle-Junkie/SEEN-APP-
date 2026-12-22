@@ -1443,18 +1443,35 @@
       railwayChatReady = false;
       try {
         await ensureServerSession();
-        const directory = await SEEN_API.getProfiles({limit:100});
         const name = contactName.trim().toLowerCase();
         const normalizedName = name.replace(/[^a-z0-9]+/g,'');
         const slug = String(matchId || '').trim().toLowerCase();
-        const profiles = directory.profiles || [];
-        const bot = profiles.find(profile =>
-          String(profile.id || '').toLowerCase() === slug ||
-          String(profile.username || '').trim().toLowerCase() === slug ||
-          String(profile.displayName || '').trim().toLowerCase() === name ||
-          String(profile.username || '').trim().toLowerCase() === normalizedName ||
-          String(profile.username || '').trim().toLowerCase().replace(/[^a-z0-9]+/g,'') === normalizedName
-        );
+        let bot = null;
+
+        // Messages tiles pass the exact Railway user UUID. Resolve that directly
+        // instead of searching only the first 100 profiles (which can miss a bot
+        // and accidentally leave the chat unable to restore its saved thread).
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug)) {
+          try {
+            const direct = await SEEN_API.getProfile(slug);
+            bot = direct && (direct.profile || direct);
+            if (bot && String(bot.id || '').toLowerCase() !== slug) bot = null;
+          } catch (error) {
+            console.warn('Direct Railway profile lookup failed; trying profile directory:', error.message);
+          }
+        }
+
+        if (!bot) {
+          const directory = await SEEN_API.getProfiles({limit:100});
+          const profiles = directory.profiles || [];
+          bot = profiles.find(profile =>
+            String(profile.id || '').toLowerCase() === slug ||
+            String(profile.username || '').trim().toLowerCase() === slug ||
+            String(profile.displayName || '').trim().toLowerCase() === name ||
+            String(profile.username || '').trim().toLowerCase() === normalizedName ||
+            String(profile.username || '').trim().toLowerCase().replace(/[^a-z0-9]+/g,'') === normalizedName
+          );
+        }
         if (!bot) throw new Error('Could not match this chat contact to a Railway profile. Confirm the demo bot seed migration has run.');
         // First restore the existing Railway thread for this exact guest + bot pair.
         // The server's conversation list is authoritative; do not rely on a page-local ID.
