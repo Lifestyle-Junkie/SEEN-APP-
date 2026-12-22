@@ -1641,7 +1641,13 @@
         if (railwayChatReady && railwayConversationId) {
           SEEN_API.sendDemoChatReply(railwayConversationId, reply)
             .then(result => { renderStoredMessage(result.message); setDate(); updateScrollbar(); i++; })
-            .catch(error => console.error('Could not persist demo reply:', error));
+            .catch(error => {
+              console.error('Could not persist demo reply:', error);
+              const $syncWarning = $('<div class="message new chat-sync-error" role="alert"></div>')
+                .text('Bot reply was not saved to SEEN history. Please refresh this chat and try again.');
+              $syncWarning.appendTo($messages);
+              updateScrollbar();
+            });
         } else {
           const $reply = $('<div class="message new"></div>');
           const $replyAvatar = $('<figure class="avatar"><img alt=""></figure>');
