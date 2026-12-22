@@ -70,7 +70,11 @@
 
   const GUEST_KEY = 'seen_guest_test_wallet_v1';
   const GUEST_ID_KEY = 'seen_guest_test_id';
-  function isGuestMode() { return !getToken(); }
+  function isGuestMode() {
+    // Guest identity is independent of whether a persistent Railway auth token exists.
+    try { return Boolean(localStorage.getItem(GUEST_ID_KEY)); }
+    catch { return false; }
+  }
   function guestId() {
     let id = localStorage.getItem(GUEST_ID_KEY);
     if (!id) { id = crypto.randomUUID(); localStorage.setItem(GUEST_ID_KEY, id); }
