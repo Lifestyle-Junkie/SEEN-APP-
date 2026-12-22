@@ -98,6 +98,49 @@ router.get('/users/:id/profile', requirePortalAdmin, async (req, res) => {
   return res.json({ memberProfile: result.rows[0] });
 });
 
+
+router.get('/users/:id/message-history', requirePortalAdmin, async (req, res) => {
+  const userId = z.string().uuid().safeParse(req.params.id);
+  if (!userId.success) return res.status(400).json({ error: 'Member ID is invalid.' });
+  const member = await pool.query('SELECT id,email FROM users WHERE id=$1', [userId.data]);
+  if (!member.rowCount) return res.status(404).json({ error: 'Member account not found.' });
+  const conversations = await pool.query(
+    \`SELECT c.id,c.created_at,c.updated_at,
+            CASE WHEN c.user_one_id=$1 THEN c.user_two_id ELSE c.user_one_id END AS other_user_id,
+            p.username AS other_username,p.display_name AS other_display_name,
+            (SELECT COUNT(*)::int FROM chat_messages m WHERE m.conversation_id=c.id) AS message_count,
+            (SELECT m.body FROM chat_messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS latest_message,
+            (SELECT m.created_at FROM chat_messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS latest_message_at
+       FROM chat_conversations c
+       LEFT JOIN profiles p ON p.user_id=CASE WHEN c.user_one_id=$1 THEN c.user_two_id ELSE c.user_one_id END
+      WHERE c.user_one_id=$1 OR c.user_two_id=$1
+      ORDER BY c.updated_at DESC\`, [userId.data]);
+  await pool.query(
+    \`INSERT INTO admin_audit_logs (id,actor_user_id,action,target_user_id,metadata,ip_address,user_agent)
+     VALUES ($1,NULL,$2,NULL,$3::jsonb,$4,$5)\`,
+    [newId(),'admin.message_history_viewed',JSON.stringify({adminUsername:req.portalAdmin.username,targetUserId:userId.data,targetEmail:member.rows[0].email,conversationCount:conversations.rowCount}),req.ip||null,String(req.get('user-agent')||'').slice(0,500)]
+  );
+  return res.json({ conversations: conversations.rows });
+});
+
+router.get('/conversations/:conversationId/messages', requirePortalAdmin, async (req, res) => {
+  const conversationId = z.string().uuid().safeParse(req.params.conversationId);
+  if (!conversationId.success) return res.status(400).json({ error: 'Conversation ID is invalid.' });
+  const conversation = await pool.query('SELECT id,user_one_id,user_two_id FROM chat_conversations WHERE id=$1',[conversationId.data]);
+  if (!conversation.rowCount) return res.status(404).json({ error: 'Conversation not found.' });
+  const messages = await pool.query(
+    \`SELECT m.id,m.sender_id,m.body,m.created_at,m.edited_at,
+            p.username AS sender_username,p.display_name AS sender_display_name
+       FROM chat_messages m LEFT JOIN profiles p ON p.user_id=m.sender_id
+      WHERE m.conversation_id=$1 ORDER BY m.created_at ASC LIMIT 2000\`,[conversationId.data]);
+  await pool.query(
+    \`INSERT INTO admin_audit_logs (id,actor_user_id,action,target_user_id,metadata,ip_address,user_agent)
+     VALUES ($1,NULL,$2,NULL,$3::jsonb,$4,$5)\`,
+    [newId(),'admin.conversation_messages_viewed',JSON.stringify({adminUsername:req.portalAdmin.username,conversationId:conversationId.data,participants:[conversation.rows[0].user_one_id,conversation.rows[0].user_two_id],messageCount:messages.rowCount}),req.ip||null,String(req.get('user-agent')||'').slice(0,500)]
+  );
+  return res.json({ conversation:conversation.rows[0], messages:messages.rows });
+});
+
 router.post('/users/:id/points', requirePortalAdmin, async (req, res) => {
   const parsed = z.object({
     amount: z.number().int().min(1).max(1000000),
