@@ -368,7 +368,11 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           try {
             if (window.SEEN_API.clearSession) window.SEEN_API.clearSession();
             showMessage('Saving your guest account to SEEN…', false);
-            await window.SEEN_API.createGuestAccount();
+            const guestAccount = await window.SEEN_API.createGuestAccount();
+            if (!guestAccount || !guestAccount.persisted || !guestAccount.token || !guestAccount.user) {
+              throw new Error('The server did not confirm a saved guest account. Please try again.');
+            }
+            window.SEEN_API.saveSession(guestAccount.token, guestAccount.user);
             const wallet = window.SEEN_API.getWallet ? await window.SEEN_API.getWallet() : null;
             if (!wallet || !wallet.wallet || !wallet.wallet.testGrantUsed) {
               window.SEEN_API.grantGuestTestPoints();
