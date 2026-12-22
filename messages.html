@@ -577,8 +577,39 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       updateBadge();
     }
 
-    renderSavedChats();
-    syncRequestCards();
+    async function ensureMessagesRailwaySession() {
+      if (!window.SEEN_API || !SEEN_API.isConfigured()) return false;
+      if (SEEN_API.getToken()) {
+        try { await SEEN_API.me(); return true; }
+        catch (error) { console.warn('Messages page session needs refresh:', error.message); }
+      }
+      // If this browser is already a guest, recreate its server session using
+      // the same stable guest ID instead of silently falling back to local chats.
+      if (SEEN_API.isGuestMode()) {
+        try {
+          const guest = await SEEN_API.createGuestAccount();
+          if (guest && guest.persisted && guest.token && guest.user) {
+            SEEN_API.saveSession(guest.token, guest.user);
+            return true;
+          }
+        } catch (error) {
+          console.error('Could not restore Railway guest session:', error);
+        }
+      }
+      return false;
+    }
+
+    (async function loadMessagesPage() {
+      const connected = await ensureMessagesRailwaySession();
+      if (connected) {
+        await renderSavedChats();
+        // Refresh server-backed conversations while the Messages page remains open.
+        window.setInterval(renderSavedChats, 5000);
+      } else {
+        renderSavedChats();
+      }
+      syncRequestCards();
+    })();
 
     window.addEventListener('storage', function (event) {
       if ([REQUESTS_KEY, CHATS_KEY].includes(event.key) || event.key === null) {
