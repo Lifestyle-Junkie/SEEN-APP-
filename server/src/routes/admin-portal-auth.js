@@ -85,7 +85,7 @@ router.get('/users', requirePortalAdmin, async (req, res) => {
 router.get('/users/:id/profile', requirePortalAdmin, async (req, res) => {
   const result = await pool.query(
     `SELECT u.id,u.email,u.role,u.is_active,u.created_at,
-            p.username,p.display_name,p.bio,p.age,p.location,p.avatar_url,p.interests,p.front_and_center,p.updated_at,
+            p.username,p.display_name,p.bio,p.age,p.location,p.avatar_url,p.updated_at,
             COALESCE(w.balance,0)::bigint AS points_balance,
             COALESCE(w.lifetime_earned,0)::bigint AS lifetime_points
        FROM users u
