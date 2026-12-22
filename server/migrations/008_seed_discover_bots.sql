@@ -10,7 +10,7 @@ VALUES
   (gen_random_uuid(),'bot+noah@seen.demo','BOT_ACCOUNT_NO_LOGIN',TRUE,'user','bot',NOW(),NOW()),
   (gen_random_uuid(),'bot+isabella@seen.demo','BOT_ACCOUNT_NO_LOGIN',TRUE,'user','bot',NOW(),NOW()),
   (gen_random_uuid(),'bot+miles@seen.demo','BOT_ACCOUNT_NO_LOGIN',TRUE,'user','bot',NOW(),NOW()),
-  (gen_random_uuid(),'bot+ava@seen.demo','BOT_ACCOUNT_NO_LOGIN',TRUE,'user','bot',NOW(),'NOW'),
+  (gen_random_uuid(),'bot+ava@seen.demo','BOT_ACCOUNT_NO_LOGIN',TRUE,'user','bot',NOW(),NOW()),
   (gen_random_uuid(),'bot+lucas@seen.demo','BOT_ACCOUNT_NO_LOGIN',TRUE,'user','bot',NOW(),NOW()),
   (gen_random_uuid(),'bot+nina@seen.demo','BOT_ACCOUNT_NO_LOGIN',TRUE,'user','bot',NOW(),NOW()),
   (gen_random_uuid(),'bot+kai@seen.demo','BOT_ACCOUNT_NO_LOGIN',TRUE,'user','bot',NOW(),NOW())
