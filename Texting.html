@@ -1403,9 +1403,9 @@
     // Visible sync diagnostics: distinguish browser-rendered demo bubbles from saved Railway records.
     const syncPanel = document.createElement('div');
     syncPanel.id = 'seen-chat-sync-diagnostics';
-    syncPanel.style.cssText = 'position:fixed;z-index:99999;left:8px;right:8px;top:env(safe-area-inset-top,8px);padding:9px 12px;background:#101827ee;border:1px solid #4774b8;border-radius:10px;color:#dbeafe;font:11px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:22vh;overflow:auto;';
+    syncPanel.style.cssText = 'position:relative;flex:0 0 auto;z-index:5;width:100%;padding:7px 10px;background:#101827;border-bottom:1px solid #4774b8;color:#dbeafe;font:10px/1.4 monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:16vh;overflow:auto;';
     syncPanel.textContent = 'SEEN sync: connecting to Railway…';
-    document.body.appendChild(syncPanel);
+    document.querySelector('.chat-title').insertAdjacentElement('afterend', syncPanel);
     function setChatSyncStatus(status, details = {}) {
       const user = window.SEEN_API && SEEN_API.getUser();
       const lines = [
@@ -1416,7 +1416,7 @@
         'bot/profile: ' + (contactName || 'unknown')
       ];
       Object.entries(details).forEach(([key, value]) => lines.push(key + ': ' + String(value)));
-      syncPanel.textContent = lines.join('\\n');
+      syncPanel.textContent = lines.join('\n');
       console.info('[SEEN VISIBLE SYNC]', Object.fromEntries(lines.map(line => { const i=line.indexOf(': '); return [line.slice(0,i),line.slice(i+2)]; })));
     }
     function renderStoredMessage(message) {
