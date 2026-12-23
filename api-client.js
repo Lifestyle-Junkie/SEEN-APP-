@@ -13,6 +13,9 @@
   }
 
   async function request(path, options = {}) {
+    const skipAuth = options.skipAuth === true;
+    if (skipAuth) options = { ...options };
+    delete options.skipAuth;
     if (!isConfigured()) {
       throw new Error('The SEEN API URL has not been connected yet. Deploy the backend on Railway and add its public URL to api-config.js.');
     }
@@ -20,7 +23,7 @@
     const headers = new Headers(options.headers || {});
     if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
 
-    const token = getToken();
+    const token = skipAuth ? '' : getToken();
     if (token) headers.set('Authorization', 'Bearer ' + token);
 
     let response;
@@ -185,7 +188,9 @@
       const wallet = guest ? guestGetWallet().wallet : null;
       const cost = data && data.action === 'refine' ? 10 : data && data.action === 'regenerate' ? 10 : 25;
       if (guest && wallet.balance < cost) throw new Error('Not enough guest demo points for this AI action.');
-      const result = await request('/api/ai/respond', { method: 'POST', body: JSON.stringify(data) });
+      // Guest demo credits live in the browser wallet; omit any cached guest auth token
+      // so the API treats this as a demo request instead of checking a zero-balance server wallet.
+      const result = await request('/api/ai/respond', { method: 'POST', body: JSON.stringify(data), skipAuth: guest });
       if (guest) {
         const w = guestWallet();
         guestTx(w, -cost, 'seen_ai_demo', 'SEEN AI guest demo · ' + cost + ' points');
