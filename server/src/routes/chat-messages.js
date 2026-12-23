@@ -23,7 +23,9 @@ const logFirestoreFailure = (event, error, fields = {}) => {
 };
 
 router.get('/conversations', async (req,res) => {
-  chatLog('list_conversations_start', {uid:req.user.id});\n  const snap=await chatCollection.where('participants','array-contains',req.user.id).get();\n  chatLog('list_conversations_success', {uid:req.user.id,messageCount:snap.size});
+  chatLog('list_conversations_start', {uid:req.user.id});
+  const snap=await chatCollection.where('participants','array-contains',req.user.id).get();
+  chatLog('list_conversations_success', {uid:req.user.id,messageCount:snap.size});
   const conversations=await Promise.all(snap.docs.map(async doc=>{
     const data=doc.data(), otherId=(data.participants||[]).find(id=>id!==req.user.id);
     const profile=await pool.query('SELECT username,display_name,avatar_url FROM profiles WHERE user_id=$1',[otherId]);
@@ -48,7 +50,10 @@ router.post('/conversations', async (req,res) => {
   const existing=await chatCollection.where('participants','==',participants).limit(1).get();
   const ref=existing.empty?chatCollection.doc(newId()):existing.docs[0].ref;
   const now=new Date();
-  if(existing.empty) {\n    try { await ref.set({id:ref.id,participants,created_at:now,updated_at:now}); chatLog('conversation_created', {uid:req.user.id,conversationId:ref.id,participants}); }\n    catch(error) { logFirestoreFailure('conversation_create_failed',error,{uid:req.user.id,conversationId:ref.id}); throw error; }\n  } else chatLog('conversation_found', {uid:req.user.id,conversationId:ref.id,participants});
+  if(existing.empty) {
+    try { await ref.set({id:ref.id,participants,created_at:now,updated_at:now}); chatLog('conversation_created', {uid:req.user.id,conversationId:ref.id,participants}); }
+    catch(error) { logFirestoreFailure('conversation_create_failed',error,{uid:req.user.id,conversationId:ref.id}); throw error; }
+  } else chatLog('conversation_found', {uid:req.user.id,conversationId:ref.id,participants});
   return res.status(201).json({conversation:{id:ref.id,user_one_id:participants[0],user_two_id:participants[1],created_at:now.toISOString(),updated_at:now.toISOString()}});
 });
 
@@ -68,7 +73,9 @@ router.post('/conversations/:id/messages', async (req,res) => {
   const ref=chatCollection.doc(params.data), doc=await ref.get();
   if(!doc.exists||!(doc.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
   const now=new Date(), message={id:newId(),conversation_id:params.data,sender_id:req.user.id,body:body.data.body,created_at:now};
-  const batch=ref.firestore.batch(); batch.set(messageCollection(params.data).doc(message.id),message); batch.update(ref,{updated_at:now});\n  try { await batch.commit(); chatLog('message_save_success', {uid:req.user.id,conversationId:params.data,messageCount:1}); }\n  catch(error) { logFirestoreFailure('message_save_failed',error,{uid:req.user.id,conversationId:params.data}); throw error; }
+  const batch=ref.firestore.batch(); batch.set(messageCollection(params.data).doc(message.id),message); batch.update(ref,{updated_at:now});
+  try { await batch.commit(); chatLog('message_save_success', {uid:req.user.id,conversationId:params.data,messageCount:1}); }
+  catch(error) { logFirestoreFailure('message_save_failed',error,{uid:req.user.id,conversationId:params.data}); throw error; }
   return res.status(201).json({message:{...message,created_at:now.toISOString()}});
 });
 
@@ -82,7 +89,9 @@ router.post('/conversations/:id/demo-exchange', async (req,res) => {
   const bot=await pool.query('SELECT account_type FROM users WHERE id=$1',[botId]);
   if(!bot.rowCount||bot.rows[0].account_type!=='bot') return res.status(403).json({error:'Demo exchanges are only enabled for SEEN demo bot profiles.'});
   const now=new Date(), userMessage={id:newId(),conversation_id:params.data,sender_id:req.user.id,body:body.data.body,created_at:now}, botMessage={id:newId(),conversation_id:params.data,sender_id:botId,body:body.data.reply,created_at:new Date(now.getTime()+1)};
-  const batch=ref.firestore.batch(); batch.set(messageCollection(params.data).doc(userMessage.id),userMessage); batch.set(messageCollection(params.data).doc(botMessage.id),botMessage); batch.update(ref,{updated_at:botMessage.created_at});\n  try { await batch.commit(); chatLog('demo_exchange_save_success', {uid:req.user.id,conversationId:params.data,participants:doc.data().participants,messageCount:2}); }\n  catch(error) { logFirestoreFailure('demo_exchange_save_failed',error,{uid:req.user.id,conversationId:params.data}); throw error; }
+  const batch=ref.firestore.batch(); batch.set(messageCollection(params.data).doc(userMessage.id),userMessage); batch.set(messageCollection(params.data).doc(botMessage.id),botMessage); batch.update(ref,{updated_at:botMessage.created_at});
+  try { await batch.commit(); chatLog('demo_exchange_save_success', {uid:req.user.id,conversationId:params.data,participants:doc.data().participants,messageCount:2}); }
+  catch(error) { logFirestoreFailure('demo_exchange_save_failed',error,{uid:req.user.id,conversationId:params.data}); throw error; }
   return res.status(201).json({userMessage:{...userMessage,created_at:now.toISOString()},botMessage:{...botMessage,created_at:botMessage.created_at.toISOString()}});
 });
 
@@ -94,7 +103,9 @@ router.post('/conversations/:id/demo-reply', async (req,res) => {
   const botId=(doc.data().participants||[]).find(id=>id!==req.user.id), bot=await pool.query('SELECT account_type FROM users WHERE id=$1',[botId]);
   if(!bot.rowCount||bot.rows[0].account_type!=='bot') return res.status(403).json({error:'Demo replies are only enabled for SEEN demo bot profiles.'});
   const now=new Date(),message={id:newId(),conversation_id:params.data,sender_id:botId,body:body.data.body,created_at:now};
-  const batch=ref.firestore.batch();batch.set(messageCollection(params.data).doc(message.id),message);batch.update(ref,{updated_at:now});\n  try { await batch.commit(); chatLog('demo_reply_save_success', {uid:req.user.id,conversationId:params.data,participants:doc.data().participants,messageCount:1}); }\n  catch(error) { logFirestoreFailure('demo_reply_save_failed',error,{uid:req.user.id,conversationId:params.data}); throw error; }
+  const batch=ref.firestore.batch();batch.set(messageCollection(params.data).doc(message.id),message);batch.update(ref,{updated_at:now});
+  try { await batch.commit(); chatLog('demo_reply_save_success', {uid:req.user.id,conversationId:params.data,participants:doc.data().participants,messageCount:1}); }
+  catch(error) { logFirestoreFailure('demo_reply_save_failed',error,{uid:req.user.id,conversationId:params.data}); throw error; }
   return res.status(201).json({message:{...message,created_at:now.toISOString()}});
 });
 export default router;
