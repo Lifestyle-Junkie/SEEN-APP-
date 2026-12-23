@@ -41,7 +41,10 @@
 
     if (!response.ok) {
       if (response.status === 401 && token) clearSession();
-      throw new Error(payload.error || 'The request could not be completed.');
+      const error = new Error(payload.error || 'The request could not be completed.');
+      error.status = response.status;
+      error.apiPath = path;
+      throw error;
     }
     return payload;
   }
