@@ -1404,24 +1404,17 @@
     let railwayRestoreStage = 'NOT_STARTED';
     const chatSendButton = document.querySelector('.message-submit');
     if (chatSendButton) chatSendButton.disabled = true;
-    // Visible sync diagnostics: distinguish browser-rendered demo bubbles from saved Railway records.
-    const syncPanel = document.createElement('div');
-    syncPanel.id = 'seen-chat-sync-diagnostics';
-    syncPanel.style.cssText = 'position:relative;flex:0 0 auto;z-index:5;width:100%;padding:7px 10px;background:#101827;border-bottom:1px solid #4774b8;color:#dbeafe;font:10px/1.4 monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:16vh;overflow:auto;';
-    syncPanel.textContent = 'SEEN sync: connecting to Railway…';
-    document.querySelector('.chat-title').insertAdjacentElement('afterend', syncPanel);
+    // Keep Railway sync diagnostics in the developer console only; never render IDs/status in the user chat.
     function setChatSyncStatus(status, details = {}) {
       const user = window.SEEN_API && SEEN_API.getUser();
-      const lines = [
-        'SEEN RAILWAY SYNC: ' + status,
-        'guestUserId: ' + (user && user.id || 'not available'),
-        'guestBrowserId: ' + (window.SEEN_API && SEEN_API.getGuestId && SEEN_API.getGuestId() || 'not available'),
-        'conversationId: ' + (railwayConversationId || 'not assigned'),
-        'bot/profile: ' + (contactName || 'unknown')
-      ];
-      Object.entries(details).forEach(([key, value]) => lines.push(key + ': ' + String(value)));
-      syncPanel.textContent = lines.join('\n');
-      console.info('[SEEN VISIBLE SYNC]', Object.fromEntries(lines.map(line => { const i=line.indexOf(': '); return [line.slice(0,i),line.slice(i+2)]; })));
+      console.info('[SEEN CHAT SYNC]', {
+        status,
+        guestUserId: user && user.id || null,
+        guestBrowserId: window.SEEN_API && SEEN_API.getGuestId && SEEN_API.getGuestId() || null,
+        conversationId: railwayConversationId || null,
+        botProfile: contactName || 'unknown',
+        ...details
+      });
     }
     function renderStoredMessage(message) {
       const user = window.SEEN_API && SEEN_API.getUser();
