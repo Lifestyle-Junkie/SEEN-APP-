@@ -1,24 +1,28 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { pool, withTransaction } from '../db.js';
+import { pool } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
+import { chatCollection } from '../firebase.js';
 
 const router = Router();
 router.use(requireAuth);
+const iso = value => value?.toDate ? value.toDate().toISOString() : (value || new Date().toISOString());
+const messageCollection = id => chatCollection.doc(id).collection('messages');
 
 router.get('/conversations', async (req,res) => {
-  const result=await pool.query(
-    `SELECT c.id,c.updated_at,
-            CASE WHEN c.user_one_id=$1 THEN c.user_two_id ELSE c.user_one_id END AS other_user_id,
-            p.username,p.display_name,p.avatar_url,
-            (SELECT m.body FROM chat_messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS latest_message,
-            (SELECT m.created_at FROM chat_messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS latest_message_at
-       FROM chat_conversations c
-       JOIN profiles p ON p.user_id=CASE WHEN c.user_one_id=$1 THEN c.user_two_id ELSE c.user_one_id END
-      WHERE c.user_one_id=$1 OR c.user_two_id=$1
-      ORDER BY c.updated_at DESC`,[req.user.id]);
-  return res.json({conversations:result.rows});
+  const snap=await chatCollection.where('participants','array-contains',req.user.id).get();
+  const conversations=await Promise.all(snap.docs.map(async doc=>{
+    const data=doc.data(), otherId=(data.participants||[]).find(id=>id!==req.user.id);
+    const profile=await pool.query('SELECT username,display_name,avatar_url FROM profiles WHERE user_id=$1',[otherId]);
+    const latest=await messageCollection(doc.id).orderBy('created_at','desc').limit(1).get();
+    const m=latest.empty?null:latest.docs[0].data();
+    return {id:doc.id,updated_at:iso(data.updated_at),other_user_id:otherId,
+      username:profile.rows[0]?.username||'',display_name:profile.rows[0]?.display_name||'',
+      avatar_url:profile.rows[0]?.avatar_url||null,latest_message:m?.body||null,latest_message_at:m?iso(m.created_at):null};
+  }));
+  conversations.sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
+  return res.json({conversations});
 });
 
 router.post('/conversations', async (req,res) => {
@@ -28,101 +32,57 @@ router.post('/conversations', async (req,res) => {
   if(other===req.user.id) return res.status(400).json({error:'You cannot message yourself.'});
   const exists=await pool.query('SELECT id FROM users WHERE id=$1 AND is_active=TRUE',[other]);
   if(!exists.rowCount) return res.status(404).json({error:'Member not found.'});
-  const [one,two]=[req.user.id,other].sort();
-  const result=await pool.query(
-    `INSERT INTO chat_conversations (id,user_one_id,user_two_id) VALUES ($1,$2,$3)
-     ON CONFLICT (user_one_id,user_two_id) DO UPDATE SET updated_at=chat_conversations.updated_at
-     RETURNING id,user_one_id,user_two_id,created_at,updated_at`,[newId(),one,two]);
-  return res.status(201).json({conversation:result.rows[0]});
+  const participants=[req.user.id,other].sort();
+  const existing=await chatCollection.where('participants','==',participants).limit(1).get();
+  const ref=existing.empty?chatCollection.doc(newId()):existing.docs[0].ref;
+  const now=new Date();
+  if(existing.empty) await ref.set({id:ref.id,participants,created_at:now,updated_at:now});
+  return res.status(201).json({conversation:{id:ref.id,user_one_id:participants[0],user_two_id:participants[1],created_at:now.toISOString(),updated_at:now.toISOString()}});
 });
 
 router.get('/conversations/:id/messages', async (req,res) => {
   const parsed=z.string().uuid().safeParse(req.params.id);
   if(!parsed.success) return res.status(400).json({error:'Conversation ID is invalid.'});
-  const conversation=await pool.query(
-    'SELECT id,user_one_id,user_two_id FROM chat_conversations WHERE id=$1 AND (user_one_id=$2 OR user_two_id=$2)',
-    [parsed.data,req.user.id]);
-  if(!conversation.rowCount) return res.status(404).json({error:'Conversation not found.'});
-  const messages=await pool.query(
-    `SELECT m.id,m.sender_id,m.body,m.created_at,m.edited_at,p.username,p.display_name
-       FROM chat_messages m LEFT JOIN profiles p ON p.user_id=m.sender_id
-      WHERE m.conversation_id=$1 ORDER BY m.created_at ASC LIMIT 2000`,[parsed.data]);
-  return res.json({messages:messages.rows});
+  const ref=chatCollection.doc(parsed.data), conversation=await ref.get();
+  if(!conversation.exists||!(conversation.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
+  const snap=await messageCollection(parsed.data).orderBy('created_at','asc').limit(2000).get();
+  const messages=snap.docs.map(d=>({...d.data(),created_at:iso(d.data().created_at),edited_at:d.data().edited_at?iso(d.data().edited_at):null}));
+  return res.json({messages});
 });
 
 router.post('/conversations/:id/messages', async (req,res) => {
-  const params=z.string().uuid().safeParse(req.params.id);
-  const body=z.object({body:z.string().trim().min(1).max(10000)}).strict().safeParse(req.body);
+  const params=z.string().uuid().safeParse(req.params.id), body=z.object({body:z.string().trim().min(1).max(10000)}).strict().safeParse(req.body);
   if(!params.success||!body.success) return res.status(400).json({error:'Conversation ID and message text are required.'});
-  const result=await withTransaction(async client=>{
-    const conversation=await client.query(
-      'SELECT id FROM chat_conversations WHERE id=$1 AND (user_one_id=$2 OR user_two_id=$2) FOR UPDATE',
-      [params.data,req.user.id]);
-    if(!conversation.rowCount) return null;
-    const message=await client.query(
-      'INSERT INTO chat_messages (id,conversation_id,sender_id,body) VALUES ($1,$2,$3,$4) RETURNING id,conversation_id,sender_id,body,created_at',
-      [newId(),params.data,req.user.id,body.data.body]);
-    await client.query('UPDATE chat_conversations SET updated_at=NOW() WHERE id=$1',[params.data]);
-    return message.rows[0];
-  });
-  if(!result) return res.status(404).json({error:'Conversation not found.'});
-  return res.status(201).json({message:result});
+  const ref=chatCollection.doc(params.data), doc=await ref.get();
+  if(!doc.exists||!(doc.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
+  const now=new Date(), message={id:newId(),conversation_id:params.data,sender_id:req.user.id,body:body.data.body,created_at:now};
+  const batch=ref.firestore.batch(); batch.set(messageCollection(params.data).doc(message.id),message); batch.update(ref,{updated_at:now}); await batch.commit();
+  return res.status(201).json({message:{...message,created_at:now.toISOString()}});
 });
-
 
 router.post('/conversations/:id/demo-exchange', async (req,res) => {
   const params=z.string().uuid().safeParse(req.params.id);
-  const body=z.object({
-    body:z.string().trim().min(1).max(10000),
-    reply:z.string().trim().min(1).max(10000)
-  }).strict().safeParse(req.body);
+  const body=z.object({body:z.string().trim().min(1).max(10000),reply:z.string().trim().min(1).max(10000)}).strict().safeParse(req.body);
   if(!params.success||!body.success) return res.status(400).json({error:'Conversation ID, message, and reply are required.'});
-  const result=await withTransaction(async client=>{
-    const conversation=await client.query(
-      `SELECT c.id,c.user_one_id,c.user_two_id
-         FROM chat_conversations c
-        WHERE c.id=$1 AND (c.user_one_id=$2 OR c.user_two_id=$2) FOR UPDATE OF c`,
-      [params.data,req.user.id]);
-    if(!conversation.rowCount) return {missing:true};
-    const row=conversation.rows[0];
-    const botId=row.user_one_id===req.user.id?row.user_two_id:row.user_one_id;
-    const userMessage=await client.query(
-      'INSERT INTO chat_messages (id,conversation_id,sender_id,body) VALUES ($1,$2,$3,$4) RETURNING id,conversation_id,sender_id,body,created_at',
-      [newId(),params.data,req.user.id,body.data.body]);
-    const botMessage=await client.query(
-      'INSERT INTO chat_messages (id,conversation_id,sender_id,body) VALUES ($1,$2,$3,$4) RETURNING id,conversation_id,sender_id,body,created_at',
-      [newId(),params.data,botId,body.data.reply]);
-    await client.query('UPDATE chat_conversations SET updated_at=NOW() WHERE id=$1',[params.data]);
-    return {userMessage:userMessage.rows[0],botMessage:botMessage.rows[0]};
-  });
-  if(result.missing) return res.status(404).json({error:'Conversation not found.'});
-  return res.status(201).json(result);
+  const ref=chatCollection.doc(params.data), doc=await ref.get();
+  if(!doc.exists||!(doc.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
+  const botId=(doc.data().participants||[]).find(id=>id!==req.user.id);
+  const bot=await pool.query('SELECT account_type FROM users WHERE id=$1',[botId]);
+  if(!bot.rowCount||bot.rows[0].account_type!=='bot') return res.status(403).json({error:'Demo exchanges are only enabled for SEEN demo bot profiles.'});
+  const now=new Date(), userMessage={id:newId(),conversation_id:params.data,sender_id:req.user.id,body:body.data.body,created_at:now}, botMessage={id:newId(),conversation_id:params.data,sender_id:botId,body:body.data.reply,created_at:new Date(now.getTime()+1)};
+  const batch=ref.firestore.batch(); batch.set(messageCollection(params.data).doc(userMessage.id),userMessage); batch.set(messageCollection(params.data).doc(botMessage.id),botMessage); batch.update(ref,{updated_at:botMessage.created_at}); await batch.commit();
+  return res.status(201).json({userMessage:{...userMessage,created_at:now.toISOString()},botMessage:{...botMessage,created_at:botMessage.created_at.toISOString()}});
 });
 
 router.post('/conversations/:id/demo-reply', async (req,res) => {
-  const params=z.string().uuid().safeParse(req.params.id);
-  const body=z.object({body:z.string().trim().min(1).max(10000)}).strict().safeParse(req.body);
+  const params=z.string().uuid().safeParse(req.params.id), body=z.object({body:z.string().trim().min(1).max(10000)}).strict().safeParse(req.body);
   if(!params.success||!body.success) return res.status(400).json({error:'Conversation ID and reply text are required.'});
-  const result=await withTransaction(async client=>{
-    const conversation=await client.query(
-      `SELECT c.id,c.user_one_id,c.user_two_id,u.account_type AS one_type,v.account_type AS two_type
-         FROM chat_conversations c JOIN users u ON u.id=c.user_one_id JOIN users v ON v.id=c.user_two_id
-        WHERE c.id=$1 AND (c.user_one_id=$2 OR c.user_two_id=$2) FOR UPDATE OF c`,
-      [params.data,req.user.id]);
-    if(!conversation.rowCount) return {missing:true};
-    const row=conversation.rows[0];
-    const botId=row.user_one_id===req.user.id?row.user_two_id:row.user_one_id;
-    const botType=row.user_one_id===req.user.id?row.two_type:row.one_type;
-    if(botType!=='bot') return {notBot:true};
-    const message=await client.query(
-      'INSERT INTO chat_messages (id,conversation_id,sender_id,body) VALUES ($1,$2,$3,$4) RETURNING id,conversation_id,sender_id,body,created_at',
-      [newId(),params.data,botId,body.data.body]);
-    await client.query('UPDATE chat_conversations SET updated_at=NOW() WHERE id=$1',[params.data]);
-    return {message:message.rows[0]};
-  });
-  if(result.missing) return res.status(404).json({error:'Conversation not found.'});
-  if(result.notBot) return res.status(403).json({error:'Demo replies are only enabled for SEEN demo bot profiles.'});
-  return res.status(201).json({message:result.message});
+  const ref=chatCollection.doc(params.data), doc=await ref.get();
+  if(!doc.exists||!(doc.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
+  const botId=(doc.data().participants||[]).find(id=>id!==req.user.id), bot=await pool.query('SELECT account_type FROM users WHERE id=$1',[botId]);
+  if(!bot.rowCount||bot.rows[0].account_type!=='bot') return res.status(403).json({error:'Demo replies are only enabled for SEEN demo bot profiles.'});
+  const now=new Date(),message={id:newId(),conversation_id:params.data,sender_id:botId,body:body.data.body,created_at:now};
+  const batch=ref.firestore.batch();batch.set(messageCollection(params.data).doc(message.id),message);batch.update(ref,{updated_at:now});await batch.commit();
+  return res.status(201).json({message:{...message,created_at:now.toISOString()}});
 });
-
 export default router;
