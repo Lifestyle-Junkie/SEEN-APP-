@@ -23,7 +23,10 @@ const fileTypes = {
   'audio/webm': { extension: 'webm', mediaType: 'voice' },
   'audio/mp4': { extension: 'm4a', mediaType: 'voice' },
   'audio/mpeg': { extension: 'mp3', mediaType: 'voice' },
-  'audio/ogg': { extension: 'ogg', mediaType: 'voice' }
+  'audio/ogg': { extension: 'ogg', mediaType: 'voice' },
+  'video/mp4': { extension: 'mp4', mediaType: 'video' },
+  'video/webm': { extension: 'webm', mediaType: 'video' },
+  'video/quicktime': { extension: 'mov', mediaType: 'video' }
 };
 
 router.post('/media/upload-url', requireAuth, async (req, res) => {
@@ -31,13 +34,13 @@ router.post('/media/upload-url', requireAuth, async (req, res) => {
   const parsed = z.object({
     mimeType: z.string(),
     sizeBytes: z.number().int().positive(),
-    mediaType: z.enum(['photo','voice'])
+    mediaType: z.enum(['photo','voice','video'])
   }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Upload details are invalid.' });
 
   const allowed = fileTypes[parsed.data.mimeType];
   if (!allowed || allowed.mediaType !== parsed.data.mediaType) return res.status(415).json({ error: 'That file type is not supported.' });
-  const limit = parsed.data.mediaType === 'photo' ? config.S3_MAX_PHOTO_BYTES : config.S3_MAX_AUDIO_BYTES;
+  const limit = parsed.data.mediaType === 'photo' ? config.S3_MAX_PHOTO_BYTES : parsed.data.mediaType === 'voice' ? config.S3_MAX_AUDIO_BYTES : config.S3_MAX_VIDEO_BYTES;
   if (parsed.data.sizeBytes > limit) return res.status(413).json({ error: 'That file is larger than the allowed limit.' });
 
   const key = `members/${req.user.id}/reviews/${newId()}.${allowed.extension}`;
@@ -123,7 +126,7 @@ router.post('/', requireAuth, async (req, res) => {
   if (parsed.data.media.length) {
     for (const item of parsed.data.media) {
       const type = fileTypes[item.mimeType];
-      const limit = item.mediaType === 'photo' ? config.S3_MAX_PHOTO_BYTES : config.S3_MAX_AUDIO_BYTES;
+      const limit = item.mediaType === 'photo' ? config.S3_MAX_PHOTO_BYTES : item.mediaType === 'voice' ? config.S3_MAX_AUDIO_BYTES : config.S3_MAX_VIDEO_BYTES;
       if (!type || type.mediaType !== item.mediaType || item.sizeBytes > limit) {
         return res.status(400).json({ error: 'One of the review attachments is invalid.' });
       }
