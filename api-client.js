@@ -181,6 +181,18 @@
     getReviews: id => request('/api/profiles/' + encodeURIComponent(id) + '/reviews'),
     createReview: data => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
     getWallet: () => isGuestMode() ? Promise.resolve(guestGetWallet()) : request('/api/points/wallet'),
+    chargeLocalAI: async (action, requestId) => {
+      const costs={analyze:25,regenerate:10,change_style:5,refine:10};
+      const cost=costs[action];
+      if(!cost) throw new Error('Invalid SEEN AI action.');
+      if(isGuestMode()){
+        const w=guestWallet();
+        if(w.balance<cost) throw new Error('Not enough guest demo points for this AI action.');
+        guestTx(w,-cost,'seen_ai_demo','SEEN AI local inference · '+cost+' points');
+        return {cost,balance:w.balance};
+      }
+      return request('/api/points/ai-debit',{method:'POST',body:JSON.stringify({action,requestId})});
+    },
     seenAIRespond: async data => {
       // Guest demo uses the live Railway AI endpoint with a local demo wallet.
       // Only deduct demo points after the server successfully returns generated replies.
