@@ -1,134 +1,24 @@
 import { Router } from 'express';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { hashPassword, hashSessionToken, newId, newSessionToken, safePublicProfile, verifyPassword } from '../security.js';
-
-const router = Router();
-const registerSchema = z.object({
-  email: z.string().trim().email().max(254),
-  password: z.string().min(12).max(128),
-  displayName: z.string().trim().min(1).max(60),
-  dateOfBirth: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
-  ageConfirmed: z.literal(true)
-}).strict();
-const loginSchema = z.object({
-  email: z.string().trim().email().max(254),
-  password: z.string().min(1).max(128)
-}).strict();
-
-async function issueSession(userId) {
-  const token = newSessionToken();
-  const tokenHash = hashSessionToken(token);
-  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  await pool.query(
-    'INSERT INTO sessions (id,user_id,token_hash,expires_at) VALUES ($1,$2,$3,$4)',
-    [newId(), userId, tokenHash, expiresAt]
-  );
-  return { token, expiresAt: expiresAt.toISOString() };
-}
-
-router.post('/guest', async (req, res) => {
-  const parsed = z.object({ guestId: z.string().uuid() }).strict().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Guest session identifier is invalid.' });
-  const guestId = parsed.data.guestId;
-  const email = 'guest-' + guestId + '@guest.seen.invalid';
-  const displayName = 'Guest account';
-  const username = 'guest_' + guestId.replace(/-/g, '').slice(0, 12);
-  const passwordHash = await hashPassword(randomBytes(32).toString('base64url'));
-  const userId = newId();
-  let savedUserId = userId;
-  await withTransaction(async client => {
-    await client.query(
-      `INSERT INTO users (id,email,password_hash,account_type,guest_key)
-       VALUES ($1,$2,$3,'guest',$4)
-       ON CONFLICT (guest_key) WHERE guest_key IS NOT NULL DO NOTHING`,
-      [userId,email,passwordHash,guestId]
-    );
-    const saved = await client.query('SELECT id FROM users WHERE guest_key=$1',[guestId]);
-    if (!saved.rowCount) throw new Error('Guest account was not saved.');
-    savedUserId = saved.rows[0].id;
-    await client.query(
-      `INSERT INTO profiles (user_id,username,display_name)
-       VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING`,
-      [savedUserId,username,displayName]
-    );
-  });
-  const session = await issueSession(savedUserId);
-  const profile = await pool.query('SELECT * FROM profiles WHERE user_id=$1',[savedUserId]);
-  return res.status(200).json({
-    persisted: true,
-    accountType: 'guest',
-    token: session.token,
-    expiresAt: session.expiresAt,
-    user: safePublicProfile(profile.rows[0])
-  });
-});
-
-router.post('/register', async (req, res) => {
-  const parsed = registerSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: 'Enter a valid email, a display name, and a password with at least 12 characters.', details: parsed.error.issues });
-  }
-  const dateOfBirth = new Date(parsed.data.dateOfBirth + 'T00:00:00.000Z');
-  if (!Number.isFinite(dateOfBirth.getTime()) || dateOfBirth.toISOString().slice(0,10) !== parsed.data.dateOfBirth || dateOfBirth > new Date()) return res.status(400).json({ error: 'Enter a valid date of birth.' });
-  const today = new Date(); let age = today.getUTCFullYear() - dateOfBirth.getUTCFullYear();
-  if (today.getUTCMonth() < dateOfBirth.getUTCMonth() || (today.getUTCMonth() === dateOfBirth.getUTCMonth() && today.getUTCDate() < dateOfBirth.getUTCDate())) age--;
-  if (age < 18) return res.status(403).json({ error: 'SEEN is 18+ only. You must be at least 18 to register.' });
-  const email = parsed.data.email.toLowerCase();
-  const passwordHash = await hashPassword(parsed.data.password);
-  const userId = newId();
-  const displayName = parsed.data.displayName;
-  try {
-    await withTransaction(async client => {
-      await client.query(
-        'INSERT INTO users (id,email,password_hash,date_of_birth) VALUES ($1,$2,$3,$4)',
-        [userId, email, passwordHash, parsed.data.dateOfBirth]
-      );
-      const usernameBase = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 15) || 'user';
-      const username = usernameBase + '_' + userId.replace(/-/g, '').slice(0, 8);
-      await client.query(
-        'INSERT INTO profiles (user_id,username,display_name) VALUES ($1,$2,$3)',
-        [userId, username, displayName]
-      );
-    });
-    const session = await issueSession(userId);
-    const result = await pool.query('SELECT * FROM profiles WHERE user_id=$1', [userId]);
-    return res.status(201).json({ token: session.token, expiresAt: session.expiresAt, user: safePublicProfile(result.rows[0]) });
-  } catch (error) {
-    if (error.code === '23505') return res.status(409).json({ error: 'An account with that email already exists.' });
-    throw error;
-  }
-});
-
-router.post('/login', async (req, res) => {
-  const parsed = loginSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Enter a valid email and password.' });
-
-  const result = await pool.query(
-    'SELECT id,password_hash,is_active FROM users WHERE email=$1 LIMIT 1',
-    [parsed.data.email.toLowerCase()]
-  );
-  const account = result.rows[0];
-  const passwordMatches = account ? await verifyPassword(parsed.data.password, account.password_hash) : false;
-  if (!account || !account.is_active || !passwordMatches) {
-    return res.status(401).json({ error: 'Email or password is incorrect.' });
-  }
-
-  const session = await issueSession(account.id);
-  const profile = await pool.query('SELECT * FROM profiles WHERE user_id=$1', [account.id]);
-  return res.json({ token: session.token, expiresAt: session.expiresAt, user: safePublicProfile(profile.rows[0]) });
-});
-
-router.get('/me', requireAuth, async (req, res) => {
-  const result = await pool.query('SELECT * FROM profiles WHERE user_id=$1', [req.user.id]);
-  return res.json({ user: safePublicProfile(result.rows[0]), email: req.user.email, emailVerified: Boolean(req.user.email_verified_at) });
-});
-
-router.post('/logout', requireAuth, async (req, res) => {
-  await pool.query('DELETE FROM sessions WHERE token_hash=$1', [req.sessionTokenHash]);
-  return res.json({ success: true });
-});
-
+const router=Router();
+const registerSchema=z.object({email:z.string().trim().email().max(254),password:z.string().min(12).max(128),displayName:z.string().trim().min(1).max(60),dateOfBirth:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),ageConfirmed:z.literal(true)}).strict();
+const loginSchema=z.object({email:z.string().trim().email().max(254),password:z.string().min(1).max(128)}).strict();
+const codeSchema=z.object({challengeId:z.string().uuid(),code:z.string().regex(/^\d{6}$/)}).strict();
+const resendSchema=z.object({challengeId:z.string().uuid()}).strict();
+async function issueSession(userId){const token=newSessionToken(),tokenHash=hashSessionToken(token),expiresAt=new Date(Date.now()+30*86400000);await pool.query('INSERT INTO sessions (id,user_id,token_hash,expires_at) VALUES ($1,$2,$3,$4)',[newId(),userId,tokenHash,expiresAt]);return{token,expiresAt:expiresAt.toISOString()};}
+function codeHash(id,code){return createHash('sha256').update(id+':'+code).digest('hex');}
+function maskedEmail(email){const[name,domain]=email.split('@');return name.slice(0,2)+'***@'+domain;}
+async function sendVerificationEmail(email,code){const apiKey=process.env.RESEND_API_KEY,from=process.env.RESEND_FROM_EMAIL;if(!apiKey||!from)throw Object.assign(new Error('Email verification is not configured yet. Add RESEND_API_KEY and RESEND_FROM_EMAIL in Railway.'),{status:503});const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({from,to:[email],subject:'Your SEEN verification code',text:'Your SEEN verification code is '+code+'. It expires in 10 minutes. If you did not request this, ignore this email.',html:'<div style="font-family:Arial;background:#08070c;color:#fff;padding:28px"><h1 style="color:#c4b5fd">SEEN</h1><p>Your six-digit verification code is:</p><h2 style="letter-spacing:8px;color:#c4b5fd">'+code+'</h2><p>This code expires in 10 minutes. If you did not request it, ignore this email.</p></div>'})});if(!response.ok){console.error('Resend email failed:',response.status,await response.text());throw Object.assign(new Error('Could not send verification email. Check Resend sender setup.'),{status:502});}}
+async function startChallenge(userId,email,purpose){const recent=await pool.query("SELECT created_at FROM auth_email_codes WHERE user_id=$1 AND purpose=$2 AND used_at IS NULL ORDER BY created_at DESC LIMIT 1",[userId,purpose]);if(recent.rowCount&&Date.now()-new Date(recent.rows[0].created_at).getTime()<60000)throw Object.assign(new Error('Please wait one minute before requesting another code.'),{status:429});await pool.query("UPDATE auth_email_codes SET used_at=NOW() WHERE user_id=$1 AND purpose=$2 AND used_at IS NULL",[userId,purpose]);const id=newId(),code=String(randomInt(0,1000000)).padStart(6,'0');await pool.query("INSERT INTO auth_email_codes (id,user_id,purpose,code_hash,expires_at) VALUES ($1,$2,$3,$4,NOW()+INTERVAL '10 minutes')",[id,userId,purpose,codeHash(id,code)]);await sendVerificationEmail(email,code);return{challengeId:id,maskedEmail:maskedEmail(email),expiresInSeconds:600};}
+router.post('/guest',async(req,res)=>res.status(403).json({error:'Guest access has been removed. Please create a SEEN account or sign in.'}));
+router.post('/register',async(req,res)=>{const p=registerSchema.safeParse(req.body);if(!p.success)return res.status(400).json({error:'Enter a valid email, display name, and password with at least 12 characters.',details:p.error.issues});const dob=new Date(p.data.dateOfBirth+'T00:00:00.000Z');if(!Number.isFinite(dob.getTime())||dob.toISOString().slice(0,10)!==p.data.dateOfBirth||dob>new Date())return res.status(400).json({error:'Enter a valid date of birth.'});let age=new Date().getUTCFullYear()-dob.getUTCFullYear();if(new Date().getUTCMonth()<dob.getUTCMonth()||(new Date().getUTCMonth()===dob.getUTCMonth()&&new Date().getUTCDate()<dob.getUTCDate()))age--;if(age<18)return res.status(403).json({error:'SEEN is 18+ only. You must be at least 18 to register.'});const email=p.data.email.toLowerCase(),passwordHash=await hashPassword(p.data.password),userId=newId(),displayName=p.data.displayName;try{await withTransaction(async c=>{await c.query('INSERT INTO users (id,email,password_hash,date_of_birth) VALUES ($1,$2,$3,$4)',[userId,email,passwordHash,p.data.dateOfBirth]);const base=displayName.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,15)||'user';await c.query('INSERT INTO profiles (user_id,username,display_name) VALUES ($1,$2,$3)',[userId,base+'_'+userId.replace(/-/g,'').slice(0,8),displayName]);});const challenge=await startChallenge(userId,email,'signup');return res.status(202).json({verificationRequired:true,purpose:'signup',...challenge,message:'Enter the six-digit code sent to your email.'});}catch(e){if(e.code==='23505')return res.status(409).json({error:'An account with that email already exists.'});throw e;}});
+router.post('/login',async(req,res)=>{const p=loginSchema.safeParse(req.body);if(!p.success)return res.status(400).json({error:'Enter a valid email and password.'});const r=await pool.query('SELECT id,email,password_hash,is_active,email_verified_at FROM users WHERE email=$1 LIMIT 1',[p.data.email.toLowerCase()]);const a=r.rows[0],matches=a?await verifyPassword(p.data.password,a.password_hash):false;if(!a||!a.is_active||!matches)return res.status(401).json({error:'Email or password is incorrect.'});const purpose=a.email_verified_at?'login':'signup';const challenge=await startChallenge(a.id,a.email,purpose);return res.status(202).json({verificationRequired:true,purpose,...challenge,message:'Enter the six-digit code sent to your email.'});});
+router.post('/verify-code',async(req,res)=>{const p=codeSchema.safeParse(req.body);if(!p.success)return res.status(400).json({error:'Enter the six-digit code and verification ID.'});const r=await pool.query('SELECT id,user_id,purpose,code_hash,expires_at,attempts,used_at FROM auth_email_codes WHERE id=$1 LIMIT 1',[p.data.challengeId]),c=r.rows[0];if(!c||c.used_at||new Date(c.expires_at)<new Date())return res.status(400).json({error:'This code expired or was already used. Request a new code.'});if(c.attempts>=5)return res.status(429).json({error:'Too many incorrect codes. Request a new code.'});const actual=Buffer.from(codeHash(c.id,p.data.code),'hex'),expected=Buffer.from(c.code_hash,'hex');if(actual.length!==expected.length||!timingSafeEqual(actual,expected)){await pool.query('UPDATE auth_email_codes SET attempts=attempts+1 WHERE id=$1',[c.id]);return res.status(401).json({error:'That verification code is incorrect.'});}await pool.query('UPDATE auth_email_codes SET used_at=NOW() WHERE id=$1',[c.id]);if(c.purpose==='signup')await pool.query('UPDATE users SET email_verified_at=NOW(),updated_at=NOW() WHERE id=$1',[c.user_id]);const session=await issueSession(c.user_id),profile=await pool.query('SELECT * FROM profiles WHERE user_id=$1',[c.user_id]);return res.json({token:session.token,expiresAt:session.expiresAt,user:safePublicProfile(profile.rows[0])});});
+router.post('/resend-code',async(req,res)=>{const p=resendSchema.safeParse(req.body);if(!p.success)return res.status(400).json({error:'Verification ID is invalid.'});const r=await pool.query('SELECT c.user_id,c.purpose,u.email FROM auth_email_codes c JOIN users u ON u.id=c.user_id WHERE c.id=$1 AND c.used_at IS NULL',[p.data.challengeId]);if(!r.rowCount)return res.status(400).json({error:'Verification request is no longer active. Start again.'});const c= r.rows[0],challenge=await startChallenge(c.user_id,c.email,c.purpose);return res.status(202).json({verificationRequired:true,purpose:c.purpose,...challenge,message:'A new code was sent to your email.'});});
+router.get('/me',requireAuth,async(req,res)=>{const r=await pool.query('SELECT * FROM profiles WHERE user_id=$1',[req.user.id]);return res.json({user:safePublicProfile(r.rows[0]),email:req.user.email,emailVerified:Boolean(req.user.email_verified_at)});});
+router.post('/logout',requireAuth,async(req,res)=>{await pool.query('DELETE FROM sessions WHERE token_hash=$1',[req.sessionTokenHash]);return res.json({success:true});});
 export default router;
