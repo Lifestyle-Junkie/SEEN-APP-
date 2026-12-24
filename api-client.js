@@ -172,6 +172,8 @@
     createGuestAccount: () => request('/api/auth/guest', { method: 'POST', body: JSON.stringify({ guestId: guestId() }) }),
     register: data => request('/api/auth/register', { method: 'POST', body: JSON.stringify(data) }),
     login: data => request('/api/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+    verifyEmailCode: data => request('/api/auth/verify-code', { method: 'POST', body: JSON.stringify(data), skipAuth: true }),
+    resendEmailCode: data => request('/api/auth/resend-code', { method: 'POST', body: JSON.stringify(data), skipAuth: true }),
     me: () => request('/api/auth/me'),
     logout: () => request('/api/auth/logout', { method: 'POST' }),
     getProfiles: params => request('/api/profiles' + (params ? '?' + new URLSearchParams(params) : '')),
