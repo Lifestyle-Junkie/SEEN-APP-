@@ -294,11 +294,11 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
 .login-form:before{content:"SEEN";display:block;font-size:34px;font-weight:900;letter-spacing:5px;background:linear-gradient(90deg,#fff,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
 .login-form:after{content:"Your next connection starts here.";display:block;color:#9293a2;font-size:13px;margin:0 0 26px}
 .form-control{margin:0 0 16px}
-.form-control input{height:52px;padding:0 16px;border:1px solid #30313d;border-radius:14px;background:#101119;font-size:15px;transition:border-color .2s,box-shadow .2s}
-.form-control input:focus,.form-control input:valid{border-color:#9b83f5;box-shadow:0 0 0 3px rgba(139,92,246,.14);outline:none}
+.form-control input{height:52px;padding:0 16px;border:1px solid #30313d;border-radius:14px;background:#101119;font-size:15px}
+.form-control input:focus{border-color:#9b83f5;outline:none}
 .form-control label{top:17px;left:16px}
 .form-control label span{font-size:13px;color:#9293a2}
-.form-control input:focus+label span,.form-control input:valid+label span{transform:translateY(-29px);background:#101119;padding:0 5px;font-size:11px}
+
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 8px}
 .btn{height:52px;border-radius:14px;background:#191a25;border:1px solid #343544;padding:0 12px}
 .btn:first-child{background:linear-gradient(110deg,#8b5cf6,#6d4ce8);border:0;box-shadow:0 8px 22px rgba(109,76,232,.22)}
@@ -311,7 +311,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
 .age-check{font-size:12px;color:#b6b7c5}
 .google-btn{height:50px;border-radius:14px;font-size:12px}
 @media(max-width:760px){body{display:flex;flex-direction:column;justify-content:flex-start;gap:22px;padding:18px 16px calc(100px + env(safe-area-inset-bottom))!important}.carousel-container{height:34svh;min-height:230px;max-height:340px;width:100%;max-width:520px;margin:0}.slide{height:100%;border-radius:24px}.slide.active{transform:scale(1)}.slide.left{transform:scale(.84) translateX(-32%)}.slide.right{transform:scale(.84) translateX(32%)}.logo{font-size:48px;bottom:65px;left:22px;letter-spacing:-2px}.tagline{left:22px;bottom:24px;font-size:12px}.login-form{max-width:520px;padding:24px 22px;border-radius:24px}.login-form:before{font-size:28px;margin-bottom:4px}.login-form:after{margin-bottom:20px}.actions{gap:10px}.btn{height:50px}}
-@media(prefers-reduced-motion:reduce){.slide,.btn,.form-control input{transition:none}}
+@media(prefers-reduced-motion:reduce){.slide,.btn,}
 </style>
 </head>
 <body>
