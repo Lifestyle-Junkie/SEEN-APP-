@@ -175,6 +175,8 @@
     verifyEmailCode: data => request('/api/auth/verify-code', { method: 'POST', body: JSON.stringify(data), skipAuth: true }),
     resendEmailCode: data => request('/api/auth/resend-code', { method: 'POST', body: JSON.stringify(data), skipAuth: true }),
     me: () => request('/api/auth/me'),
+    getAgreementStatus: () => request('/api/auth/agreement-status'),
+    acceptAgreement: data => request('/api/auth/accept-agreement', { method: 'POST', body: JSON.stringify(data) }),
     logout: () => request('/api/auth/logout', { method: 'POST' }),
     getProfiles: params => request('/api/profiles' + (params ? '?' + new URLSearchParams(params) : '')),
     getProfile: id => request('/api/profiles/' + encodeURIComponent(id)),
