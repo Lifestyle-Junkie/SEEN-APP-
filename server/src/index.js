@@ -31,7 +31,7 @@ app.use(cors({
     error.status = 403;
     return callback(error);
   },
-  methods: ['GET','POST','PATCH','OPTIONS'],
+  methods: ['GET','POST','PATCH','DELETE','OPTIONS'],
   allowedHeaders: ['Content-Type','Authorization'],
   maxAge: 600
 }));
