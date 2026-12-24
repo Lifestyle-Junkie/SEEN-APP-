@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS user_agreement_acceptances (
   terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
   privacy_accepted BOOLEAN NOT NULL DEFAULT FALSE,
   meetup_risk_acknowledged BOOLEAN NOT NULL DEFAULT FALSE,
+  safety_guidelines_accepted BOOLEAN NOT NULL DEFAULT FALSE,
   accepted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (user_id, agreement_version)
 );
