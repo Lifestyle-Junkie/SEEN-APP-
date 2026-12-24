@@ -438,7 +438,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
         event.preventDefault();
         if (busy) return;
 
-        if (verificationStage) { busy=true; submitButton.disabled=true; toggleButton.disabled=true; try { const result=await window.SEEN_API.verifyEmailCode({challengeId,code:verificationCode.value.trim()}); window.SEEN_API.saveSession(result.token,result.user); showMessage('Verified. Opening SEEN…',false); window.location.href='discover.html'; } catch(error) { showMessage(error.message || 'Code verification failed.',true); } finally { busy=false; submitButton.disabled=false; toggleButton.disabled=false; } return; }
+        if (verificationStage) { busy=true; submitButton.disabled=true; toggleButton.disabled=true; try { const result=await window.SEEN_API.verifyEmailCode({challengeId,code:verificationCode.value.trim()}); window.SEEN_API.saveSession(result.token,result.user); showMessage('Verified. Checking your agreement…',false); const legal=await window.SEEN_API.getAgreementStatus(); window.location.href=legal.accepted?'discover.html':'agreement.html'; } catch(error) { showMessage(error.message || 'Code verification failed.',true); } finally { busy=false; submitButton.disabled=false; toggleButton.disabled=false; } return; }
         const email = emailInput.value.trim().toLowerCase();
         const password = passwordInput.value;
         const displayName = nameInput.value.trim();
@@ -474,7 +474,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
           const result = mode === 'register'
             ? await window.SEEN_API.register({ email, password, displayName, dateOfBirth, ageConfirmed: ageConfirm.checked })
             : await window.SEEN_API.login({ email, password });
-          if (result.verificationRequired) { challengeId=result.challengeId; verificationStage=true; document.querySelectorAll('#seen-auth-form .form-control').forEach(el=>{ if(el.id!=='verification-wrap') el.hidden=true; }); ageCheck.hidden=true; forgotNote.hidden=true; modeNote.textContent='Check your inbox for the SEEN verification code.'; verificationWrap.hidden=false; resendButton.hidden=false; submitLabel.textContent='VERIFY CODE'; toggleButton.hidden=true; showMessage(result.message || 'Enter the six-digit code sent to your email.',false); verificationCode.focus(); } else { window.SEEN_API.saveSession(result.token,result.user); showMessage('Welcome to SEEN. Opening your account…', false); window.location.href = 'discover.html'; }
+          if (result.verificationRequired) { challengeId=result.challengeId; verificationStage=true; document.querySelectorAll('#seen-auth-form .form-control').forEach(el=>{ if(el.id!=='verification-wrap') el.hidden=true; }); ageCheck.hidden=true; forgotNote.hidden=true; modeNote.textContent='Check your inbox for the SEEN verification code.'; verificationWrap.hidden=false; resendButton.hidden=false; submitLabel.textContent='VERIFY CODE'; toggleButton.hidden=true; showMessage(result.message || 'Enter the six-digit code sent to your email.',false); verificationCode.focus(); } else { window.SEEN_API.saveSession(result.token,result.user); const legal=await window.SEEN_API.getAgreementStatus(); showMessage('Welcome to SEEN. Opening your account…', false); window.location.href = legal.accepted?'discover.html':'agreement.html'; }
         } catch (error) {
           showMessage(error.message || 'Could not sign in. Please try again.', true);
         } finally {
