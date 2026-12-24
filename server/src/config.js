@@ -17,7 +17,8 @@ const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional().default(''),
   S3_FORCE_PATH_STYLE: z.string().default('false').transform(value => value === 'true'),
   S3_MAX_PHOTO_BYTES: z.coerce.number().int().positive().default(10_000_000),
-  S3_MAX_AUDIO_BYTES: z.coerce.number().int().positive().default(5_000_000)
+  S3_MAX_AUDIO_BYTES: z.coerce.number().int().positive().default(5_000_000),
+  S3_MAX_VIDEO_BYTES: z.coerce.number().int().positive().default(30_000_000)
 });
 
 const parsed = envSchema.safeParse({
