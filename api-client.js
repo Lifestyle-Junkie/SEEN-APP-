@@ -178,6 +178,7 @@
     getAgreementStatus: () => request('/api/auth/agreement-status'),
     acceptAgreement: data => request('/api/auth/accept-agreement', { method: 'POST', body: JSON.stringify(data) }),
     logout: () => request('/api/auth/logout', { method: 'POST' }),
+    terminateAccount: () => request('/api/auth/account', { method: 'DELETE' }),
     getProfiles: params => request('/api/profiles' + (params ? '?' + new URLSearchParams(params) : '')),
     getProfile: id => request('/api/profiles/' + encodeURIComponent(id)),
     getProfileViews: () => request('/api/profiles/me/views'),
