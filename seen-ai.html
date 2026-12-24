@@ -243,7 +243,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
         regenerateButton.disabled=busy||!imageData;
         styleButton.disabled=busy||!imageData;
         document.querySelectorAll('.reply-actions button').forEach(button=>button.disabled=busy);
-        analyzeButton.textContent=busy?'Analyzing your screenshot…':'Generate 3 responses ✨ · 25 PTS';
+        analyzeButton.textContent=busy?'Running on-device AI…':'Generate 3 responses ✨ · 25 PTS';
       }
       function resetResults(){
         replies=[];
@@ -375,6 +375,63 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
           button.textContent=copied?'✓ Copied':'Copy manually';
         }
       }
+      // SEEN AI local inference: OCR screenshot text in-browser, then run Qwen2 1.5B via WebLLM/WebGPU.
+      let localEnginePromise=null;
+      let ocrWorkerPromise=null;
+      const LOCAL_MODEL_ID='Qwen2-1.5B-Instruct-q4f16_1-MLC';
+      async function getLocalEngine(){
+        if(!('gpu' in navigator)) throw new Error('This browser does not support WebGPU yet. Try a recent Chrome/Edge browser on a compatible device.');
+        if(!localEnginePromise){
+          localEnginePromise=(async()=>{
+            setStatus('Loading WebLLM and downloading the on-device AI model (first use can be several GB)…');
+            const webllm=await import('https://esm.run/@mlc-ai/web-llm');
+            return await webllm.CreateMLCEngine(LOCAL_MODEL_ID,{
+              initProgressCallback:progress=>{
+                const text=progress&&progress.text?progress.text:'Preparing local AI…';
+                setStatus(text);
+              }
+            });
+          })().catch(error=>{localEnginePromise=null;throw error;});
+        }
+        return localEnginePromise;
+      }
+      async function readScreenshotText(dataUrl){
+        if(!window.Tesseract) await new Promise((resolve,reject)=>{
+          const script=document.createElement('script');
+          script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+          script.onload=resolve;script.onerror=()=>reject(new Error('Could not load the local screenshot text reader. Check your connection and try again.'));
+          document.head.appendChild(script);
+        });
+        if(!ocrWorkerPromise) ocrWorkerPromise=window.Tesseract.createWorker('eng');
+        setStatus('Reading screenshot text locally on your device…');
+        const result=await (await ocrWorkerPromise).recognize(dataUrl);
+        const text=String(result.data.text||'').trim();
+        if(text.length<8) throw new Error('I could not read enough conversation text from this screenshot. Try a clearer or cropped screenshot.');
+        return text.slice(0,12000);
+      }
+      async function localSeenAIRespond(payload){
+        const text=await readScreenshotText(payload.imageData);
+        const engine=await getLocalEngine();
+        const side=payload.mySide==='left'?'Your messages are on the LEFT. Reply to the other person.':payload.mySide==='right'?'Your messages are on the RIGHT. Reply to the other person.':'Side is unknown; avoid assuming speaker identity.';
+        const task=payload.action==='refine'
+          ? 'Rewrite the selected response naturally. Return JSON with summary and refinedResponse.'
+          : 'Generate exactly three distinct short text replies that fit the conversation. Return JSON with summary and suggestions array of exactly 3 objects containing angle and text.';
+        const prompt='You are SEEN AI RIZZ WINGMAN. Help the user send a smooth, natural, charming, witty or engaging text. Read the conversation carefully, understand who says what, respond to the latest relevant message, never invent context, and respect boundaries. Selected style: '+payload.tone+'. '+side+' Conversation OCR:\n'+text+'\nPrevious suggestions to avoid repeating: '+(payload.previousResponses||[]).join(' | ')+'\nSelected response: '+(payload.selectedResponse||'')+'\n'+task+' Return valid JSON only.';
+        setStatus('Generating replies with AI on your device…');
+        const result=await engine.chat.completions.create({
+          messages:[{role:'system',content:'You generate concise, authentic, context-aware texting replies. Output JSON only.'},{role:'user',content:prompt}],
+          temperature:0.7,max_tokens:450,response_format:{type:'json_object'}
+        });
+        let parsed;
+        try{parsed=JSON.parse(result.choices[0].message.content);}catch(error){throw new Error('Local AI returned an unreadable answer. Please try again.');}
+        if(payload.action==='refine'){
+          if(!parsed.refinedResponse)throw new Error('Local AI did not return a usable refinement.');
+        }else if(!Array.isArray(parsed.suggestions)||parsed.suggestions.length!==3||parsed.suggestions.some(item=>!item.text)){
+          throw new Error('Local AI did not return three usable suggestions. Try again.');
+        }
+        const charged=await SEEN_API.chargeLocalAI(payload.action,payload.requestId);
+        return {...parsed,action:payload.action,cost:charged.cost,balance:charged.balance,localAI:true};
+      }
       async function runAction(action,options){
         if(busy)return;
         if(!imageData){setStatus('Upload a screenshot first.',true);return;}
@@ -392,7 +449,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
         setBusy(true);
         setStatus(action==='refine'?'Refining your selected response…':'SEEN AI is reading the screenshot and writing your suggestions…');
         try{
-          const result=await SEEN_API.seenAIRespond(payload);
+          const result=await localSeenAIRespond(payload);
           walletBalance.textContent=Number(result.balance).toLocaleString()+' PTS';
           if(action==='refine'){
             if(typeof settings.selectedIndex==='number'&&replies[settings.selectedIndex]){
