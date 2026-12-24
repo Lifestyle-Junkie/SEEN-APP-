@@ -1102,6 +1102,14 @@ div>
         item.appendChild(media);
       }
 
+      if (review.video instanceof Blob && review.video.size > 0) {
+        const media = document.createElement('div'); media.className = 'discover-review-media';
+        const mediaTitle = document.createElement('span'); mediaTitle.className = 'discover-review-media-title'; mediaTitle.textContent = 'Review video';
+        const video = document.createElement('video'); video.controls = true; video.playsInline = true; video.preload = 'none'; video.style.cssText = 'display:block;width:100%;max-height:260px;border-radius:12px';
+        const videoUrl = URL.createObjectURL(review.video); reviewObjectUrls.push(videoUrl); video.src = videoUrl;
+        media.append(mediaTitle,video); item.appendChild(media);
+      }
+
       if (review.voiceNote instanceof Blob && review.voiceNote.size > 0) {
         const media = document.createElement('div');
         media.className = 'discover-review-media';
