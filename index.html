@@ -332,7 +332,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
       </label>
     </div>
     <div class="form-control">
-      <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>
+      <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required>
       <label for="auth-password">
         <span style="transition-delay:350ms">P</span><span style="transition-delay:300ms">a</span><span style="transition-delay:250ms">s</span><span style="transition-delay:200ms">s</span><span style="transition-delay:150ms">w</span><span style="transition-delay:100ms">o</span><span style="transition-delay:50ms">r</span><span style="transition-delay:0ms">d</span>
       </label>
@@ -407,11 +407,11 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
         ageConfirm.required = registering;
         nameInput.required = registering;
         passwordInput.autocomplete = registering ? 'new-password' : 'current-password';
-        passwordInput.minLength = 12;
+        passwordInput.minLength = 8;
         submitLabel.textContent = registering ? 'CREATE ACCOUNT' : 'LOGIN';
         toggleLabel.textContent = registering ? 'BACK TO LOGIN' : 'REGISTER';
         modeNote.textContent = registering
-          ? 'Create your SEEN account. Use at least 12 characters for your password.'
+          ? 'Create your SEEN account. Use at least 8 characters for your password.'
           : 'Sign in to your SEEN account.';
         forgotNote.textContent = 'Password reset will be available soon.';
         showMessage('', false);
@@ -456,8 +456,8 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
           showMessage('Complete all required fields.', true);
           return;
         }
-        if (mode === 'register' && password.length < 12) {
-          showMessage('Use a password with at least 12 characters.', true);
+        if (mode === 'register' && password.length < 8) {
+          showMessage('Use a password with at least 8 characters.', true);
           passwordInput.focus();
           return;
         }
