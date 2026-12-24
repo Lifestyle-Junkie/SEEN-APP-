@@ -249,6 +249,7 @@
       overflow-wrap: anywhere;
     }
     .form-control[hidden] { display: none !important; }
+    .age-check{display:flex;gap:10px;align-items:flex-start;color:#aaa;font:500 11px/1.5 'Montserrat',sans-serif;margin:3px 0 14px}.age-check input{accent-color:#8b5cf6;margin-top:2px}.google-btn{width:100%;margin:0 0 12px;background:#090909;border:1px solid #333;border-radius:24px;color:#ddd;height:44px;font:700 11px 'Montserrat',sans-serif;letter-spacing:.7px;cursor:pointer}.google-btn:disabled{opacity:.5}
     .btn:disabled { opacity: .55; cursor: wait; transform: none; }
     .auth-mode-note {
       margin: 0 0 12px;
@@ -300,6 +301,11 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         <span style="transition-delay:350ms">P</span><span style="transition-delay:300ms">a</span><span style="transition-delay:250ms">s</span><span style="transition-delay:200ms">s</span><span style="transition-delay:150ms">w</span><span style="transition-delay:100ms">o</span><span style="transition-delay:50ms">r</span><span style="transition-delay:0ms">d</span>
       </label>
     </div>
+    <div class="form-control" id="dob-wrap" hidden>
+      <input id="auth-dob" name="dateOfBirth" type="date" autocomplete="bday" max="">
+      <label for="auth-dob"><span>Date of Birth</span></label>
+    </div>
+    <label class="age-check" id="age-check" hidden><input id="auth-age-confirm" type="checkbox"><span>I confirm I am 18 years of age or older and agree to SEEN's age requirement.</span></label>
     <div class="forgot" id="forgot-note">Password reset will be available soon.</div>
     <p class="auth-mode-note" id="auth-mode-note">Sign in to your SEEN account.</p>
     <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
@@ -313,7 +319,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         <span class="text" id="auth-toggle-label">REGISTER</span>
       </button>
     </div>
-    <a href="discover.html" id="continue-as-guest" class="guest-link">CONTINUE AS GUEST · DEMO MODE</a>
+    <button type="button" class="google-btn" id="google-signin" hidden>CONTINUE WITH GOOGLE</button>
   </form>
 
   <script src="api-config.js"></script>
@@ -326,6 +332,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       const passwordInput = document.getElementById('auth-password');
       const nameInput = document.getElementById('auth-display-name');
       const nameWrap = document.getElementById('display-name-wrap');
+      const dobWrap = document.getElementById('dob-wrap');
+      const dobInput = document.getElementById('auth-dob');
+      const ageCheck = document.getElementById('age-check');
+      const ageConfirm = document.getElementById('auth-age-confirm');
+      const googleButton = document.getElementById('google-signin');
+      dobInput.max = new Date().toISOString().slice(0,10);
       const submitButton = document.getElementById('auth-submit');
       const submitLabel = document.getElementById('auth-submit-label');
       const toggleButton = document.getElementById('auth-toggle');
@@ -345,6 +357,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         mode = nextMode;
         const registering = mode === 'register';
         nameWrap.hidden = !registering;
+        dobWrap.hidden = !registering;
+        ageCheck.hidden = !registering;
+        dobInput.required = registering;
+        ageConfirm.required = registering;
         nameInput.required = registering;
         passwordInput.autocomplete = registering ? 'new-password' : 'current-password';
         passwordInput.minLength = 12;
@@ -357,34 +373,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         showMessage('', false);
       }
 
-      const guestLink = document.getElementById('continue-as-guest');
-      if (guestLink) {
-        guestLink.addEventListener('click', async function (event) {
-          event.preventDefault();
-          if (!window.SEEN_API || !window.SEEN_API.isConfigured()) {
-            showMessage('Guest account persistence needs the Railway API connection.', true);
-            return;
-          }
-          try {
-            if (window.SEEN_API.clearSession) window.SEEN_API.clearSession();
-            showMessage('Saving your guest account to SEEN…', false);
-            const guestAccount = await window.SEEN_API.createGuestAccount();
-            if (!guestAccount || !guestAccount.persisted || !guestAccount.token || !guestAccount.user) {
-              throw new Error('The server did not confirm a saved guest account. Please try again.');
-            }
-            window.SEEN_API.saveSession(guestAccount.token, guestAccount.user);
-            const wallet = window.SEEN_API.getWallet ? await window.SEEN_API.getWallet() : null;
-            if (!wallet || !wallet.wallet || !wallet.wallet.testGrantUsed) {
-              window.SEEN_API.grantGuestTestPoints();
-            }
-            window.location.href = 'discover.html';
-          } catch (error) {
-            showMessage(error.message || 'Could not save guest account. Please try again.', true);
-          }
-        });
-      }
-
-      toggleButton.addEventListener('click', function () {
+      // Guest/demo entry removed; users must authenticate with SEEN.\n\n      toggleButton.addEventListener('click', function () {
         if (!busy) setMode(mode === 'login' ? 'register' : 'login');
       });
 
@@ -404,6 +393,16 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         const email = emailInput.value.trim().toLowerCase();
         const password = passwordInput.value;
         const displayName = nameInput.value.trim();
+        const dateOfBirth = dobInput.value;
+        if (mode === 'register' && (!dateOfBirth || !ageConfirm.checked)) {
+          showMessage('Enter your date of birth and confirm you are 18 or older.', true); return;
+        }
+        if (mode === 'register' && dateOfBirth) {
+          const birth = new Date(dateOfBirth + 'T00:00:00Z'); const today = new Date();
+          let age = today.getUTCFullYear() - birth.getUTCFullYear();
+          if (today.getUTCMonth() < birth.getUTCMonth() || (today.getUTCMonth() === birth.getUTCMonth() && today.getUTCDate() < birth.getUTCDate())) age--;
+          if (age < 18 || birth > today) { showMessage('SEEN is 18+ only. You must be at least 18 to register.', true); return; }
+        }
         if (!email || !password || (mode === 'register' && !displayName)) {
           showMessage('Complete all required fields.', true);
           return;
@@ -424,7 +423,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         showMessage(mode === 'register' ? 'Creating your SEEN account…' : 'Signing in…', false);
         try {
           const result = mode === 'register'
-            ? await window.SEEN_API.register({ email, password, displayName })
+            ? await window.SEEN_API.register({ email, password, displayName, dateOfBirth, ageConfirmed: ageConfirm.checked })
             : await window.SEEN_API.login({ email, password });
           window.SEEN_API.saveSession(result.token, result.user);
           showMessage('Welcome to SEEN. Opening your account…', false);
