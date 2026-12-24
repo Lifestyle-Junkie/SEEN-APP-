@@ -378,7 +378,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
       // SEEN AI local inference: OCR screenshot text in-browser, then run Qwen2 1.5B via WebLLM/WebGPU.
       let localEnginePromise=null;
       let ocrWorkerPromise=null;
-      const LOCAL_MODEL_ID='Qwen2-1.5B-Instruct-q4f16_1-MLC';
+      const LOCAL_MODEL_ID='Qwen2.5-1.5B-Instruct-q4f16_1-MLC';
       async function getLocalEngine(){
         if(!('gpu' in navigator)) throw new Error('This browser does not support WebGPU yet. Try a recent Chrome/Edge browser on a compatible device.');
         if(!localEnginePromise){
