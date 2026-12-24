@@ -55,6 +55,7 @@
     .primary-button:not(:disabled):active,.secondary-button:not(:disabled):active{transform:scale(.985)}
     .cost-note{font-size:8px;color:#978ea5;line-height:1.45;max-width:88px;text-align:right}
     .status{font-size:10px;line-height:1.5;min-height:17px;margin:9px 2px 0;color:#cbbcff}
+    .status.processing{display:none!important}
     .status.error{color:#ff9aaa}
     .privacy{display:flex;gap:8px;align-items:flex-start;color:#827a90;font-size:8px;line-height:1.55;margin:11px 2px 0}
     .privacy svg{width:14px;height:14px;flex:0 0 14px;color:#9d8bc5;margin-top:1px}
@@ -238,12 +239,15 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
       }
       function setBusy(next){
         busy=next;
+        statusMessage.classList.toggle('processing',busy);
+        // Keep model download, cache, OCR, and inference progress invisible while the request runs.
+        // Final success and error messages reappear after processing completes.
         // Let guest demo users tap Generate too; runAction will explain that AI generation currently requires sign-in.
         analyzeButton.disabled=busy||!imageData;
         regenerateButton.disabled=busy||!imageData;
         styleButton.disabled=busy||!imageData;
         document.querySelectorAll('.reply-actions button').forEach(button=>button.disabled=busy);
-        analyzeButton.textContent=busy?'Running on-device AI…':'Generate 3 responses ✨ · 25 PTS';
+        analyzeButton.textContent=busy?'Generating responses…':'Generate 3 responses ✨ · 25 PTS';
       }
       function resetResults(){
         replies=[];
