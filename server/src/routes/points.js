@@ -96,6 +96,23 @@ router.get('/wallet', async (req, res) => {
   return res.json({ wallet });
 });
 
+router.post('/ai-debit', async (req,res) => {
+  const parsed=z.object({action:z.enum(['analyze','regenerate','change_style','refine']),requestId:z.string().uuid()}).strict().safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'SEEN AI charge details are invalid.'});
+  const costs={analyze:25,regenerate:10,change_style:5,refine:10};
+  const action=parsed.data.action,cost=costs[action],key='seen-ai-local:'+req.user.id+':'+parsed.data.requestId;
+  const result=await withTransaction(async client=>{
+    const previous=await client.query('SELECT id FROM point_transactions WHERE user_id=$1 AND idempotency_key=$2 LIMIT 1',[req.user.id,key]);
+    if(previous.rowCount)return {duplicate:true};
+    const debit=await debitPoints(client,req.user.id,cost,'seen_ai_analysis','SEEN AI on-device inference · '+action,key,{action,localInference:true});
+    return {insufficient:debit.insufficient,balance:Number(debit.wallet.balance),charged:debit.debited};
+  });
+  if(result.duplicate)return res.status(409).json({error:'This SEEN AI request was already charged. Start a new request.'});
+  if(result.insufficient)return res.status(402).json({error:'Not enough points for this SEEN AI action.',balance:result.balance,required:cost});
+  if(!result.charged)return res.status(409).json({error:'This SEEN AI request was already processed.'});
+  return res.json({cost,balance:result.balance});
+});
+
 router.post('/claim', async (req, res) => {
   const parsed = z.object({ kind: z.enum(['daily','bio','interests']) }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Choose a valid points reward.' });
