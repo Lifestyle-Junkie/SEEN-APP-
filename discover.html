@@ -989,7 +989,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const source = profilePhotoUrls[currentPhotoIndex];
     photo.src = source;
     photo.alt = currentProfile.name + ', photo ' + (currentPhotoIndex + 1) + ' of ' + profilePhotoUrls.length;
-    videoOverlay.querySelector('img').src = source;
     photoProgress.innerHTML = '';
     profilePhotoUrls.forEach((item,index) => {
       const segment = document.createElement('span');
