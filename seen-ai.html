@@ -157,7 +157,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
           <div class="cost-note">Charged only after a successful result.</div>
         </div>
         <p class="status" id="status-message" role="status" aria-live="polite"></p>
-        <p class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg><span>SEEN does not save screenshots to your account or create an AI chat history. When you share from another app, your browser briefly holds the file to hand it into SEEN, then the page removes it. Screenshots are sent securely to the AI provider to generate suggestions. Hide personal details before uploading.</span></p>
+        <p class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg><span>SEEN does not save screenshots to your account or create an AI chat history. Your browser reads the screenshot and runs the AI model locally on your device; the image and conversation text are not uploaded to an AI provider. When you share from another app, your browser briefly holds the file to hand it into SEEN, then the page removes it. Hide personal details before uploading.</span></p>
       </section>
 
       <section class="results" id="results-section" hidden>
@@ -409,21 +409,73 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
         if(text.length<8) throw new Error('I could not read enough conversation text from this screenshot. Try a clearer or cropped screenshot.');
         return text.slice(0,12000);
       }
+      function parseLocalAIOutput(raw,action){
+        const source=String(raw||'').trim().replace(/^\u0060\u0060\u0060(?:json|text)?\s*/i,'').replace(/\s*\u0060\u0060\u0060$/,'').trim();
+        if(!source)throw new Error('Local AI returned an empty response. Please try again.');
+        // Accept valid JSON when the model happens to follow the requested structure.
+        const firstBrace=source.indexOf('{'),lastBrace=source.lastIndexOf('}');
+        if(firstBrace>=0&&lastBrace>firstBrace){
+          try{
+            const parsed=JSON.parse(source.slice(firstBrace,lastBrace+1));
+            if(action==='refine'&&parsed.refinedResponse)return parsed;
+            if(action!=='refine'&&Array.isArray(parsed.suggestions))return parsed;
+          }catch(error){}
+        }
+        if(action==='refine'){
+          const match=source.match(/(?:REFINED RESPONSE|REFINEMENT)\s*:\s*([\s\S]*)/i);
+          const refinedResponse=(match?match[1]:source).trim().replace(/^["']|["']$/g,'');
+          return {summary:'Here is a more natural version of that response.',refinedResponse};
+        }
+        const summaryMatch=source.match(/SUMMARY\s*:\s*([\s\S]*?)(?=\n\s*OPTION\s*1\b|$)/i);
+        const chunks=source.split(/(?=^\s*OPTION\s*[1-3]\s*[:\-]?)/gim).filter(part=>/^\s*OPTION\s*[1-3]\b/i.test(part));
+        const suggestions=[];
+        for(const chunk of chunks){
+          const header=chunk.match(/^\s*OPTION\s*([1-3])\s*(?:[:\-]\s*([^\r\n]+))?/i);
+          if(!header)continue;
+          const angleLine=chunk.match(/(?:^|\n)\s*ANGLE\s*:\s*([^\r\n]+)/i);
+          const replyMatch=chunk.match(/(?:^|\n)\s*REPLY\s*:\s*([\s\S]*?)(?=\n\s*OPTION\s*[1-3]\b|$)/i);
+          let text=replyMatch?replyMatch[1].trim():chunk.slice(header[0].length).trim();
+          if(!replyMatch)text=text.replace(/(?:^|\n)\s*ANGLE\s*:\s*[^\r\n]+/i,'').trim();
+          text=text.replace(/^["']|["']$/g,'').trim();
+          const angle=(header[2]||angleLine&&angleLine[1]||('Option '+header[1])).trim();
+          if(text)suggestions.push({angle,text});
+        }
+        if(suggestions.length!==3){
+          // Last-resort parsing for numbered replies without the preferred labels.
+          const numbered=source.split(/(?:^|\n)\s*(?:OPTION\s*)?[1-3][).:\-]\s*/i).filter(part=>part.trim());
+          if(numbered.length===3){
+            suggestions.length=0;
+            numbered.forEach((part,index)=>{
+              const lines=part.trim().split(/\r?\n/);
+              const angle=lines[0].startsWith('ANGLE:')?lines.shift().slice(6).trim():'Option '+(index+1);
+              const reply=lines.join('\n').replace(/^REPLY\s*:\s*/i,'').trim()||part.trim();
+              suggestions.push({angle,text:reply});
+            });
+          }
+        }
+        if(suggestions.length!==3||suggestions.some(item=>!item.text)){
+          throw new Error('Qwen responded, but SEEN could not separate three replies. Please tap Generate again.');
+        }
+        return {
+          summary:(summaryMatch&&summaryMatch[1].trim())||'Here are three ways to keep the conversation moving.',
+          suggestions
+        };
+      }
       async function localSeenAIRespond(payload){
         const text=await readScreenshotText(payload.imageData);
         const engine=await getLocalEngine();
         const side=payload.mySide==='left'?'Your messages are on the LEFT. Reply to the other person.':payload.mySide==='right'?'Your messages are on the RIGHT. Reply to the other person.':'Side is unknown; avoid assuming speaker identity.';
         const task=payload.action==='refine'
-          ? 'Rewrite the selected response naturally. Return JSON with summary and refinedResponse.'
-          : 'Generate exactly three distinct short text replies that fit the conversation. Return JSON with summary and suggestions array of exactly 3 objects containing angle and text.';
-        const prompt='You are SEEN AI RIZZ WINGMAN. Help the user send a smooth, natural, charming, witty or engaging text. Read the conversation carefully, understand who says what, respond to the latest relevant message, never invent context, and respect boundaries. Selected style: '+payload.tone+'. '+side+' Conversation OCR:\n'+text+'\nPrevious suggestions to avoid repeating: '+(payload.previousResponses||[]).join(' | ')+'\nSelected response: '+(payload.selectedResponse||'')+'\n'+task+' Return valid JSON only.';
+          ? 'Return only this format:\\nREFINED RESPONSE: <one polished text message>'
+          : 'Return only this exact plain-text format (do not use JSON or Markdown fences):\\nSUMMARY: <one concise sentence>\\nOPTION 1: <short angle label>\\nREPLY: <one complete text message>\\nOPTION 2: <short angle label>\\nREPLY: <one complete text message>\\nOPTION 3: <short angle label>\\nREPLY: <one complete text message>';
+        const prompt='You are SEEN AI RIZZ WINGMAN. Help the user send a smooth, natural, charming, witty or engaging text. Read the conversation carefully, understand who says what, respond to the latest relevant message, never invent context, and respect boundaries. Selected style: '+payload.tone+'. '+side+' Conversation OCR:\\n'+text+'\\nPrevious suggestions to avoid repeating: '+(payload.previousResponses||[]).join(' | ')+'\\nSelected response: '+(payload.selectedResponse||'')+'\\n'+task;
         setStatus('Generating replies with AI on your device…');
         const result=await engine.chat.completions.create({
-          messages:[{role:'system',content:'You generate concise, authentic, context-aware texting replies. Output JSON only.'},{role:'user',content:prompt}],
-          temperature:0.7,max_tokens:450,response_format:{type:'json_object'}
+          messages:[{role:'system',content:'You generate concise, authentic, context-aware texting replies. Follow the exact plain-text response format requested. Do not add introductions, explanations, or extra options.'},{role:'user',content:prompt}],
+          temperature:0.7,max_tokens:450
         });
-        let parsed;
-        try{parsed=JSON.parse(result.choices[0].message.content);}catch(error){throw new Error('Local AI returned an unreadable answer. Please try again.');}
+        const raw=result&&result.choices&&result.choices[0]&&result.choices[0].message&&result.choices[0].message.content;
+        const parsed=parseLocalAIOutput(raw,payload.action);
         if(payload.action==='refine'){
           if(!parsed.refinedResponse)throw new Error('Local AI did not return a usable refinement.');
         }else if(!Array.isArray(parsed.suggestions)||parsed.suggestions.length!==3||parsed.suggestions.some(item=>!item.text)){
