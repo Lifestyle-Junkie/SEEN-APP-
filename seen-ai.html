@@ -38,7 +38,7 @@
     .upload-title{font-size:11px;font-weight:800;color:#eee8fb}
     .upload-note{font-size:9px;color:#928aa2}
     .preview-wrap{position:relative;width:100%;display:none;margin-top:12px}
-    .preview-wrap.visible{display:block}
+    .preview-wrap.visible{display:none}
     .preview-image{display:block;width:100%;max-height:280px;object-fit:contain;border-radius:13px;background:#09080f;border:1px solid rgba(255,255,255,.1)}
     .preview-actions{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:10px}
     .preview-caption{font-size:9px;color:#9a92a8}
@@ -296,7 +296,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
             previewImage.src=previewUrl;
             previewWrap.classList.add('visible');
             resetResults();
-            setStatus('Screenshot ready. Choose your side and style, then generate your replies.');
+            setStatus('Screenshot added. Choose your side and style, then generate your replies.');
             setBusy(false);
           }catch(error){
             URL.revokeObjectURL(objectUrl);
@@ -383,7 +383,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
         if(!('gpu' in navigator)) throw new Error('This browser does not support WebGPU yet. Try a recent Chrome/Edge browser on a compatible device.');
         if(!localEnginePromise){
           localEnginePromise=(async()=>{
-            setStatus('Loading WebLLM and downloading the on-device AI model (first use can be several GB)…');
+            setStatus('Preparing SEEN AI…');
             const webllm=await import('https://esm.run/@mlc-ai/web-llm');
             return await webllm.CreateMLCEngine(LOCAL_MODEL_ID,{
               initProgressCallback:progress=>{
@@ -562,7 +562,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
           if(entry&&entry.file&&Date.now()-entry.createdAt<10*60*1000){
             const file=new File([entry.file],entry.name||'shared-screenshot.jpg',{type:entry.file.type||'image/jpeg'});
             loadScreenshot(file);
-            setStatus('Screenshot shared to SEEN. Review it, choose your style, and generate replies.');
+            setStatus('Screenshot added. Choose your style and generate replies.');
           }else{
             setStatus('No recent shared screenshot was found. Upload an image from your device instead.',true);
           }
