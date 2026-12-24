@@ -426,10 +426,14 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
       if (!window.SEEN_API || !window.SEEN_API.isConfigured()) {
         showMessage('Account sign-in is ready, but the Railway API URL still needs to be added.', true);
       } else if (window.SEEN_API.getToken()) {
-        window.SEEN_API.me().then(result => {
-          const memberName = result.user && result.user.displayName ? result.user.displayName : 'member';
-          showMessage('Already signed in as ' + memberName + '.', false);
-        }).catch(() => showMessage('Your saved session expired. Please sign in again.', true));
+        showMessage('Restoring your saved SEEN session…', false);
+        window.SEEN_API.me().then(async result => {
+          const legal = await window.SEEN_API.getAgreementStatus();
+          window.location.replace(legal.accepted ? 'discover.html' : 'agreement.html');
+        }).catch(() => {
+          window.SEEN_API.clearSession();
+          showMessage('Your saved session expired. Please sign in again.', true);
+        });
       }
 
       resendButton.addEventListener('click', async function () { if (!challengeId || busy) return; busy=true; resendButton.disabled=true; try { const result=await window.SEEN_API.resendEmailCode({challengeId}); challengeId=result.challengeId; showMessage(result.message || 'A new code was sent.',false); } catch(error) { showMessage(error.message,true); } finally { busy=false; resendButton.disabled=false; } });
