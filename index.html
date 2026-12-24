@@ -381,7 +381,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         showMessage('', false);
       }
 
-      // Guest/demo entry removed; users must authenticate with SEEN.\n\n      toggleButton.addEventListener('click', function () {
+      // Guest/demo entry removed; users must authenticate with SEEN.
+
+      toggleButton.addEventListener('click', function () {
         if (!busy) setMode(mode === 'login' ? 'register' : 'login');
       });
 
