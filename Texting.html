@@ -707,10 +707,12 @@
               <input type="file" id="meet-review-photos" accept="image/*" multiple>
             </label>
             <button type="button" class="meet-review-upload" id="record-review-voice">● Record voice memo</button>
+            <label class="meet-review-upload"><span>＋ Add review video</span><input type="file" id="meet-review-video" accept="video/mp4,video/webm,video/quicktime" /></label>
           </div>
           <div class="review-record-status" id="review-record-status" aria-live="polite">Add photos or record a voice note to make your review more personal.</div>
           <div class="review-attachment-grid" id="review-photo-previews"></div>
           <audio id="review-voice-preview" class="review-audio-preview" controls hidden></audio>
+          <video id="review-video-preview" controls playsinline hidden style="display:block;width:100%;max-height:220px;border-radius:12px;margin-top:9px"></video>
           <button type="button" class="meet-check-action" id="submit-meet-review">Submit review</button>
         </div>
         <div class="meet-review-result" id="meet-review-result" hidden></div>
@@ -915,7 +917,12 @@
           copy.textContent = review.comment || '';
           item.append(head,copy);
 
-          if (Array.isArray(review.photos) && review.photos.length) {
+          if (review.video instanceof Blob) {
+          const video = document.createElement('video'); video.controls = true; video.playsInline = true; video.style.cssText = 'display:block;width:100%;max-height:220px;border-radius:12px;margin-top:9px';
+          const url = URL.createObjectURL(review.video); reviewResultObjectUrls.push(url); video.src = url; summary.appendChild(video);
+          const label = document.createElement('span'); label.className = 'meet-review-saved-label'; label.textContent = 'VIDEO ATTACHED'; summary.appendChild(label);
+        }
+        if (Array.isArray(review.photos) && review.photos.length) {
             const gallery = document.createElement('div');
             gallery.className = 'contact-community-review-photos';
             review.photos.forEach((source,index) => {
@@ -1085,6 +1092,10 @@
     const reviewVoicePreview = document.getElementById('review-voice-preview');
     let reviewPhotoData = [];
     let reviewVoiceBlob = null;
+    let reviewVideoBlob = null;
+    let reviewVideoUrl = null;
+    const reviewVideoInput = document.getElementById('meet-review-video');
+    const reviewVideoPreview = document.getElementById('review-video-preview');
     let reviewVoiceUrl = null;
     let reviewRecorder = null;
     let reviewMediaStream = null;
@@ -1259,6 +1270,14 @@
       }
     });
 
+    if (reviewVideoInput) reviewVideoInput.addEventListener('change', event => {
+      const file = (event.target.files || [])[0]; if (!file) return;
+      if (!file.type || !['video/mp4','video/webm','video/quicktime'].includes(file.type)) { alert('Choose an MP4, WebM, or MOV video.'); reviewVideoInput.value=''; return; }
+      if (file.size > 30 * 1024 * 1024) { alert('Review videos must be 30 MB or smaller.'); reviewVideoInput.value=''; return; }
+      if (reviewVideoUrl) URL.revokeObjectURL(reviewVideoUrl); reviewVideoBlob = file; reviewVideoUrl = URL.createObjectURL(file);
+      reviewVideoPreview.src = reviewVideoUrl; reviewVideoPreview.hidden = false; reviewRecordStatus.textContent = 'Video ready to attach to your review.'; reviewVideoInput.value='';
+    });
+
     function releaseReviewMicrophone() {
       if (reviewMediaStream) {
         reviewMediaStream.getTracks().forEach(track => track.stop());
@@ -1345,6 +1364,7 @@
         comment:comment,
         photos:reviewPhotoData.slice(),
         voiceNote:reviewVoiceBlob,
+        video:reviewVideoBlob,
         createdAt:createdAt,
         demo:true
       };
@@ -1357,7 +1377,8 @@
           createdAt:createdAt,
           reviewId:reviewId,
           photoCount:reviewPhotoData.length,
-          hasVoiceNote:Boolean(reviewVoiceBlob)
+          hasVoiceNote:Boolean(reviewVoiceBlob),
+          hasVideo:Boolean(reviewVideoBlob)
         };
         if (saveMeetings(meetings)) {
           refreshMeetPanel();
