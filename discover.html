@@ -398,6 +398,16 @@
       display:block;width:100%;max-width:100%;height:38px;margin:0;
       border-radius:9px;filter:invert(.88) hue-rotate(220deg) saturate(.8);
     }
+    .discover-review-media video {
+      display:block;width:100%;max-width:100%;height:auto;max-height:220px;
+      aspect-ratio:16/9;object-fit:contain;align-self:stretch;box-sizing:border-box;
+      margin:0;border:1px solid rgba(196,181,253,.18);border-radius:12px;
+      background:#080710;overflow:hidden;
+    }
+    #main-card.showing-reviews .discover-review-media video {
+      width:100%;max-width:100%;min-width:0;max-height:220px;box-sizing:border-box;
+      border-radius:12px;object-fit:contain;
+    }
     .discover-review-empty {
       margin:0 !important;padding:18px 12px;border:1px dashed rgba(196,181,253,.2);
       border-radius:12px;color:rgba(235,229,248,.68);font-size:11px;
