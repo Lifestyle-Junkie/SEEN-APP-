@@ -9,7 +9,9 @@ const router = Router();
 const registerSchema = z.object({
   email: z.string().trim().email().max(254),
   password: z.string().min(12).max(128),
-  displayName: z.string().trim().min(1).max(60)
+  displayName: z.string().trim().min(1).max(60),
+  dateOfBirth: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
+  ageConfirmed: z.literal(true)
 }).strict();
 const loginSchema = z.object({
   email: z.string().trim().email().max(254),
@@ -69,6 +71,11 @@ router.post('/register', async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({ error: 'Enter a valid email, a display name, and a password with at least 12 characters.', details: parsed.error.issues });
   }
+  const dateOfBirth = new Date(parsed.data.dateOfBirth + 'T00:00:00.000Z');
+  if (!Number.isFinite(dateOfBirth.getTime()) || dateOfBirth.toISOString().slice(0,10) !== parsed.data.dateOfBirth || dateOfBirth > new Date()) return res.status(400).json({ error: 'Enter a valid date of birth.' });
+  const today = new Date(); let age = today.getUTCFullYear() - dateOfBirth.getUTCFullYear();
+  if (today.getUTCMonth() < dateOfBirth.getUTCMonth() || (today.getUTCMonth() === dateOfBirth.getUTCMonth() && today.getUTCDate() < dateOfBirth.getUTCDate())) age--;
+  if (age < 18) return res.status(403).json({ error: 'SEEN is 18+ only. You must be at least 18 to register.' });
   const email = parsed.data.email.toLowerCase();
   const passwordHash = await hashPassword(parsed.data.password);
   const userId = newId();
@@ -76,8 +83,8 @@ router.post('/register', async (req, res) => {
   try {
     await withTransaction(async client => {
       await client.query(
-        'INSERT INTO users (id,email,password_hash) VALUES ($1,$2,$3)',
-        [userId, email, passwordHash]
+        'INSERT INTO users (id,email,password_hash,date_of_birth) VALUES ($1,$2,$3,$4)',
+        [userId, email, passwordHash, parsed.data.dateOfBirth]
       );
       const usernameBase = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 15) || 'user';
       const username = usernameBase + '_' + userId.replace(/-/g, '').slice(0, 8);
