@@ -344,9 +344,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   }
 
   function buildMemberRequestCard(match) {
+    const accepted=match.status==='accepted';
     const card=document.createElement('article');
     card.className='notif-card member-like-card';
-    card.dataset.notificationId='member-like-'+match.id;
+    card.dataset.notificationId=(accepted?'member-match-':'member-like-')+match.id;
 
     const avatar=document.createElement('img');
     avatar.className='notif-avatar';
@@ -359,27 +360,39 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     name.textContent=match.display_name || match.username || 'SEEN member';
     const copy=document.createElement('div');
     copy.className='notif-text';
-    copy.textContent='liked your profile and wants to connect';
+    copy.textContent=accepted
+      ? 'You’re connected. You can now start a conversation.'
+      : 'liked your profile and wants to connect';
     const time=document.createElement('div');
     time.className='notif-time';
-    time.textContent=requestTimeLabel(match.created_at);
+    time.textContent=requestTimeLabel(match.updated_at||match.created_at);
     content.append(name,copy,time);
 
     const actions=document.createElement('div');
     actions.className='request-actions';
-    const accept=document.createElement('button');
-    accept.type='button';
-    accept.className='request-accept';
-    accept.textContent='Accept';
-    accept.dataset.memberRequestAction='accept';
-    accept.dataset.matchId=match.id;
-    const decline=document.createElement('button');
-    decline.type='button';
-    decline.className='request-decline';
-    decline.textContent='Decline';
-    decline.dataset.memberRequestAction='decline';
-    decline.dataset.matchId=match.id;
-    actions.append(accept,decline);
+    if(accepted) {
+      const open=document.createElement('button');
+      open.type='button';
+      open.className='request-accept';
+      open.textContent='Open Chat';
+      open.dataset.memberRequestAction='open-chat';
+      open.dataset.matchId=match.id;
+      actions.appendChild(open);
+    } else {
+      const accept=document.createElement('button');
+      accept.type='button';
+      accept.className='request-accept';
+      accept.textContent='Accept';
+      accept.dataset.memberRequestAction='accept';
+      accept.dataset.matchId=match.id;
+      const decline=document.createElement('button');
+      decline.type='button';
+      decline.className='request-decline';
+      decline.textContent='Decline';
+      decline.dataset.memberRequestAction='decline';
+      decline.dataset.matchId=match.id;
+      actions.append(accept,decline);
+    }
     card.append(avatar,content,actions);
     return card;
   }
@@ -393,15 +406,23 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         return;
       }
       const result=await SEEN_API.getMatches();
-      const incoming=(Array.isArray(result.matches)?result.matches:[])
-        .filter(item=>item.status==='pending'&&item.direction==='incoming')
-        .sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+      const all=Array.isArray(result.matches)?result.matches:[];
+      const pending=all.filter(item=>item.status==='pending'&&item.direction==='incoming');
+      const accepted=all.filter(item=>item.status==='accepted');
+      const unique=new Map();
+      [...pending,...accepted].sort((a,b)=>new Date(b.updated_at||b.created_at)-new Date(a.updated_at||a.created_at))
+        .forEach(item=>{
+          const key=String(item.member_id);
+          if(!unique.has(key)||item.status==='pending')unique.set(key,item);
+        });
+      const visible=Array.from(unique.values())
+        .sort((a,b)=>new Date(b.updated_at||b.created_at)-new Date(a.updated_at||a.created_at));
       memberRequestRoot.innerHTML='';
-      if(!incoming.length) {
+      if(!visible.length) {
         memberRequestRoot.innerHTML='<p class="request-empty">No new likes right now. When someone likes your profile, their request will appear here so you can accept or decline.</p>';
         return;
       }
-      incoming.forEach(match=>memberRequestRoot.appendChild(buildMemberRequestCard(match)));
+      visible.forEach(match=>memberRequestRoot.appendChild(buildMemberRequestCard(match)));
     } catch(error) {
       console.error('Could not load SEEN connection requests:',error);
       memberRequestRoot.innerHTML='<p class="request-empty">Connection requests could not be loaded. Check your connection and refresh.</p>';
@@ -419,22 +440,22 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       const card=button.closest('.member-like-card');
       card?.querySelectorAll('button').forEach(item=>item.disabled=true);
       try {
+        let match=(await SEEN_API.getMatches()).matches?.find(item=>String(item.id)===String(matchId));
+        if(!match||!match.member_id)throw new Error('The member profile could not be loaded.');
         if(action==='accept') {
           await SEEN_API.acceptMatch(matchId);
-          const match=(await SEEN_API.getMatches()).matches?.find(item=>String(item.id)===String(matchId));
-          if(!match||!match.member_id)throw new Error('The connection was accepted, but its profile could not be loaded.');
-          const conversation=await SEEN_API.createChatConversation(match.member_id);
-          const conversationId=conversation?.conversation?.id;
-          if(!conversationId)throw new Error('The connection was accepted. Open Messages to start chatting.');
-          window.location.href='Texting.html?id='+encodeURIComponent(match.member_id)+
-            '&name='+encodeURIComponent(match.display_name||match.username||'SEEN member')+
-            '&conversationId='+encodeURIComponent(conversationId);
+        } else if(action==='decline') {
+          await SEEN_API.rejectMatch(matchId);
+          await refreshMemberLikeRequests();
           return;
         }
-        if(action==='decline') {
-          await SEEN_API.rejectMatch(matchId);
-        }
-        await refreshMemberLikeRequests();
+        const conversation=await SEEN_API.createChatConversation(match.member_id);
+        const conversationId=conversation?.conversation?.id;
+        if(!conversationId)throw new Error('The connection is accepted. Open Messages to start chatting.');
+        window.location.href='Texting.html?id='+encodeURIComponent(match.member_id)+
+          '&name='+encodeURIComponent(match.display_name||match.username||'SEEN member')+
+          '&conversationId='+encodeURIComponent(conversationId);
+        return;
       } catch(error) {
         alert(error.message||'That connection request could not be updated.');
         card?.querySelectorAll('button').forEach(item=>item.disabled=false);
