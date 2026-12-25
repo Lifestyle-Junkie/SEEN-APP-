@@ -271,6 +271,15 @@
       -webkit-backdrop-filter:blur(18px) saturate(130%); backdrop-filter:blur(18px) saturate(130%);
       font-size:13px; line-height:1.65; overflow-wrap:anywhere;
     }
+    .contact-profile-rating { margin-top:12px; padding:11px 12px; border:1px solid rgba(248,212,119,.2); border-radius:13px; background:linear-gradient(135deg,rgba(248,212,119,.09),rgba(255,255,255,.025)); }
+    .contact-profile-rating[hidden] { display:none !important; }
+    .contact-profile-rating-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .contact-profile-rating-label { color:#c4b5fd; font-size:8px; font-weight:900; letter-spacing:1.2px; }
+    .contact-profile-rating-value { color:#f8d477; font-size:11px; font-weight:900; }
+    .contact-profile-rating-stars { margin-top:5px; color:#f8d477; font-size:13px; letter-spacing:2px; }
+    .contact-profile-rating-track { height:5px; margin-top:8px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.12); }
+    .contact-profile-rating-track span { display:block; width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,#d5a84d,#ffe7a0); }
+    .contact-profile-rating-count { margin-top:6px; color:#9a92a6; font-size:8px; }
     .contact-community-reviews {
       margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1);
     }
@@ -640,6 +649,12 @@
           <h3 id="contact-profile-name">Contact</h3>
           <p class="contact-profile-meta" id="contact-profile-meta" hidden></p>
           <p class="contact-profile-bio" id="contact-profile-bio">Profile details are not available yet.</p>
+          <div class="contact-profile-rating" id="contact-profile-rating" hidden aria-live="polite">
+            <div class="contact-profile-rating-top"><span class="contact-profile-rating-label">SEEN RATING</span><strong class="contact-profile-rating-value" id="contact-profile-rating-value">— / 5</strong></div>
+            <div class="contact-profile-rating-stars" id="contact-profile-rating-stars" aria-hidden="true">☆☆☆☆☆</div>
+            <div class="contact-profile-rating-track" role="progressbar" id="contact-profile-rating-progress" aria-label="Average review rating" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span id="contact-profile-rating-fill"></span></div>
+            <p class="contact-profile-rating-count" id="contact-profile-rating-count">Based on 0 verified reviews</p>
+          </div>
           <section class="contact-community-reviews" aria-label="Community reviews">
             <div class="contact-community-heading">Community reviews</div>
             <div id="contact-community-review-list" aria-live="polite">
@@ -769,6 +784,7 @@
       headerAvatar.alt = contactName;
     }
     const matchId = urlParams.get('id') || contactName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const isServerProfileId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(matchId));
     function readStoredList(key) {
       try {
         const value = JSON.parse(localStorage.getItem(key) || '[]');
@@ -806,6 +822,7 @@
     const profileStatusText = document.getElementById('contact-profile-status-text');
     const profileMeta = document.getElementById('contact-profile-meta');
     const profileBio = document.getElementById('contact-profile-bio');
+    const profileRatingPanel = document.getElementById('contact-profile-rating');
     const profileAge = urlParams.get('age') || (matchedProfile && matchedProfile.age ? String(matchedProfile.age) : '');
     const profileLocation = urlParams.get('location') || (matchedProfile && matchedProfile.location) || '';
     const profileDescription = urlParams.get('bio') || (matchedProfile && matchedProfile.bio) || '';
@@ -853,6 +870,40 @@
     profileMeta.hidden = metaParts.length === 0;
     profileBio.textContent = profileDescription || 'Profile details are not available yet.';
 
+    function renderContactProfileRating(profile) {
+      const panel = profileRatingPanel;
+      if (!panel) return;
+      const count = Number(profile && profile.reviewCount || 0);
+      const average = profile && profile.ratingAverage != null ? Number(profile.ratingAverage) : NaN;
+      if (!count || !Number.isFinite(average) || average < 1 || average > 5) {
+        panel.hidden = true;
+        return;
+      }
+      const rounded = Math.max(1,Math.min(5,Math.round(average)));
+      document.getElementById('contact-profile-rating-value').textContent = average.toFixed(1) + ' / 5';
+      document.getElementById('contact-profile-rating-stars').textContent = '★'.repeat(rounded) + '☆'.repeat(5-rounded);
+      document.getElementById('contact-profile-rating-fill').style.width = (average / 5 * 100) + '%';
+      const progress = document.getElementById('contact-profile-rating-progress');
+      progress.setAttribute('aria-valuenow',average.toFixed(1));
+      progress.setAttribute('aria-valuetext',average.toFixed(1) + ' out of 5 based on ' + count + ' reviews');
+      document.getElementById('contact-profile-rating-count').textContent = 'Based on ' + count.toLocaleString() + (count === 1 ? ' verified review' : ' verified reviews');
+      panel.hidden = false;
+    }
+
+    async function loadContactProfileRating() {
+      if (!isServerProfileId || !window.SEEN_API || !SEEN_API.getToken()) {
+        renderContactProfileRating(null);
+        return;
+      }
+      try {
+        const result = await SEEN_API.getProfile(matchId);
+        renderContactProfileRating(result.profile || result);
+      } catch (error) {
+        console.warn('Could not load the contact review rating.',error);
+        renderContactProfileRating(null);
+      }
+    }
+
     function syncProfilePresence(isOnline) {
       profileStatus.classList.toggle('status-online', isOnline);
       profileStatus.classList.toggle('status-offline', !isOnline);
@@ -874,21 +925,31 @@
       target.appendChild(loading);
 
       try {
-        const database = await openReviewDatabase();
-        const records = await new Promise((resolve,reject) => {
-          const transaction = database.transaction(REVIEW_STORE_NAME,'readonly');
-          const request = transaction.objectStore(REVIEW_STORE_NAME).getAll();
-          request.onsuccess = () => resolve(request.result || []);
-          request.onerror = () => reject(request.error || new Error('Could not read reviews.'));
-          transaction.oncomplete = () => database.close();
-          transaction.onabort = () => { const error=transaction.error;database.close();reject(error || new Error('Review lookup was interrupted.')); };
-        });
+        let reviews = null;
+        if (isServerProfileId && window.SEEN_API) {
+          try {
+            const saved = await SEEN_API.getReviews(matchId);
+            reviews = Array.isArray(saved.reviews) ? saved.reviews : [];
+          } catch (remoteError) {
+            console.warn('Could not load server-side profile reviews; checking local demo reviews.',remoteError);
+          }
+        }
+        if (!reviews) {
+          const database = await openReviewDatabase();
+          const records = await new Promise((resolve,reject) => {
+            const transaction = database.transaction(REVIEW_STORE_NAME,'readonly');
+            const request = transaction.objectStore(REVIEW_STORE_NAME).getAll();
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => reject(request.error || new Error('Could not read reviews.'));
+            transaction.oncomplete = () => database.close();
+            transaction.onabort = () => { const error=transaction.error;database.close();reject(error || new Error('Review lookup was interrupted.')); };
+          });
+          reviews = records.filter(review =>
+            String(review.profileId || '') === String(matchId) ||
+            String(review.profileName || '').trim().toLowerCase() === contactName.trim().toLowerCase()
+          ).sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        }
         if (token !== contactReviewLoadToken) return;
-
-        const reviews = records.filter(review =>
-          String(review.profileId || '') === String(matchId) ||
-          String(review.profileName || '').trim().toLowerCase() === contactName.trim().toLowerCase()
-        ).sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 
         target.innerHTML = '';
         if (!reviews.length) {
@@ -922,32 +983,36 @@
           const url = URL.createObjectURL(review.video); reviewResultObjectUrls.push(url); video.src = url; summary.appendChild(video);
           const label = document.createElement('span'); label.className = 'meet-review-saved-label'; label.textContent = 'VIDEO ATTACHED'; summary.appendChild(label);
         }
-        if (Array.isArray(review.photos) && review.photos.length) {
-            const gallery = document.createElement('div');
-            gallery.className = 'contact-community-review-photos';
-            review.photos.forEach((source,index) => {
-              const image = document.createElement('img');
-              image.src = source;
-              image.alt = 'Review photo ' + (index + 1);
-              image.loading = 'lazy';
-              gallery.appendChild(image);
-            });
-            item.appendChild(gallery);
-            const tag = document.createElement('span');
-            tag.className = 'contact-community-review-tag';
-            tag.textContent = review.photos.length + (review.photos.length === 1 ? ' PHOTO' : ' PHOTOS');
-            item.appendChild(tag);
-          }
+        const serverMedia = Array.isArray(review.media) ? review.media : [];
+        const reviewPhotos = (Array.isArray(review.photos) ? review.photos : [])
+          .concat(serverMedia.filter(media => media.mediaType === 'photo' && media.url).map(media => media.url));
+        if (reviewPhotos.length) {
+          const gallery = document.createElement('div');
+          gallery.className = 'contact-community-review-photos';
+          reviewPhotos.forEach((source,index) => {
+            const image = document.createElement('img');
+            image.src = source;
+            image.alt = 'Review photo ' + (index + 1);
+            image.loading = 'lazy';
+            gallery.appendChild(image);
+          });
+          item.appendChild(gallery);
+          const tag = document.createElement('span');
+          tag.className = 'contact-community-review-tag';
+          tag.textContent = reviewPhotos.length + (reviewPhotos.length === 1 ? ' PHOTO' : ' PHOTOS');
+          item.appendChild(tag);
+        }
 
           if (review.video instanceof Blob) {
             const video = document.createElement('video'); video.controls = true; video.playsInline = true; video.preload = 'none'; video.style.cssText = 'width:100%;max-height:220px;border-radius:12px;margin-top:8px'; video.src = URL.createObjectURL(review.video); item.appendChild(video);
             const tag = document.createElement('span'); tag.className = 'contact-community-review-tag'; tag.textContent = 'VIDEO'; item.appendChild(tag);
           }
-          if (review.voiceNote instanceof Blob) {
+          const voiceMedia = serverMedia.find(media => media.mediaType === 'voice' && media.url);
+          if (review.voiceNote instanceof Blob || voiceMedia) {
             const audio = document.createElement('audio');
             audio.controls = true;
             audio.preload = 'none';
-            audio.src = URL.createObjectURL(review.voiceNote);
+            audio.src = voiceMedia ? voiceMedia.url : URL.createObjectURL(review.voiceNote);
             item.appendChild(audio);
             const tag = document.createElement('span');
             tag.className = 'contact-community-review-tag';
@@ -972,6 +1037,7 @@
       profileBackdrop.classList.add('is-open');
       profileBackdrop.setAttribute('aria-hidden', 'false');
       loadContactCommunityReviews();
+      loadContactProfileRating();
       document.getElementById('close-contact-profile').focus();
     }
     function closeContactProfile() {
