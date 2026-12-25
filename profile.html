@@ -637,6 +637,13 @@
     .editor-heading-row { margin-bottom:13px; }
     .dashboard-section-box { margin-bottom:10px; padding:15px; border-color:rgba(255,255,255,.1); background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.025)); }
     .dashboard-section-box .section-title { margin-bottom:12px; color:#e9e3fa; font-size:9px; letter-spacing:1.1px; }
+    .profile-name-field { gap:8px; }
+    .profile-name-field input { min-width:0; width:100%; color:#fff; background:transparent; border:0; outline:none; font:600 10px "Poppins",sans-serif; }
+    .profile-name-field input::placeholder { color:#777184; }
+    .profile-name-save { flex:0 0 auto; padding:8px 12px; border:1px solid rgba(196,181,253,.35); border-radius:9px; color:#171323; background:#c4b5fd; font-size:8px; font-weight:900; letter-spacing:.7px; cursor:pointer; }
+    .profile-name-save:disabled { opacity:.55; cursor:wait; }
+    .dashboard-glow-card.is-member { border-color:rgba(196,181,253,.55); background:linear-gradient(130deg,rgba(167,139,250,.24),rgba(196,181,253,.08)); }
+    .dashboard-glow-card.is-member .glow-pass-text h3 { color:#e9ddff; }
     .section-mini-label { color:#817990; font-size:7px; font-weight:800; letter-spacing:1px; }
     .pencil-btn { background:rgba(167,139,250,.22); border:1px solid rgba(196,181,253,.24); }
     .pencil-btn svg { width:17px; height:17px; }
@@ -798,7 +805,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         <section class="profile-identity-card">
           <div class="identity-topline">
             <span class="dash-eyebrow">YOUR SEEN ID</span>
-            <span class="identity-status"><i></i> MEMBER</span>
+            <span class="identity-status"><i></i><span id="identity-membership-status">MEMBER</span></span>
           </div>
           <div class="identity-main">
             <div class="identity-avatar-wrap" id="identity-avatar-control" role="button" tabindex="0" aria-label="Change profile photo">
@@ -809,7 +816,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
               </span>
             </div>
             <div class="identity-copy">
-              <h2>NICK <span class="verified-word">✓</span></h2>
+              <h2><span id="identity-display-name">Untitled</span> <span class="verified-word">✓</span></h2>
               <p>Florida <span class="identity-separator">•</span> Your personal space</p>
               <div class="identity-chips"><span>Member profile</span><span>On SEEN</span></div>
             </div>
@@ -918,6 +925,15 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             <span class="editor-live-tag">EDITOR</span>
           </div>
 
+          <div class="section-box dashboard-section-box" id="display-name-section">
+            <div class="section-title"><span>Display name</span><span class="section-mini-label">PUBLIC PROFILE</span></div>
+            <div class="tag-input-wrapper profile-name-field">
+              <input id="displayNameInput" type="text" maxlength="60" value="Untitled" placeholder="Choose your name" autocomplete="nickname" aria-label="Your display name">
+              <button type="button" class="profile-name-save" id="saveDisplayNameBtn">SAVE</button>
+            </div>
+            <p class="editor-hint" id="display-name-status" role="status" aria-live="polite">This is the name people see on your SEEN profile.</p>
+          </div>
+
           <div class="section-box dashboard-section-box" id="bio-section">
             <h3 class="section-title">About me
               <button id="editBioBtn" class="pencil-btn group" type="button" aria-label="Edit bio">
@@ -946,13 +962,13 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
           <button class="save-btn dashboard-save-btn" id="saveAndPreview" type="button">SAVE & PREVIEW PROFILE <span>↗</span></button>
 
-          <div class="glow-pass-card dashboard-glow-card">
+          <div class="glow-pass-card dashboard-glow-card" id="membership-card" aria-live="polite">
             <div class="glow-pass-text">
-              <span class="dash-eyebrow">LEVEL UP YOUR EXPERIENCE</span>
-              <h3>SEEN GLOW PASS</h3>
-              <p>Priority placement & 2x more matches</p>
+              <span class="dash-eyebrow" id="membership-eyebrow">LEVEL UP YOUR EXPERIENCE</span>
+              <h3 id="membership-title">SEEN GLOW PASS</h3>
+              <p id="membership-description">Priority placement & 2x more matches</p>
             </div>
-            <button onclick="window.location.href='store.html'" class="upgrade-btn">EXPLORE</button>
+            <button id="membership-action" onclick="window.location.href='store.html'" class="upgrade-btn">EXPLORE</button>
           </div>
         </section>
       </div>
@@ -971,7 +987,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             </div>
             <div class="flex-1 p-5 flex flex-col z-10 profile-preview-details">
               <div class="flex justify-between items-center mb-3">
-                <h2 class="text-2xl font-black">NICK, 22</h2>
+                <h2 class="text-2xl font-black" id="previewName">Untitled</h2>
                 <div class="bg-purple-700 px-3 py-1 rounded-lg font-black text-xs">NEW</div>
               </div>
               <div class="flex-1 bg-white/5 rounded-2xl p-4 border border-white/10 profile-preview-bio-panel">
@@ -1048,6 +1064,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   const tagContainer = byId('tagContainer');
   const uploadInput = byId('photo-upload');
   const photoGrid = byId('photo-grid');
+  const displayNameInput = byId('displayNameInput');
+  const saveDisplayNameBtn = byId('saveDisplayNameBtn');
+  let currentProfileAge = null;
 
   const cropModal = byId('photoCropModal');
   const cropStage = byId('photo-crop-stage');
@@ -1168,6 +1187,46 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
   let pointsWallet = null;
 
+  function getDisplayName() {
+    return displayNameInput && displayNameInput.value.trim() ? displayNameInput.value.trim() : 'Untitled';
+  }
+
+  function renderProfileName() {
+    const name = getDisplayName();
+    const identityName = byId('identity-display-name');
+    const previewName = byId('previewName');
+    if (identityName) identityName.textContent = name;
+    if (previewName) previewName.textContent = name + (currentProfileAge ? ', ' + currentProfileAge : '');
+  }
+
+  function renderMembership() {
+    const membership = pointsWallet && pointsWallet.membership ? pointsWallet.membership : null;
+    const plan = membership && String(membership.plan || '').toLowerCase();
+    const isActive = Boolean(membership && membership.active && (plan === 'plus' || plan === 'ultra'));
+    const statusLabel = byId('identity-membership-status');
+    const card = byId('membership-card');
+    const eyebrow = byId('membership-eyebrow');
+    const title = byId('membership-title');
+    const description = byId('membership-description');
+    const action = byId('membership-action');
+
+    if (statusLabel) statusLabel.textContent = isActive ? 'SEEN ' + plan.toUpperCase() : 'MEMBER';
+    if (card) card.classList.toggle('is-member', isActive);
+    if (eyebrow) eyebrow.textContent = isActive ? 'YOUR MEMBERSHIP' : 'LEVEL UP YOUR EXPERIENCE';
+    if (title) title.textContent = isActive ? 'SEEN ' + plan.toUpperCase() : 'SEEN GLOW PASS';
+
+    if (description) {
+      if (!isActive) description.textContent = 'Priority placement & 2x more matches';
+      else if (membership.currentPeriodEnd) {
+        const expiry = new Date(membership.currentPeriodEnd);
+        description.textContent = Number.isNaN(expiry.getTime())
+          ? 'Your SEEN ' + plan.toUpperCase() + ' membership is active.'
+          : 'Active until ' + expiry.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+      } else description.textContent = 'Active membership · No expiration date';
+    }
+    if (action) action.hidden = isActive;
+  }
+
   function pointsBalance() { return pointsWallet ? Number(pointsWallet.balance || 0) : 0; }
 
   function claimedRewards() {
@@ -1179,8 +1238,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   async function refreshPointsWallet() {
     if (!window.SEEN_API) { pointsWallet = null; renderPoints(); return null; }
     // Signed-in members load their server wallet; guest mode loads the browser-local test wallet.
-    try { const result = await SEEN_API.getWallet(); pointsWallet = result.wallet; renderPoints(); return pointsWallet; }
-    catch (error) { console.warn('Could not load the SEEN points wallet.', error); pointsWallet = null; renderPoints(); return null; }
+    try { const result = await SEEN_API.getWallet(); pointsWallet = result.wallet; renderPoints(); renderMembership(); return pointsWallet; }
+    catch (error) { console.warn('Could not load the SEEN points wallet.', error); pointsWallet = null; renderPoints(); renderMembership(); return null; }
   }
 
   async function awardOnce(id) {
@@ -1307,7 +1366,15 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if (!window.SEEN_API || !SEEN_API.getToken()) return false;
     const interests = tagContainer ? Array.from(tagContainer.querySelectorAll('.tag span')).map(node => node.textContent.trim()).filter(Boolean) : [];
     const bio = bioText ? bioText.textContent.trim() : '';
-    try { await SEEN_API.updateMyProfile({ bio, interests }); return true; }
+    const displayName = getDisplayName();
+    const profileUpdate = { bio, interests };
+    if (displayName) profileUpdate.displayName = displayName;
+    try {
+      const result = await SEEN_API.updateMyProfile(profileUpdate);
+      if (result.profile && result.profile.displayName && displayNameInput) displayNameInput.value = result.profile.displayName;
+      renderProfileName();
+      return true;
+    }
     catch (error) { console.warn('Profile details could not be synced to SEEN.', error); return false; }
   }
 
@@ -1328,6 +1395,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     try {
       const result = await SEEN_API.me();
       const profile = result.user || {};
+      currentProfileAge = profile.age || null;
+      if (displayNameInput) displayNameInput.value = String(profile.displayName || 'Untitled').trim() || 'Untitled';
+      renderProfileName();
       if (bioText) {
         bioText.textContent = String(profile.bio || '');
         try { localStorage.setItem(KEYS.bio, bioText.textContent); } catch (error) {}
@@ -1624,6 +1694,29 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   }
 
   // Restore existing profile text and interests.
+  renderProfileName();
+  if (saveDisplayNameBtn && displayNameInput) {
+    saveDisplayNameBtn.addEventListener('click', async function () {
+      const name = displayNameInput.value.trim();
+      const status = byId('display-name-status');
+      if (!name) { if (status) status.textContent = 'Choose a display name before saving.'; displayNameInput.focus(); return; }
+      if (name.length > 60) { if (status) status.textContent = 'Your display name must be 60 characters or fewer.'; return; }
+      saveDisplayNameBtn.disabled = true;
+      saveDisplayNameBtn.textContent = 'SAVING…';
+      if (status) status.textContent = 'Saving your display name…';
+      renderProfileName();
+      try {
+        const saved = await syncProfileToApi();
+        if (!saved) throw new Error('Your display name could not be saved. Please try again.');
+        if (status) status.textContent = 'Your display name has been saved.';
+      } catch (error) {
+        if (status) status.textContent = error.message || 'Your display name could not be saved.';
+      } finally {
+        saveDisplayNameBtn.disabled = false;
+        saveDisplayNameBtn.textContent = 'SAVE';
+      }
+    });
+  }
   if (bioText) {
     const savedBio = localStorage.getItem(KEYS.bio);
     if (savedBio) bioText.textContent = savedBio;
@@ -1917,6 +2010,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   if (previewButton) {
     previewButton.addEventListener('click', function () {
       if (bioText) byId('previewBio').textContent = bioText.textContent.trim();
+      renderProfileName();
       renderPreviewPhotos(0);
 
       const hashContainer = byId('previewHashtags');
