@@ -37,7 +37,11 @@ if (!parsed.success) {
 
 export const config = Object.freeze({
   ...parsed.data,
-  corsOrigins: parsed.data.CORS_ORIGINS.split(',').map(value => value.trim()).filter(Boolean),
+  corsOrigins: [...new Set([
+    ...parsed.data.CORS_ORIGINS.split(',').map(value => value.trim()).filter(Boolean),
+    // Capacitor's local iOS WebView origin is required for the native shell.
+    'capacitor://localhost'
+  ])],
   objectStorageEnabled: Boolean(
     parsed.data.S3_ENDPOINT &&
     parsed.data.S3_BUCKET &&
