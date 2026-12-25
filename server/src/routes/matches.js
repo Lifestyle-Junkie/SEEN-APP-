@@ -3,23 +3,43 @@ import { z } from 'zod';
 import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
+import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { config } from '../config.js';
 
 const router = Router();
 router.use(requireAuth);
+const s3 = config.objectStorageEnabled ? new S3Client({
+  endpoint:config.S3_ENDPOINT,
+  region:config.S3_REGION,
+  forcePathStyle:config.S3_FORCE_PATH_STYLE,
+  credentials:{accessKeyId:config.S3_ACCESS_KEY_ID,secretAccessKey:config.S3_SECRET_ACCESS_KEY}
+}) : null;
 
 router.get('/', async (req, res) => {
   const result = await pool.query(
     `SELECT m.id,m.status,m.created_at,m.updated_at,
             CASE WHEN m.recipient_id=$1 THEN 'incoming' ELSE 'outgoing' END AS direction,
-            p.user_id AS member_id,p.display_name,p.username,p.avatar_url,p.age,p.location,p.bio
+            p.user_id AS member_id,p.display_name,p.username,p.avatar_url,p.age,p.location,p.bio,
+            photo.object_key AS profile_photo_key
        FROM matches m
        JOIN profiles p ON p.user_id = CASE WHEN m.initiator_id=$1 THEN m.recipient_id ELSE m.initiator_id END
+       LEFT JOIN LATERAL (
+         SELECT object_key FROM profile_photos
+          WHERE user_id=p.user_id ORDER BY position ASC LIMIT 1
+       ) photo ON TRUE
       WHERE m.initiator_id=$1 OR m.recipient_id=$1
       ORDER BY m.updated_at DESC
       LIMIT 200`,
     [req.user.id]
   );
-  return res.json({ matches: result.rows });
+  const rows=await Promise.all(result.rows.map(async row=>({
+    ...row,
+    avatar_url:row.profile_photo_key && s3
+      ? await getSignedUrl(s3,new GetObjectCommand({Bucket:config.S3_BUCKET,Key:row.profile_photo_key}),{expiresIn:900})
+      : row.avatar_url || null
+  })));
+  return res.json({ matches: rows });
 });
 
 router.post('/', async (req, res) => {

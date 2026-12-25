@@ -92,6 +92,12 @@
     .action-pill { padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
     .liked { background: var(--clr-green); color: black; }
     .request { background: #a78bfa; color: white; }
+    .request-actions { display:flex; flex-direction:column; gap:7px; flex-shrink:0; }
+    .request-actions button { border:0; border-radius:999px; padding:7px 12px; font:700 11px 'Poppins',sans-serif; cursor:pointer; }
+    .request-accept { background:#a78bfa; color:#fff; }
+    .request-decline { background:rgba(255,255,255,.08); color:#d6d0e5; }
+    .request-empty { color:#817b91; font-size:12px; padding:12px 2px 20px; line-height:1.5; }
+    .request-status { color:#b9add8; font-size:10px; margin-top:5px; }
     .meet-check-card {
       background:linear-gradient(135deg,rgba(167,139,250,.15),rgba(255,255,255,.045));
       border:1px solid rgba(196,181,253,.26);
@@ -290,25 +296,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 <div class="content">
   <div class="section-title">Recent Activity</div>
 
-  <div class="notif-card" data-notification-id="ava-liked-profile">
-    <img src="https://i.pravatar.cc/150?u=ava" class="notif-avatar">
-    <div class="notif-content">
-      <div class="notif-name">Ava</div>
-      <div class="notif-text"><span class="text-green-400 font-bold">Liked</span> your profile</div>
-      <div class="notif-time">12m ago</div>
-    </div>
-    <div class="action-pill liked">LIKED</div>
-  </div>
-
-  <div class="notif-card" data-id="mia" data-notification-id="mia-chat-request">
-    <img src="https://i.pravatar.cc/150?u=mia" class="notif-avatar">
-    <div class="notif-content">
-      <div class="notif-name">Mia</div>
-      <div class="notif-text">wants to chat</div>
-      <div class="notif-time">2h ago</div>
-    </div>
-    <div class="action-pill request" onclick="acceptRequest('Mia', 'mia', 'Hey cutie, let\'s talk')">Approve</div>
-  </div>
+  <div class="section-title" style="margin-top:0">New likes & connection requests</div>
+  <div id="member-like-notifications" aria-live="polite"></div>
   <div id="meeting-check-notifications" aria-live="polite"></div>
 </div>
 
@@ -321,6 +310,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   </div>
 </nav>
 
+<script src="api-config.js"></script>
+<script src="api-client.js"></script>
 <script>
   const MEETINGS_KEY = 'seen_demo_meeting_checks';
   const ACTIVITY_KEY = 'seen_activity_unread';
@@ -336,6 +327,122 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     catch (error) { console.warn('Could not save notification state.', error); return false; }
   }
   function saveMeetingRecords(meetings) { return writeList(MEETINGS_KEY, meetings); }
+
+  let memberRequestsLoading = false;
+  let memberRequestsTimer = null;
+  const memberRequestRoot = document.getElementById('member-like-notifications');
+
+  function requestTimeLabel(value) {
+    const date=new Date(value);
+    if(Number.isNaN(date.getTime()))return 'New request';
+    const minutes=Math.max(0,Math.floor((Date.now()-date.getTime())/60000));
+    if(minutes<1)return 'Just now';
+    if(minutes<60)return minutes+'m ago';
+    const hours=Math.floor(minutes/60);
+    if(hours<24)return hours+'h ago';
+    return Math.floor(hours/24)+'d ago';
+  }
+
+  function buildMemberRequestCard(match) {
+    const card=document.createElement('article');
+    card.className='notif-card member-like-card';
+    card.dataset.notificationId='member-like-'+match.id;
+
+    const avatar=document.createElement('img');
+    avatar.className='notif-avatar';
+    avatar.alt='';
+    avatar.src=match.avatar_url || ('https://i.pravatar.cc/150?u='+encodeURIComponent(match.member_id));
+    const content=document.createElement('div');
+    content.className='notif-content';
+    const name=document.createElement('div');
+    name.className='notif-name';
+    name.textContent=match.display_name || match.username || 'SEEN member';
+    const copy=document.createElement('div');
+    copy.className='notif-text';
+    copy.textContent='liked your profile and wants to connect';
+    const time=document.createElement('div');
+    time.className='notif-time';
+    time.textContent=requestTimeLabel(match.created_at);
+    content.append(name,copy,time);
+
+    const actions=document.createElement('div');
+    actions.className='request-actions';
+    const accept=document.createElement('button');
+    accept.type='button';
+    accept.className='request-accept';
+    accept.textContent='Accept';
+    accept.dataset.memberRequestAction='accept';
+    accept.dataset.matchId=match.id;
+    const decline=document.createElement('button');
+    decline.type='button';
+    decline.className='request-decline';
+    decline.textContent='Decline';
+    decline.dataset.memberRequestAction='decline';
+    decline.dataset.matchId=match.id;
+    actions.append(accept,decline);
+    card.append(avatar,content,actions);
+    return card;
+  }
+
+  async function refreshMemberLikeRequests() {
+    if(memberRequestsLoading||!memberRequestRoot)return;
+    memberRequestsLoading=true;
+    try {
+      if(!window.SEEN_API||!SEEN_API.getToken()) {
+        memberRequestRoot.innerHTML='<p class="request-empty">Sign in to see likes and connection requests from other SEEN members.</p>';
+        return;
+      }
+      const result=await SEEN_API.getMatches();
+      const incoming=(Array.isArray(result.matches)?result.matches:[])
+        .filter(item=>item.status==='pending'&&item.direction==='incoming')
+        .sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+      memberRequestRoot.innerHTML='';
+      if(!incoming.length) {
+        memberRequestRoot.innerHTML='<p class="request-empty">No new likes right now. When someone likes your profile, their request will appear here so you can accept or decline.</p>';
+        return;
+      }
+      incoming.forEach(match=>memberRequestRoot.appendChild(buildMemberRequestCard(match)));
+    } catch(error) {
+      console.error('Could not load SEEN connection requests:',error);
+      memberRequestRoot.innerHTML='<p class="request-empty">Connection requests could not be loaded. Check your connection and refresh.</p>';
+    } finally {
+      memberRequestsLoading=false;
+    }
+  }
+
+  if(memberRequestRoot) {
+    memberRequestRoot.addEventListener('click',async event=>{
+      const button=event.target.closest('button[data-member-request-action]');
+      if(!button||!window.SEEN_API)return;
+      const matchId=button.dataset.matchId;
+      const action=button.dataset.memberRequestAction;
+      const card=button.closest('.member-like-card');
+      card?.querySelectorAll('button').forEach(item=>item.disabled=true);
+      try {
+        if(action==='accept') {
+          await SEEN_API.acceptMatch(matchId);
+          const match=(await SEEN_API.getMatches()).matches?.find(item=>String(item.id)===String(matchId));
+          if(!match||!match.member_id)throw new Error('The connection was accepted, but its profile could not be loaded.');
+          const conversation=await SEEN_API.createChatConversation(match.member_id);
+          const conversationId=conversation?.conversation?.id;
+          if(!conversationId)throw new Error('The connection was accepted. Open Messages to start chatting.');
+          window.location.href='Texting.html?id='+encodeURIComponent(match.member_id)+
+            '&name='+encodeURIComponent(match.display_name||match.username||'SEEN member')+
+            '&conversationId='+encodeURIComponent(conversationId);
+          return;
+        }
+        if(action==='decline') {
+          await SEEN_API.rejectMatch(matchId);
+        }
+        await refreshMemberLikeRequests();
+      } catch(error) {
+        alert(error.message||'That connection request could not be updated.');
+        card?.querySelectorAll('button').forEach(item=>item.disabled=false);
+      }
+    });
+    refreshMemberLikeRequests();
+    memberRequestsTimer=window.setInterval(refreshMemberLikeRequests,10000);
+  }
 
   function buildActionButton(label, action, className, meetingId) {
     const button = document.createElement('button');
@@ -464,30 +571,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if (touchendX > touchstartX + 100) window.location.href = 'discover.html';
   }, false);
 
-  function acceptRequest(name, avatarId, previewMsg = "New connection! Say hi 👋") {
-    const safeId = String(avatarId || name.toLowerCase().replace(/[^a-z0-9]+/g,'-'));
-    const avatar = 'https://i.pravatar.cc/500?u=' + encodeURIComponent(safeId);
-    const chat = {
-      id:safeId,name:name,avatar:avatar,preview:previewMsg,
-      href:'Texting.html?id='+encodeURIComponent(safeId)+'&name='+encodeURIComponent(name),
-      demo:true
-    };
-    const chats = readList('seen_chats');
-    if (!chats.some(item => String(item.id || item.name) === safeId)) chats.unshift(chat);
-    writeList('seen_chats', chats);
-
-    const matches = readList('seen_demo_matches');
-    if (!matches.some(item => String(item.id) === safeId)) matches.unshift({...chat,createdAt:new Date().toISOString()});
-    writeList('seen_demo_matches', matches);
-
-    const card = document.querySelector('.notif-card[data-id="' + safeId + '"]');
-    if (card) {
-      card.style.transition = 'opacity 0.3s ease';
-      card.style.opacity = '0';
-      setTimeout(() => card.remove(), 300);
-    }
-    window.location.href = chat.href;
-  }
 </script>
 <script src="nav-haptics.bundle.js" defer></script>
 </body>
