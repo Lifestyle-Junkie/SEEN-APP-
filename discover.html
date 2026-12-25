@@ -797,72 +797,48 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 </nav>
 
 <script>
-  // Keep the home-page activity badge in sync with unread Recent Activity.
+  // The notification badge reflects real pending likes from the live SEEN API.
   (function () {
-    const ACTIVITY_KEY = 'seen_activity_unread';
-    const badge = document.getElementById('activity-notification-badge');
-    const notificationsButton = document.getElementById('home-notifications-button');
-    if (!badge || !notificationsButton) return;
+    const badge=document.getElementById('activity-notification-badge');
+    const notificationsButton=document.getElementById('home-notifications-button');
+    const messagesBadge=document.getElementById('message-request-badge');
+    const messagesButton=document.getElementById('home-messages-button');
+    let busy=false;
 
-    function unreadActivityCount() {
-      const saved = localStorage.getItem(ACTIVITY_KEY);
-      // These are the two starter activities currently shown on notification.html.
-      if (saved === null) return 2;
+    async function refreshLiveNotificationBadge() {
+      if(busy)return;
+      busy=true;
       try {
-        const unread = JSON.parse(saved);
-        return Array.isArray(unread) ? unread.length : 0;
-      } catch (error) {
-        return 0;
+        if(!window.SEEN_API||!SEEN_API.getToken()) {
+          badge.hidden=true;
+          badge.textContent='0';
+          notificationsButton?.setAttribute('aria-label','Notifications');
+          return;
+        }
+        const result=await SEEN_API.getMatches();
+        const count=(Array.isArray(result.matches)?result.matches:[])
+          .filter(item=>item.status==='pending'&&item.direction==='incoming').length;
+        badge.textContent=count>9?'9+':String(count);
+        badge.hidden=count===0;
+        notificationsButton?.setAttribute('aria-label',
+          count===1?'Notifications, 1 connection request':'Notifications, '+count+' connection requests');
+      } catch(error) {
+        console.warn('Could not refresh the live notification badge:',error);
+      } finally {
+        busy=false;
       }
     }
 
-    function refreshActivityBadge() {
-      const count = unreadActivityCount();
-      badge.textContent = count > 9 ? '9+' : String(count);
-      badge.hidden = count === 0;
-      notificationsButton.setAttribute(
-        'aria-label',
-        count === 1 ? 'Notifications, 1 unread' : 'Notifications, ' + count + ' unread'
-      );
+    if(messagesBadge) {
+      messagesBadge.hidden=true;
+      messagesBadge.textContent='0';
     }
-
-    refreshActivityBadge();
-    window.addEventListener('storage', function (event) {
-      if (event.key === ACTIVITY_KEY || event.key === null) refreshActivityBadge();
-    });
-  })();
-
-  // Keep the home-page message badge in sync with pending chat requests.
-  (function () {
-    const REQUESTS_KEY = 'seen_chat_requests';
-    const badge = document.getElementById('message-request-badge');
-    const messagesButton = document.getElementById('home-messages-button');
-    if (!badge || !messagesButton) return;
-
-    function pendingRequestCount() {
-      const saved = localStorage.getItem(REQUESTS_KEY);
-      if (saved === null) return 2; // The two starter requests shown on Messages.
-      try {
-        const requests = JSON.parse(saved);
-        return Array.isArray(requests) ? requests.length : 0;
-      } catch (error) {
-        return 0;
-      }
-    }
-
-    function refreshRequestBadge() {
-      const count = pendingRequestCount();
-      badge.textContent = count > 9 ? '9+' : String(count);
-      badge.hidden = count === 0;
-      messagesButton.setAttribute(
-        'aria-label',
-        count === 1 ? 'Messages, 1 pending request' : 'Messages, ' + count + ' pending requests'
-      );
-    }
-
-    refreshRequestBadge();
-    window.addEventListener('storage', function (event) {
-      if (event.key === REQUESTS_KEY || event.key === null) refreshRequestBadge();
+    messagesButton?.setAttribute('aria-label','Messages');
+    refreshLiveNotificationBadge();
+    window.setInterval(refreshLiveNotificationBadge,10000);
+    window.addEventListener('focus',refreshLiveNotificationBadge);
+    window.addEventListener('storage',event=>{
+      if(event.key==='seen_api_token'||event.key==='seen_api_user')refreshLiveNotificationBadge();
     });
   })();
 
