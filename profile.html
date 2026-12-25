@@ -830,11 +830,11 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
               <div class="identity-chips"><span>Member profile</span><span>On SEEN</span></div>
             </div>
           </div>
-          <div class="profile-rating-summary" id="profile-rating-summary" hidden aria-live="polite">
-            <div class="profile-rating-top"><span class="profile-rating-label">SEEN RATING</span><strong id="profile-rating-value">— / 5</strong></div>
+          <div class="profile-rating-summary" id="profile-rating-summary" aria-live="polite">
+            <div class="profile-rating-top"><span class="profile-rating-label">SEEN RATING</span><strong id="profile-rating-value">No rating yet</strong></div>
             <div class="profile-rating-stars" id="profile-rating-stars" aria-hidden="true">☆☆☆☆☆</div>
-            <div class="profile-rating-track" role="progressbar" id="profile-rating-progress" aria-label="Average review rating" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span id="profile-rating-fill"></span></div>
-            <p id="profile-rating-count">Based on 0 verified reviews</p>
+            <div class="profile-rating-track" id="profile-rating-track"><span id="profile-rating-fill"></span></div>
+            <p id="profile-rating-count">No reviews yet. Your rating will appear after your first verified review.</p>
           </div>
           <button class="identity-edit-btn" type="button" data-jump="profile-editor">EDIT PROFILE <span>↗</span></button>
         </section>
@@ -1219,19 +1219,40 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if (!panel) return;
     const count = Number(profile && profile.reviewCount || 0);
     const average = profile && profile.ratingAverage != null ? Number(profile.ratingAverage) : NaN;
-    if (!count || !Number.isFinite(average) || average < 1 || average > 5) {
-      panel.hidden = true;
+    const hasRating = count > 0 && Number.isFinite(average) && average >= 1 && average <= 5;
+    const value = byId('profile-rating-value');
+    const stars = byId('profile-rating-stars');
+    const fill = byId('profile-rating-fill');
+    const track = byId('profile-rating-track');
+    const countText = byId('profile-rating-count');
+
+    panel.hidden = false;
+    if (!hasRating) {
+      if (value) value.textContent = 'No rating yet';
+      if (stars) stars.textContent = '☆☆☆☆☆';
+      if (fill) fill.style.width = '0%';
+      if (track) {
+        track.removeAttribute('role');
+        track.removeAttribute('aria-valuenow');
+        track.removeAttribute('aria-valuetext');
+      }
+      if (countText) countText.textContent = 'No reviews yet. Your rating will appear after your first verified review.';
       return;
     }
+
     const rounded = Math.max(1,Math.min(5,Math.round(average)));
-    byId('profile-rating-value').textContent = average.toFixed(1) + ' / 5';
-    byId('profile-rating-stars').textContent = '★'.repeat(rounded) + '☆'.repeat(5-rounded);
-    byId('profile-rating-fill').style.width = (average / 5 * 100) + '%';
-    const progress = byId('profile-rating-progress');
-    progress.setAttribute('aria-valuenow',average.toFixed(1));
-    progress.setAttribute('aria-valuetext',average.toFixed(1) + ' out of 5 based on ' + count + ' reviews');
-    byId('profile-rating-count').textContent = 'Based on ' + count.toLocaleString() + (count === 1 ? ' verified review' : ' verified reviews');
-    panel.hidden = false;
+    if (value) value.textContent = average.toFixed(1) + ' / 5';
+    if (stars) stars.textContent = '★'.repeat(rounded) + '☆'.repeat(5-rounded);
+    if (fill) fill.style.width = (average / 5 * 100) + '%';
+    if (track) {
+      track.setAttribute('role','progressbar');
+      track.setAttribute('aria-label','Average review rating');
+      track.setAttribute('aria-valuemin','0');
+      track.setAttribute('aria-valuemax','5');
+      track.setAttribute('aria-valuenow',average.toFixed(1));
+      track.setAttribute('aria-valuetext',average.toFixed(1) + ' out of 5 based on ' + count + ' reviews');
+    }
+    if (countText) countText.textContent = 'Based on ' + count.toLocaleString() + (count === 1 ? ' verified review' : ' verified reviews');
   }
 
   function renderMembership() {
