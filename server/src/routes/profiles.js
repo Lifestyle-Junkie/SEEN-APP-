@@ -20,9 +20,14 @@ router.get('/', requireAuth, async (req, res) => {
   const search = String(req.query.search || '').trim().slice(0, 80);
   const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 40));
   const result = await pool.query(
-    `SELECT p.user_id,p.username,p.display_name,p.bio,p.age,p.location,p.avatar_url,p.created_at
+    `SELECT p.user_id,p.username,p.display_name,p.bio,p.age,p.location,p.avatar_url,p.created_at,
+            review_stats.rating_average,review_stats.review_count
        FROM profiles p
        JOIN users u ON u.id=p.user_id AND u.is_active=TRUE
+       LEFT JOIN LATERAL (
+         SELECT ROUND(AVG(r.rating)::numeric,2) AS rating_average,COUNT(*)::int AS review_count
+           FROM reviews r WHERE r.subject_user_id=p.user_id
+       ) review_stats ON TRUE
       WHERE p.user_id <> $1
         AND ($2='' OR p.display_name ILIKE $3 OR COALESCE(p.username,'') ILIKE $3)
       ORDER BY front_and_center DESC,p.created_at DESC
@@ -38,13 +43,23 @@ router.get('/', requireAuth, async (req, res) => {
       age: row.age,
       location: row.location,
       avatarUrl: row.avatar_url,
-      createdAt: row.created_at
+      createdAt: row.created_at,
+      ratingAverage: row.rating_average == null ? null : Number(row.rating_average),
+      reviewCount: Number(row.review_count || 0)
     }))
   });
 });
 
 router.get('/me', requireAuth, async (req, res) => {
-  const result = await pool.query('SELECT * FROM profiles WHERE user_id=$1', [req.user.id]);
+  const result = await pool.query(`
+    SELECT p.*,review_stats.rating_average,review_stats.review_count
+      FROM profiles p
+      LEFT JOIN LATERAL (
+        SELECT ROUND(AVG(r.rating)::numeric,2) AS rating_average,COUNT(*)::int AS review_count
+          FROM reviews r WHERE r.subject_user_id=p.user_id
+      ) review_stats ON TRUE
+     WHERE p.user_id=$1
+  `, [req.user.id]);
   if (!result.rowCount) return res.status(404).json({ error: 'Profile not found.' });
   return res.json({ profile: safePublicProfile(result.rows[0]) });
 });
@@ -139,7 +154,14 @@ router.get('/:userId', requireAuth, async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.userId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
   const result = await pool.query(
-    `SELECT p.* FROM profiles p JOIN users u ON u.id=p.user_id AND u.is_active=TRUE WHERE p.user_id=$1`,
+    `SELECT p.*,review_stats.rating_average,review_stats.review_count
+       FROM profiles p
+       JOIN users u ON u.id=p.user_id AND u.is_active=TRUE
+       LEFT JOIN LATERAL (
+         SELECT ROUND(AVG(r.rating)::numeric,2) AS rating_average,COUNT(*)::int AS review_count
+           FROM reviews r WHERE r.subject_user_id=p.user_id
+       ) review_stats ON TRUE
+      WHERE p.user_id=$1`,
     [parsed.data]
   );
   if (!result.rowCount) return res.status(404).json({ error: 'Member not found.' });
