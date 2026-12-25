@@ -24,8 +24,15 @@
     currentIndex = lastIndex >= 0 ? lastIndex : 0;
   }
 
+  function isTouchLayout() {
+    if (window.matchMedia) {
+      return window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(max-width: 700px)').matches;
+    }
+    return window.innerWidth < 700;
+  }
+
   function prefetchNeighborTabs() {
-    if (currentIndex < 0 || window.innerWidth >= 700 || !document.head) return;
+    if (currentIndex < 0 || !isTouchLayout() || !document.head) return;
     [currentIndex - 1, currentIndex + 1].forEach(function (index) {
       if (index < 0 || index >= TABS.length) return;
       var link = document.createElement('link');
@@ -116,7 +123,7 @@
 
   // Route tab-icon taps through the same subtle transition and haptic feedback.
   document.addEventListener('click', function (event) {
-    if (window.innerWidth >= 700) return;
+    if (!isTouchLayout()) return;
     var item = event.target && event.target.closest ? event.target.closest('.nav-bar a, .nav-bar button') : null;
     if (!item) return;
     var targetIndex = getTabIndexFromLink(item);
@@ -147,7 +154,7 @@
     return false;
   }
 
-  if (window.innerWidth >= 700 || currentIndex < 0 && currentFile !== 'messages.html' && currentFile !== 'notification.html') {
+  if (!isTouchLayout() || currentIndex < 0 && currentFile !== 'messages.html' && currentFile !== 'notification.html') {
     // Desktop uses the existing navigation controls; swipe navigation is for phone-sized layouts.
   } else {
     var gesture = null;
