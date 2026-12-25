@@ -234,11 +234,31 @@ router.post('/actions', async (req, res) => {
         [req.user.id,targetId]
       );
       if (existing.rowCount) {
-        if (existing.rows[0].status === 'blocked' || existing.rows[0].status === 'rejected') {
+        const previousRequest=existing.rows[0];
+        if (previousRequest.status === 'blocked' || previousRequest.status === 'rejected') {
           return {blocked:true};
         }
-        matchRequest=existing.rows[0];
+        if (previousRequest.status === 'pending' &&
+            previousRequest.initiator_id !== req.user.id &&
+            previousRequest.recipient_id === req.user.id) {
+          // When the recipient likes back, create a reciprocal pending request.
+          // Both people then see an approval notification; either approval opens the chat.
+          const reciprocal=await client.query(
+            "INSERT INTO matches (id,initiator_id,recipient_id,status) VALUES ($1,$2,$3,'pending') RETURNING id,status,initiator_id,recipient_id,created_at",
+            [newId(),req.user.id,targetId]
+          );
+          matchRequest=reciprocal.rows[0];
+        } else {
+          matchRequest=previousRequest;
+        }
       } else {
+        const rejectedByTarget=await client.query(
+          `SELECT id FROM point_discovery_actions
+            WHERE user_id=$1 AND profile_id=$2 AND action='nope' AND reversed_at IS NULL
+            ORDER BY created_at DESC LIMIT 1`,
+          [targetId,req.user.id]
+        );
+        if(rejectedByTarget.rowCount)return {blocked:true};
         const created=await client.query(
           "INSERT INTO matches (id,initiator_id,recipient_id,status) VALUES ($1,$2,$3,'pending') RETURNING id,status,initiator_id,recipient_id,created_at",
           [newId(),req.user.id,targetId]

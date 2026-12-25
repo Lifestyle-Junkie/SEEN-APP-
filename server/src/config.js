@@ -40,7 +40,9 @@ export const config = Object.freeze({
   corsOrigins: [...new Set([
     ...parsed.data.CORS_ORIGINS.split(',').map(value => value.trim()).filter(Boolean),
     // Capacitor's local iOS WebView origin is required for the native shell.
-    'capacitor://localhost'
+    'capacitor://localhost',
+    'https://seen.it.com',
+    'https://www.seen.it.com'
   ])],
   objectStorageEnabled: Boolean(
     parsed.data.S3_ENDPOINT &&

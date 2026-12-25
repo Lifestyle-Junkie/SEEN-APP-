@@ -3,7 +3,11 @@
     {
       "AllowedHeaders": ["content-type"],
       "AllowedMethods": ["PUT", "GET", "HEAD"],
-      "AllowedOrigins": ["https://lifestyle-junkie.github.io"],
+      "AllowedOrigins": [
+        "https://lifestyle-junkie.github.io",
+        "https://seen.it.com",
+        "https://www.seen.it.com"
+      ],
       "ExposeHeaders": ["ETag"],
       "MaxAgeSeconds": 3600
     }

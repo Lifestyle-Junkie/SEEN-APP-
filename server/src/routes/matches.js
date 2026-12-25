@@ -71,29 +71,47 @@ router.post('/', async (req, res) => {
 router.post('/:matchId/accept', async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.matchId);
   if (!parsed.success) return res.status(400).json({ error: 'Match ID is invalid.' });
-  const result = await pool.query(
-    `UPDATE matches SET status='accepted',updated_at=NOW()
-      WHERE id=$1 AND recipient_id=$2 AND status='pending'
-      RETURNING *`,
-    [parsed.data, req.user.id]
-  );
-  if (!result.rowCount) return res.status(404).json({ error: 'Pending match request not found.' });
-  return res.json({ match: result.rows[0] });
+  const result=await withTransaction(async client=>{
+    const selected=await client.query(
+      'SELECT id,initiator_id,recipient_id,status FROM matches WHERE id=$1 AND recipient_id=$2 AND status=\'pending\' FOR UPDATE',
+      [parsed.data,req.user.id]
+    );
+    if(!selected.rowCount)return null;
+    const row=selected.rows[0];
+    const accepted=await client.query(
+      `UPDATE matches SET status='accepted',updated_at=NOW()
+        WHERE status='pending'
+          AND ((initiator_id=$1 AND recipient_id=$2) OR (initiator_id=$2 AND recipient_id=$1))
+        RETURNING id,status,initiator_id,recipient_id`,
+      [row.initiator_id,row.recipient_id]
+    );
+    return accepted.rows.find(item=>item.id===row.id)||accepted.rows[0]||null;
+  });
+  if (!result) return res.status(404).json({ error: 'Pending match request not found.' });
+  return res.json({ match: result });
 });
 
 router.post('/:matchId/reject', async (req,res) => {
   const parsed=z.string().uuid().safeParse(req.params.matchId);
   if(!parsed.success)return res.status(400).json({error:'Match request ID is invalid.'});
-  const result=await pool.query(
-    `UPDATE matches SET status='rejected',updated_at=NOW()
-      WHERE id=$1 AND recipient_id=$2 AND status='pending'
-      RETURNING id,status`,
-    [parsed.data,req.user.id]
-  );
-  if(!result.rowCount)return res.status(404).json({error:'Pending like request not found.'});
-  return res.json({match:result.rows[0]});
+  const result=await withTransaction(async client=>{
+    const selected=await client.query(
+      'SELECT id,initiator_id,recipient_id FROM matches WHERE id=$1 AND recipient_id=$2 AND status=\'pending\' FOR UPDATE',
+      [parsed.data,req.user.id]
+    );
+    if(!selected.rowCount)return null;
+    const row=selected.rows[0];
+    await client.query(
+      `UPDATE matches SET status='rejected',updated_at=NOW()
+        WHERE status='pending'
+          AND ((initiator_id=$1 AND recipient_id=$2) OR (initiator_id=$2 AND recipient_id=$1))`,
+      [row.initiator_id,row.recipient_id]
+    );
+    return {id:row.id,status:'rejected'};
+  });
+  if(!result)return res.status(404).json({error:'Pending like request not found.'});
+  return res.json({match:result});
 });
-
 
 router.post('/:matchId/meeting-checks', async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.matchId);
