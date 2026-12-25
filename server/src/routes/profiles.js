@@ -1,11 +1,41 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { config } from '../config.js';
 import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId, safePublicProfile } from '../security.js';
 import { debitPoints, ensureWallet } from '../points.js';
 
 const router = Router();
+const s3 = config.objectStorageEnabled ? new S3Client({
+  endpoint: config.S3_ENDPOINT,
+  region: config.S3_REGION,
+  forcePathStyle: config.S3_FORCE_PATH_STYLE,
+  credentials: { accessKeyId: config.S3_ACCESS_KEY_ID, secretAccessKey: config.S3_SECRET_ACCESS_KEY }
+}) : null;
+const PROFILE_PHOTO_TYPES = new Set(['image/jpeg','image/png','image/webp']);
+const MAX_PROFILE_PHOTOS = 12;
+
+async function signedProfilePhotos(userIds) {
+  if (!s3 || !userIds.length) return new Map();
+  const result = await pool.query(
+    'SELECT user_id,object_key,mime_type,size_bytes FROM profile_photos WHERE user_id=ANY($1::uuid[]) ORDER BY position ASC',
+    [userIds]
+  );
+  const grouped = new Map();
+  for (const row of result.rows) {
+    if (!grouped.has(row.user_id)) grouped.set(row.user_id,[]);
+    grouped.get(row.user_id).push({
+      objectKey:row.object_key,
+      mimeType:row.mime_type,
+      sizeBytes:Number(row.size_bytes),
+      url:await getSignedUrl(s3,new GetObjectCommand({Bucket:config.S3_BUCKET,Key:row.object_key}),{expiresIn:900})
+    });
+  }
+  return grouped;
+}
 const profileUpdateSchema = z.object({
   username: z.string().trim().regex(/^[a-zA-Z0-9_]{3,24}$/).nullable().optional(),
   displayName: z.string().trim().min(1).max(60).optional(),
@@ -46,20 +76,91 @@ router.get('/', requireAuth, async (req, res) => {
       LIMIT $4`,
     [req.user.id, search, `%${search}%`, limit]
   );
+  const galleries = await signedProfilePhotos(result.rows.map(row=>row.user_id));
   return res.json({
-    profiles: result.rows.map(row => ({
-      id: row.user_id,
-      username: row.username,
-      displayName: row.display_name,
-      bio: row.bio,
-      age: row.age == null ? null : Number(row.age),
-      location: row.location,
-      avatarUrl: row.avatar_url,
-      createdAt: row.created_at,
-      ratingAverage: row.rating_average == null ? null : Number(row.rating_average),
-      reviewCount: Number(row.review_count || 0)
-    }))
+    profiles: result.rows.map(row => {
+      const photos = (galleries.get(row.user_id) || []).map(item=>item.url);
+      return {
+        id: row.user_id,
+        username: row.username,
+        displayName: row.display_name,
+        bio: row.bio,
+        age: row.age == null ? null : Number(row.age),
+        location: row.location,
+        avatarUrl: photos[0] || row.avatar_url || '',
+        photos,
+        createdAt: row.created_at,
+        ratingAverage: row.rating_average == null ? null : Number(row.rating_average),
+        reviewCount: Number(row.review_count || 0)
+      };
+    })
   });
+});
+
+
+// Signed, account-owned profile photo uploads. The binary is uploaded directly to object storage;
+// PostgreSQL stores only object keys and ordering.
+router.get('/me/photos',requireAuth,async (req,res) => {
+  if (!s3) return res.status(503).json({error:'Profile photo storage is not configured.'});
+  const galleries=await signedProfilePhotos([req.user.id]);
+  return res.json({photos:galleries.get(req.user.id)||[]});
+});
+
+router.post('/me/photos/upload-url',requireAuth,async (req,res) => {
+  if (!s3) return res.status(503).json({error:'Profile photo storage is not configured.'});
+  const parsed=z.object({
+    mimeType:z.enum(['image/jpeg','image/png','image/webp']),
+    sizeBytes:z.number().int().positive().max(config.S3_MAX_PHOTO_BYTES)
+  }).strict().safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'Profile photo upload details are invalid.'});
+  const extension=parsed.data.mimeType==='image/jpeg'?'jpg':parsed.data.mimeType==='image/png'?'png':'webp';
+  const objectKey=`members/${req.user.id}/profile/${newId()}.${extension}`;
+  const uploadUrl=await getSignedUrl(s3,new PutObjectCommand({
+    Bucket:config.S3_BUCKET,Key:objectKey,ContentType:parsed.data.mimeType
+  }),{expiresIn:300});
+  return res.status(201).json({uploadUrl,objectKey,requiredHeaders:{'Content-Type':parsed.data.mimeType},expiresIn:300});
+});
+
+router.post('/me/photos',requireAuth,async (req,res) => {
+  if (!s3) return res.status(503).json({error:'Profile photo storage is not configured.'});
+  const parsed=z.object({
+    photos:z.array(z.object({
+      objectKey:z.string().min(1).max(500),
+      mimeType:z.enum(['image/jpeg','image/png','image/webp']),
+      sizeBytes:z.number().int().positive().max(config.S3_MAX_PHOTO_BYTES)
+    }).strict()).max(MAX_PROFILE_PHOTOS)
+  }).strict().safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'Profile photo list is invalid.'});
+
+  const keys=new Set();
+  for(const item of parsed.data.photos) {
+    if(!item.objectKey.startsWith(`members/${req.user.id}/profile/`)||keys.has(item.objectKey)) {
+      return res.status(403).json({error:'A profile photo must belong to your account.'});
+    }
+    keys.add(item.objectKey);
+    const head=await s3.send(new HeadObjectCommand({Bucket:config.S3_BUCKET,Key:item.objectKey}));
+    if(Number(head.ContentLength)!==item.sizeBytes||head.ContentType!==item.mimeType) {
+      return res.status(400).json({error:'A profile photo upload could not be verified.'});
+    }
+  }
+
+  await withTransaction(async client=>{
+    await client.query('DELETE FROM profile_photos WHERE user_id=$1',[req.user.id]);
+    for(let position=0;position<parsed.data.photos.length;position++) {
+      const item=parsed.data.photos[position];
+      await client.query(
+        'INSERT INTO profile_photos (id,user_id,object_key,mime_type,size_bytes,position) VALUES ($1,$2,$3,$4,$5,$6)',
+        [newId(),req.user.id,item.objectKey,item.mimeType,item.sizeBytes,position]
+      );
+    }
+    const first=parsed.data.photos[0];
+    await client.query(
+      'UPDATE profiles SET avatar_url=$2,updated_at=NOW() WHERE user_id=$1',
+      [req.user.id,first ? '' : '']
+    );
+  });
+  const galleries=await signedProfilePhotos([req.user.id]);
+  return res.json({photos:galleries.get(req.user.id)||[]});
 });
 
 router.get('/me', requireAuth, async (req, res) => {
@@ -187,7 +288,12 @@ router.get('/:userId', requireAuth, async (req, res) => {
       [newId(),parsed.data,req.user.id]
     );
   }
-  return res.json({ profile: safePublicProfile(result.rows[0]) });
+  const galleries=await signedProfilePhotos([parsed.data]);
+  const photos=(galleries.get(parsed.data)||[]).map(item=>item.url);
+  const profile=safePublicProfile(result.rows[0]);
+  profile.photos=photos;
+  if(photos.length) profile.avatarUrl=photos[0];
+  return res.json({ profile });
 });
 
 router.patch('/me', requireAuth, async (req, res) => {

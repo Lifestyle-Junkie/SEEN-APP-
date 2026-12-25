@@ -222,51 +222,35 @@ router.post('/actions', async (req, res) => {
       [newId(),req.user.id,parsed.data.page,targetId,parsed.data.action]
     );
 
-    let match = null;
+    let matchRequest = null;
     if (parsed.data.action === 'like') {
-      const reciprocal = await client.query(
-        `SELECT id FROM point_discovery_actions
-          WHERE user_id=$1 AND profile_id=$2 AND action='like' AND reversed_at IS NULL
-          ORDER BY created_at DESC LIMIT 1`,
-        [targetId,req.user.id]
+      const existing = await client.query(
+        `SELECT id,status,initiator_id,recipient_id
+           FROM matches
+          WHERE (initiator_id=$1 AND recipient_id=$2)
+             OR (initiator_id=$2 AND recipient_id=$1)
+          ORDER BY created_at DESC LIMIT 1
+          FOR UPDATE`,
+        [req.user.id,targetId]
       );
-      if (reciprocal.rowCount) {
-        const existing = await client.query(
-          `SELECT id,status FROM matches
-            WHERE (initiator_id=$1 AND recipient_id=$2)
-               OR (initiator_id=$2 AND recipient_id=$1)
-            ORDER BY created_at DESC LIMIT 1`,
-          [req.user.id,targetId]
+      if (existing.rowCount) {
+        if (existing.rows[0].status === 'blocked' || existing.rows[0].status === 'rejected') {
+          return {blocked:true};
+        }
+        matchRequest=existing.rows[0];
+      } else {
+        const created=await client.query(
+          "INSERT INTO matches (id,initiator_id,recipient_id,status) VALUES ($1,$2,$3,'pending') RETURNING id,status,initiator_id,recipient_id,created_at",
+          [newId(),req.user.id,targetId]
         );
-        if (existing.rowCount && existing.rows[0].status === 'blocked') {
-          return {
-            action:inserted.rows[0],
-            blocked:true,
-            membership:{plan:unlimited?membership.plan:'free',unlimitedSwipes:unlimited},
-            swipes:{used:used+1,limit:unlimited?null:25,remaining:unlimited?null:Math.max(0,24-used),unlimited}
-          };
-        }
-        if (existing.rowCount) {
-          const updated = await client.query(
-            "UPDATE matches SET status='accepted',updated_at=NOW() WHERE id=$1 RETURNING id,status",
-            [existing.rows[0].id]
-          );
-          match = updated.rows[0];
-        } else {
-          const created = await client.query(
-            "INSERT INTO matches (id,initiator_id,recipient_id,status) VALUES ($1,$2,$3,'accepted') RETURNING id,status",
-            [newId(),req.user.id,targetId]
-          );
-          match = created.rows[0];
-        }
+        matchRequest=created.rows[0];
       }
     }
 
     return {
       action:inserted.rows[0],
-      matched:Boolean(match),
-      match,
-      otherUserId:match ? targetId : null,
+      matchRequest,
+      requestCreated:Boolean(matchRequest && matchRequest.initiator_id===req.user.id),
       membership:{plan:unlimited?membership.plan:'free',unlimitedSwipes:unlimited},
       swipes:{used:used+1,limit:unlimited?null:25,remaining:unlimited?null:Math.max(0,24-used),unlimited}
     };

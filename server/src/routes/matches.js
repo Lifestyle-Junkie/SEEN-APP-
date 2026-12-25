@@ -10,6 +10,7 @@ router.use(requireAuth);
 router.get('/', async (req, res) => {
   const result = await pool.query(
     `SELECT m.id,m.status,m.created_at,m.updated_at,
+            CASE WHEN m.recipient_id=$1 THEN 'incoming' ELSE 'outgoing' END AS direction,
             p.user_id AS member_id,p.display_name,p.username,p.avatar_url,p.age,p.location,p.bio
        FROM matches m
        JOIN profiles p ON p.user_id = CASE WHEN m.initiator_id=$1 THEN m.recipient_id ELSE m.initiator_id END
@@ -59,6 +60,20 @@ router.post('/:matchId/accept', async (req, res) => {
   if (!result.rowCount) return res.status(404).json({ error: 'Pending match request not found.' });
   return res.json({ match: result.rows[0] });
 });
+
+router.post('/:matchId/reject', async (req,res) => {
+  const parsed=z.string().uuid().safeParse(req.params.matchId);
+  if(!parsed.success)return res.status(400).json({error:'Match request ID is invalid.'});
+  const result=await pool.query(
+    `UPDATE matches SET status='rejected',updated_at=NOW()
+      WHERE id=$1 AND recipient_id=$2 AND status='pending'
+      RETURNING id,status`,
+    [parsed.data,req.user.id]
+  );
+  if(!result.rowCount)return res.status(404).json({error:'Pending like request not found.'});
+  return res.json({match:result.rows[0]});
+});
+
 
 router.post('/:matchId/meeting-checks', async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.matchId);
