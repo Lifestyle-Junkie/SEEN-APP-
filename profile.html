@@ -1071,6 +1071,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   };
   const byId = id => document.getElementById(id);
   const MAX_PROFILE_PHOTOS = 12;
+  const LEGACY_DEFAULT_PHOTO = 'https://randomuser.me/api/portraits/women/44.jpg';
 
   const bioText = byId('bioText');
   const editBioBtn = byId('editBioBtn');
@@ -1165,13 +1166,13 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       photoDb = await openPhotoDatabase();
       const stored = await readPhotoCollection(photoDb);
       if (stored && Array.isArray(stored.photos)) {
-        return stored.photos.filter(source => typeof source === 'string' && source);
+        return stored.photos.filter(source => typeof source === 'string' && source && source !== LEGACY_DEFAULT_PHOTO);
       }
 
       // Migrate photos saved by the previous localStorage-based gallery.
       const legacy = readJSON(KEYS.photos, null);
       const initial = Array.isArray(legacy)
-        ? legacy.filter(source => typeof source === 'string' && source && source !== 'https://randomuser.me/api/portraits/women/44.jpg')
+        ? legacy.filter(source => typeof source === 'string' && source && source !== LEGACY_DEFAULT_PHOTO)
         : [];
       await writePhotoCollection(photoDb, initial);
       try { localStorage.removeItem(KEYS.photos); } catch (error) {}
@@ -1181,7 +1182,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       photoDb = null;
       const legacy = readJSON(KEYS.photos, null);
       return Array.isArray(legacy)
-        ? legacy.filter(source => typeof source === 'string' && source && source !== 'https://randomuser.me/api/portraits/women/44.jpg')
+        ? legacy.filter(source => typeof source === 'string' && source && source !== LEGACY_DEFAULT_PHOTO)
         : [];
     }
   }
