@@ -44,8 +44,35 @@ router.post('/conversations', async (req,res) => {
   if(!parsed.success) return res.status(400).json({error:'Choose a valid conversation partner.'});
   const other=parsed.data.otherUserId;
   if(other===req.user.id) return res.status(400).json({error:'You cannot message yourself.'});
-  const exists=await pool.query('SELECT id FROM users WHERE id=$1 AND is_active=TRUE',[other]);
+  const exists=await pool.query(
+    'SELECT id,account_type,email_verified_at FROM users WHERE id=$1 AND is_active=TRUE',
+    [other]
+  );
   if(!exists.rowCount) return res.status(404).json({error:'Member not found.'});
+
+  // Registered members can open a real chat only after the pair has mutually liked
+  // each other. Demo bot conversations remain available for the existing demo flow.
+  if(exists.rows[0].account_type==='registered') {
+    const current=await pool.query(
+      'SELECT account_type,email_verified_at FROM users WHERE id=$1 AND is_active=TRUE',
+      [req.user.id]
+    );
+    if(!current.rowCount || current.rows[0].account_type!=='registered' ||
+       !current.rows[0].email_verified_at || !exists.rows[0].email_verified_at) {
+      return res.status(403).json({error:'Only verified SEEN members can start a member conversation.'});
+    }
+    const mutualMatch=await pool.query(
+      `SELECT id FROM matches
+        WHERE status='accepted'
+          AND ((initiator_id=$1 AND recipient_id=$2) OR (initiator_id=$2 AND recipient_id=$1))
+        ORDER BY created_at DESC LIMIT 1`,
+      [req.user.id,other]
+    );
+    if(!mutualMatch.rowCount) {
+      return res.status(403).json({error:'You can message this member after you both like each other.'});
+    }
+  }
+
   const participants=[req.user.id,other].sort();
   const existing=await chatCollection.where('participants','==',participants).limit(1).get();
   const ref=existing.empty?chatCollection.doc(newId()):existing.docs[0].ref;

@@ -34,6 +34,7 @@ router.get('/', requireAuth, async (req, res) => {
            FROM reviews r WHERE r.subject_user_id=p.user_id
        ) review_stats ON TRUE
       WHERE p.user_id <> $1
+        AND COALESCE(p.age,EXTRACT(YEAR FROM AGE(CURRENT_DATE,u.date_of_birth))::int) >= 18
         AND ($2='' OR p.display_name ILIKE $3 OR COALESCE(p.username,'') ILIKE $3)
         AND NOT EXISTS (
           SELECT 1 FROM point_discovery_actions a
