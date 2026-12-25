@@ -183,6 +183,75 @@ router.post('/users/:id/points', requirePortalAdmin, async (req, res) => {
   return res.status(201).json({ member: { id: target.id, email: target.email }, ...result });
 });
 
+
+router.get('/memberships', requirePortalAdmin, async (_req, res) => {
+  const result = await pool.query(`
+    SELECT u.id AS user_id,u.email,p.display_name,p.username,
+           COALESCE(m.plan,'free') AS plan,
+           COALESCE(m.status,'inactive') AS status,
+           m.current_period_start,m.current_period_end,
+           (m.status='active' AND (m.current_period_end IS NULL OR m.current_period_end>NOW())) AS active
+      FROM users u
+      LEFT JOIN profiles p ON p.user_id=u.id
+      LEFT JOIN user_memberships m ON m.user_id=u.id
+     WHERE u.account_type <> 'bot'
+     ORDER BY u.created_at DESC
+     LIMIT 500
+  `);
+  return res.json({ memberships: result.rows });
+});
+
+router.patch('/users/:id/membership', requirePortalAdmin, async (req, res) => {
+  const parsed = z.object({
+    plan: z.enum(['free','plus','ultra']),
+    status: z.enum(['active','inactive']),
+    reason: z.string().trim().min(3).max(200).default('Admin membership update')
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Choose Free, Plus, or Ultra and provide a valid status and reason.' });
+
+  const userResult = await pool.query('SELECT id,email FROM users WHERE id=$1', [req.params.id]);
+  if (!userResult.rowCount) return res.status(404).json({ error: 'Member account not found.' });
+  const target = userResult.rows[0];
+  const { plan,status,reason } = parsed.data;
+  const result = await withTransaction(async client => {
+    if (plan === 'free' || status === 'inactive') {
+      await client.query(`
+        INSERT INTO user_memberships
+          (user_id,plan,status,billing_provider,billing_customer_id,billing_subscription_id,current_period_start,current_period_end,updated_at)
+        VALUES ($1,$2,'inactive',NULL,NULL,NULL,NULL,NULL,NOW())
+        ON CONFLICT (user_id) DO UPDATE SET plan=EXCLUDED.plan,status='inactive',
+          billing_provider=NULL,billing_customer_id=NULL,billing_subscription_id=NULL,
+          current_period_start=NULL,current_period_end=NULL,updated_at=NOW()
+      `, [target.id, plan === 'free' ? 'plus' : plan]);
+    } else {
+      await client.query(`
+        INSERT INTO user_memberships
+          (user_id,plan,status,billing_provider,billing_customer_id,billing_subscription_id,current_period_start,current_period_end,updated_at)
+        VALUES ($1,$2,'active','admin_grant',NULL,NULL,NOW(),NULL,NOW())
+        ON CONFLICT (user_id) DO UPDATE SET plan=EXCLUDED.plan,status='active',
+          billing_provider='admin_grant',billing_customer_id=NULL,billing_subscription_id=NULL,
+          current_period_start=COALESCE(user_memberships.current_period_start,NOW()),
+          current_period_end=NULL,updated_at=NOW()
+      `, [target.id, plan]);
+    }
+    const membership = await client.query(
+      `SELECT plan,status,current_period_start,current_period_end,
+              (status='active' AND (current_period_end IS NULL OR current_period_end>NOW())) AS active
+         FROM user_memberships WHERE user_id=$1`, [target.id]
+    );
+    await client.query(
+      `INSERT INTO admin_audit_logs
+        (id,actor_user_id,action,target_user_id,metadata,ip_address,user_agent)
+       VALUES ($1,NULL,$2,$3,$4::jsonb,$5,$6)`,
+      [newId(),'admin.membership_updated',target.id,
+       JSON.stringify({adminUsername:req.portalAdmin.username,plan,status,reason,active:Boolean(membership.rows[0]?.active)}),
+       req.ip||null,String(req.get('user-agent')||'').slice(0,500)]
+    );
+    return membership.rows[0];
+  });
+  return res.json({ member:{id:target.id,email:target.email}, membership:result });
+});
+
 router.delete('/users/:id', requirePortalAdmin, async (req, res) => {
   const userResult = await pool.query('SELECT id,email,role FROM users WHERE id=$1', [req.params.id]);
   if (!userResult.rowCount) return res.status(404).json({ error: 'Member account not found.' });
