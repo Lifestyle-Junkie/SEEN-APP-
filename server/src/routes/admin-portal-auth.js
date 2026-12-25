@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { pool, withTransaction } from '../db.js';
-import { creditPoints } from '../points.js';
+import { creditPoints, debitPoints } from '../points.js';
 import { newId } from '../security.js';
 import { chatCollection } from '../firebase.js';
 
