@@ -105,6 +105,7 @@
 
   // Route tab-icon taps through the same subtle transition and haptic feedback.
   document.addEventListener('click', function (event) {
+    if (window.innerWidth >= 700) return;
     var item = event.target && event.target.closest ? event.target.closest('.nav-bar a, .nav-bar button') : null;
     if (!item) return;
     var targetIndex = getTabIndexFromLink(item);
