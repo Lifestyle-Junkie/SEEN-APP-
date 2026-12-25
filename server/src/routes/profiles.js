@@ -106,19 +106,18 @@ router.get('/me/photos',requireAuth,async (req,res) => {
   return res.json({photos:galleries.get(req.user.id)||[]});
 });
 
-router.post('/me/photos/upload-url',requireAuth,async (req,res) => {
+router.post('/me/photos/upload',requireAuth,async (req,res) => {
   if (!s3) return res.status(503).json({error:'Profile photo storage is not configured.'});
-  const parsed=z.object({
-    mimeType:z.enum(['image/jpeg','image/png','image/webp']),
-    sizeBytes:z.number().int().positive().max(config.S3_MAX_PHOTO_BYTES)
-  }).strict().safeParse(req.body);
-  if(!parsed.success)return res.status(400).json({error:'Profile photo upload details are invalid.'});
-  const extension=parsed.data.mimeType==='image/jpeg'?'jpg':parsed.data.mimeType==='image/png'?'png':'webp';
+  const mimeType=String(req.headers['content-type']||'').split(';')[0].trim().toLowerCase();
+  if(!PROFILE_PHOTO_TYPES.has(mimeType))return res.status(415).json({error:'Only JPEG, PNG, and WebP profile photos are supported.'});
+  if(!Buffer.isBuffer(req.body)||req.body.length===0)return res.status(400).json({error:'Choose a profile photo before uploading.'});
+  if(req.body.length>config.S3_MAX_PHOTO_BYTES)return res.status(413).json({error:'This profile photo is larger than the allowed limit.'});
+  const extension=mimeType==='image/jpeg'?'jpg':mimeType==='image/png'?'png':'webp';
   const objectKey=`members/${req.user.id}/profile/${newId()}.${extension}`;
-  const uploadUrl=await getSignedUrl(s3,new PutObjectCommand({
-    Bucket:config.S3_BUCKET,Key:objectKey,ContentType:parsed.data.mimeType
-  }),{expiresIn:300});
-  return res.status(201).json({uploadUrl,objectKey,requiredHeaders:{'Content-Type':parsed.data.mimeType},expiresIn:300});
+  await s3.send(new PutObjectCommand({
+    Bucket:config.S3_BUCKET,Key:objectKey,Body:req.body,ContentType:mimeType
+  }));
+  return res.status(201).json({objectKey,mimeType,sizeBytes:req.body.length});
 });
 
 router.post('/me/photos',requireAuth,async (req,res) => {

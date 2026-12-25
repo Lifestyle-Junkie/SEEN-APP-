@@ -37,6 +37,10 @@ app.use(cors({
 }));
 // SEEN AI accepts a compressed screenshot payload. Its router owns a tighter 6 MB JSON parser.
 app.use('/api/ai', aiRoutes);
+app.use('/api/profiles/me/photos/upload',express.raw({
+  type:['image/jpeg','image/png','image/webp'],
+  limit:'10mb'
+}));
 app.use(express.json({ limit: '100kb', strict: true }));
 
 const authLimiter = rateLimit({

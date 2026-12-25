@@ -1201,14 +1201,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       if (!blob.size || !/^image\/(jpeg|png|webp)$/i.test(blob.type)) {
         throw new Error('A profile photo is not in a supported image format.');
       }
-      const ticket=await SEEN_API.createProfilePhotoUpload({mimeType:blob.type,sizeBytes:blob.size});
-      const uploaded=await fetch(ticket.uploadUrl,{
-        method:'PUT',
-        headers:ticket.requiredHeaders || {'Content-Type':blob.type},
-        body:blob
-      });
-      if (!uploaded.ok) throw new Error('A profile photo could not be uploaded to SEEN storage.');
-      published.push({objectKey:ticket.objectKey,mimeType:blob.type,sizeBytes:blob.size});
+      const uploaded=await SEEN_API.uploadProfilePhoto(blob);
+      published.push({objectKey:uploaded.objectKey,mimeType:uploaded.mimeType,sizeBytes:uploaded.sizeBytes});
     }
     const saved=await SEEN_API.saveProfilePhotos(published);
     const remote=Array.isArray(saved.photos)?saved.photos:[];

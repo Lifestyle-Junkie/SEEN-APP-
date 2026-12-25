@@ -193,7 +193,7 @@
     getProfiles: params => request('/api/profiles' + (params ? '?' + new URLSearchParams(params) : '')),
     getMyProfile: () => request('/api/profiles/me'),
     getMyProfilePhotos: () => request('/api/profiles/me/photos'),
-    createProfilePhotoUpload: data => request('/api/profiles/me/photos/upload-url',{method:'POST',body:JSON.stringify(data)}),
+    uploadProfilePhoto: blob => request('/api/profiles/me/photos/upload',{method:'POST',headers:{'Content-Type':blob.type},body:blob}),
     saveProfilePhotos: photos => request('/api/profiles/me/photos',{method:'POST',body:JSON.stringify({photos})}),
     getMatches: () => request('/api/matches'),
     acceptMatch: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/accept',{method:'POST'}),
