@@ -605,21 +605,21 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             <span>Maximum: <output id="age-max-output">100</output></span>
           </div>
           <div class="age-range-controls">
-            <input type="range" id="age-min" min="25" max="100" value="25" step="1" aria-label="Minimum age">
-            <input type="range" id="age-max" min="25" max="100" value="100" step="1" aria-label="Maximum age">
+            <input type="range" id="age-min" min="18" max="100" value="18" step="1" aria-label="Minimum age">
+            <input type="range" id="age-max" min="18" max="100" value="100" step="1" aria-label="Maximum age">
           </div>
         </div>
 
         <div class="filter-group">
           <span class="filter-label">Distance from your area</span>
-          <p class="distance-location-status" id="explore-location-status">Share your location to see how far away demo profiles are and filter nearby members.</p>
+          <p class="distance-location-status" id="explore-location-status">Share your location to filter by approximate distance when member location details are available.</p>
           <button type="button" class="distance-location-button" id="use-explore-location">◎ Use my location</button>
           <div class="age-range-values" style="margin-top:12px">
             <span>Search radius</span>
             <strong><output id="distance-radius-output">50</output> miles</strong>
           </div>
           <input class="distance-range" type="range" id="distance-radius" min="5" max="100" value="50" step="1" aria-label="Search radius in miles">
-          <p class="filter-hint">Choose 5–100 miles from your current location. Demo distances use approximate city-center locations, not exact addresses.</p>
+          <p class="filter-hint">Choose a 5–100 mile radius. Distance is shown only when location details are available for a member.</p>
         </div>
 
         <div class="filter-group">
