@@ -184,6 +184,8 @@
     window.addEventListener('blur', function () { gesture = null; });
   }
 
+  prefetchNeighborTabs();
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', animateIncomingPage, { once: true });
   } else {
