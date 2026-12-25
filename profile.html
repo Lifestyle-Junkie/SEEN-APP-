@@ -972,7 +972,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <div class="section-box dashboard-section-box" id="gallery-section">
             <div class="section-title"><span>Photo gallery</span><span class="section-mini-label" id="gallery-count-label">0 PHOTOS</span></div>
             <div class="photo-grid dashboard-photo-grid" id="photo-grid" aria-label="Your profile photos" aria-busy="true"></div>
-            <p class="editor-hint">Add as many photos as you like. Tap a photo to replace it, or use × to remove it. Your first photo is your profile avatar.</p>
+            <p class="editor-hint">Add up to 12 photos. Tap a photo to replace it, or use × to remove it. Your first photo is your profile avatar and appears on Discover and Explore.</p>
           </div>
 
           <button class="save-btn dashboard-save-btn" id="saveAndPreview" type="button">SAVE & PREVIEW PROFILE <span>↗</span></button>
@@ -1070,6 +1070,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     photos: 'seen_profile_photos'
   };
   const byId = id => document.getElementById(id);
+  const MAX_PROFILE_PHOTOS = 12;
 
   const bioText = byId('bioText');
   const editBioBtn = byId('editBioBtn');
@@ -1687,6 +1688,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   }
 
   function openPhotoPicker(index) {
+    if (index === null && photos.length >= MAX_PROFILE_PHOTOS) {
+      alert('You can add up to 12 profile photos. Remove one before adding another.');
+      return;
+    }
     currentSlotIndex = index === null ? -1 : index;
     if (!uploadInput) {
       alert('Photo upload input is missing. Please refresh the page.');
