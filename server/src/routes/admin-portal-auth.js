@@ -70,7 +70,7 @@ router.get('/overview', requirePortalAdmin, async (_req, res) => {
       (SELECT COUNT(*)::int FROM users WHERE created_at >= NOW() - INTERVAL '7 days') AS new_users_7d,
       (SELECT COUNT(*)::int FROM reviews) AS total_reviews,
       (SELECT COUNT(*)::int FROM matches) AS total_matches,
-      (SELECT COUNT(*)::int FROM user_memberships WHERE status = 'active') AS active_memberships,
+      (SELECT COUNT(*)::int FROM user_memberships WHERE status = 'active' AND (current_period_end IS NULL OR current_period_end > NOW())) AS active_memberships,
       (SELECT COALESCE(SUM(balance), 0)::bigint FROM point_wallets) AS total_points_in_wallets
   `);
   res.json({ overview: result.rows[0] });
@@ -88,7 +88,13 @@ router.get('/users', requirePortalAdmin, async (req, res) => {
   const offset = (page - 1) * limit;
   const filter = `($1 = '' OR u.email ILIKE $2 OR p.display_name ILIKE $2 OR COALESCE(p.username, '') ILIKE $2)
                  AND ($3 = 'all' OR u.account_type = $3)`;
-  const result = await pool.query(`SELECT u.id, u.email, u.role, u.account_type, u.is_active, u.email_verified_at, u.created_at, p.display_name, p.username FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE ${filter} ORDER BY u.created_at DESC LIMIT $4 OFFSET $5`, [search, `%${search}%`, accountType, limit, offset]);
+  const result = await pool.query(`SELECT u.id, u.email, u.role, u.account_type, u.is_active, u.email_verified_at, u.created_at, p.display_name, p.username,
+      m.plan AS membership_plan, COALESCE(m.status,'inactive') AS membership_status,
+      m.current_period_start, m.current_period_end,
+      COALESCE(m.status='active' AND (m.current_period_end IS NULL OR m.current_period_end>NOW()), FALSE) AS membership_active
+      FROM users u LEFT JOIN profiles p ON p.user_id = u.id
+      LEFT JOIN user_memberships m ON m.user_id=u.id
+      WHERE ${filter} ORDER BY u.created_at DESC LIMIT $4 OFFSET $5`, [search, `%${search}%`, accountType, limit, offset]);
   const count = await pool.query(`SELECT COUNT(*)::int AS total FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE ${filter}`, [search, `%${search}%`, accountType]);
   res.json({ users: result.rows, pagination: { page, limit, total: count.rows[0].total, pages: Math.ceil(count.rows[0].total / limit) } });
 });
@@ -219,53 +225,88 @@ router.get('/memberships', requirePortalAdmin, async (_req, res) => {
 
 router.patch('/users/:id/membership', requirePortalAdmin, async (req, res) => {
   const parsed = z.object({
-    plan: z.enum(['free','plus','ultra']),
-    status: z.enum(['active','inactive']),
+    plan: z.enum(['plus','ultra']),
+    status: z.enum(['active','inactive']).default('active'),
+    durationDays: z.number().int().min(1).max(3650).nullable().default(30),
     reason: z.string().trim().min(3).max(200).default('Admin membership update')
   }).strict().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Choose Free, Plus, or Ultra and provide a valid status and reason.' });
+  if (!parsed.success) return res.status(400).json({ error: 'Choose Plus or Ultra, a valid duration, and a reason.' });
 
   const userResult = await pool.query('SELECT id,email FROM users WHERE id=$1', [req.params.id]);
   if (!userResult.rowCount) return res.status(404).json({ error: 'Member account not found.' });
   const target = userResult.rows[0];
-  const { plan,status,reason } = parsed.data;
+  const { plan,status,reason,durationDays } = parsed.data;
+
   const result = await withTransaction(async client => {
-    if (plan === 'free' || status === 'inactive') {
-      await client.query(`
-        INSERT INTO user_memberships
-          (user_id,plan,status,billing_provider,billing_customer_id,billing_subscription_id,current_period_start,current_period_end,updated_at)
-        VALUES ($1,$2,'inactive',NULL,NULL,NULL,NULL,NULL,NOW())
-        ON CONFLICT (user_id) DO UPDATE SET plan=EXCLUDED.plan,status='inactive',
-          billing_provider=NULL,billing_customer_id=NULL,billing_subscription_id=NULL,
-          current_period_start=NULL,current_period_end=NULL,updated_at=NOW()
-      `, [target.id, plan === 'free' ? 'plus' : plan]);
-    } else {
-      await client.query(`
-        INSERT INTO user_memberships
-          (user_id,plan,status,billing_provider,billing_customer_id,billing_subscription_id,current_period_start,current_period_end,updated_at)
-        VALUES ($1,$2,'active','admin_grant',NULL,NULL,NOW(),NULL,NOW())
-        ON CONFLICT (user_id) DO UPDATE SET plan=EXCLUDED.plan,status='active',
-          billing_provider='admin_grant',billing_customer_id=NULL,billing_subscription_id=NULL,
-          current_period_start=COALESCE(user_memberships.current_period_start,NOW()),
-          current_period_end=NULL,updated_at=NOW()
-      `, [target.id, plan]);
-    }
-    const membership = await client.query(
-      `SELECT plan,status,current_period_start,current_period_end,
-              (status='active' AND (current_period_end IS NULL OR current_period_end>NOW())) AS active
-         FROM user_memberships WHERE user_id=$1`, [target.id]
-    );
+    const membershipUpdate = status === 'active'
+      ? await client.query(`
+          INSERT INTO user_memberships
+            (user_id,plan,status,billing_provider,billing_customer_id,billing_subscription_id,current_period_start,current_period_end,updated_at)
+          VALUES ($1,$2,'active','admin_grant',NULL,NULL,NOW(),
+                  CASE WHEN $3::int IS NULL THEN NULL ELSE NOW()+($3::int * INTERVAL '1 day') END,NOW())
+          ON CONFLICT (user_id) DO UPDATE SET plan=EXCLUDED.plan,status='active',
+            billing_provider='admin_grant',billing_customer_id=NULL,billing_subscription_id=NULL,
+            current_period_start=NOW(),current_period_end=EXCLUDED.current_period_end,updated_at=NOW()
+          RETURNING plan,status,current_period_start,current_period_end,
+                    (status='active' AND (current_period_end IS NULL OR current_period_end>NOW())) AS active
+        `, [target.id,plan,durationDays])
+      : await client.query(`
+          INSERT INTO user_memberships
+            (user_id,plan,status,billing_provider,billing_customer_id,billing_subscription_id,current_period_start,current_period_end,updated_at)
+          VALUES ($1,$2,'inactive',NULL,NULL,NULL,NULL,NOW(),NOW())
+          ON CONFLICT (user_id) DO UPDATE SET plan=EXCLUDED.plan,status='inactive',
+            billing_provider=NULL,billing_customer_id=NULL,billing_subscription_id=NULL,
+            current_period_end=NOW(),updated_at=NOW()
+          RETURNING plan,status,current_period_start,current_period_end,FALSE AS active
+        `, [target.id,plan]);
+
+    const membership = membershipUpdate.rows[0];
     await client.query(
       `INSERT INTO admin_audit_logs
         (id,actor_user_id,action,target_user_id,metadata,ip_address,user_agent)
        VALUES ($1,NULL,$2,$3,$4::jsonb,$5,$6)`,
       [newId(),'admin.membership_updated',target.id,
-       JSON.stringify({adminUsername:req.portalAdmin.username,plan,status,reason,active:Boolean(membership.rows[0]?.active)}),
+       JSON.stringify({adminUsername:req.portalAdmin.username,plan,status,reason,durationDays,expiresAt:membership.current_period_end,active:Boolean(membership.active)}),
        req.ip||null,String(req.get('user-agent')||'').slice(0,500)]
     );
-    return membership.rows[0];
+    return membership;
   });
   return res.json({ member:{id:target.id,email:target.email}, membership:result });
+});
+
+router.post('/users/:id/membership/revoke', requirePortalAdmin, async (req, res) => {
+  const parsed = z.object({
+    reason: z.string().trim().min(3).max(200).default('Admin membership revoked')
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Enter a reason of at least 3 characters.' });
+
+  const userResult = await pool.query('SELECT id,email FROM users WHERE id=$1', [req.params.id]);
+  if (!userResult.rowCount) return res.status(404).json({ error: 'Member account not found.' });
+  const target = userResult.rows[0];
+
+  const membership = await withTransaction(async client => {
+    const result = await client.query(`
+      INSERT INTO user_memberships
+        (user_id,plan,status,billing_provider,billing_customer_id,billing_subscription_id,current_period_start,current_period_end,updated_at)
+      VALUES ($1,'plus','inactive',NULL,NULL,NULL,NOW(),NOW(),NOW())
+      ON CONFLICT (user_id) DO UPDATE SET status='inactive',
+        billing_provider=NULL,billing_customer_id=NULL,billing_subscription_id=NULL,
+        current_period_end=NOW(),updated_at=NOW()
+      RETURNING plan,status,current_period_start,current_period_end,FALSE AS active
+    `, [target.id]);
+    const row = result.rows[0];
+    await client.query(
+      `INSERT INTO admin_audit_logs
+        (id,actor_user_id,action,target_user_id,metadata,ip_address,user_agent)
+       VALUES ($1,NULL,$2,$3,$4::jsonb,$5,$6)`,
+      [newId(),'admin.membership_revoked',target.id,
+       JSON.stringify({adminUsername:req.portalAdmin.username,plan:row.plan,reason:parsed.data.reason,revokedAt:row.current_period_end}),
+       req.ip||null,String(req.get('user-agent')||'').slice(0,500)]
+    );
+    return row;
+  });
+
+  return res.json({ member:{id:target.id,email:target.email}, membership });
 });
 
 router.delete('/users/:id', requirePortalAdmin, async (req, res) => {
