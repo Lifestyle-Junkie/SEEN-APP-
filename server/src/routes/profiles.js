@@ -20,17 +20,28 @@ router.get('/', requireAuth, async (req, res) => {
   const search = String(req.query.search || '').trim().slice(0, 80);
   const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 40));
   const result = await pool.query(
-    `SELECT p.user_id,p.username,p.display_name,p.bio,p.age,p.location,p.avatar_url,p.created_at,
+    `SELECT p.user_id,p.username,p.display_name,p.bio,
+            COALESCE(p.age,EXTRACT(YEAR FROM AGE(CURRENT_DATE,u.date_of_birth))::int) AS age,
+            p.location,p.avatar_url,p.created_at,
             review_stats.rating_average,review_stats.review_count
        FROM profiles p
-       JOIN users u ON u.id=p.user_id AND u.is_active=TRUE
+       JOIN users u ON u.id=p.user_id
+                   AND u.is_active=TRUE
+                   AND u.account_type='registered'
+                   AND u.email_verified_at IS NOT NULL
        LEFT JOIN LATERAL (
          SELECT ROUND(AVG(r.rating)::numeric,2) AS rating_average,COUNT(*)::int AS review_count
            FROM reviews r WHERE r.subject_user_id=p.user_id
        ) review_stats ON TRUE
       WHERE p.user_id <> $1
         AND ($2='' OR p.display_name ILIKE $3 OR COALESCE(p.username,'') ILIKE $3)
-      ORDER BY front_and_center DESC,p.created_at DESC
+        AND NOT EXISTS (
+          SELECT 1 FROM point_discovery_actions a
+           WHERE a.user_id=$1
+             AND a.profile_id=p.user_id::text
+             AND a.reversed_at IS NULL
+        )
+      ORDER BY random()
       LIMIT $4`,
     [req.user.id, search, `%${search}%`, limit]
   );
@@ -40,7 +51,7 @@ router.get('/', requireAuth, async (req, res) => {
       username: row.username,
       displayName: row.display_name,
       bio: row.bio,
-      age: row.age,
+      age: row.age == null ? null : Number(row.age),
       location: row.location,
       avatarUrl: row.avatar_url,
       createdAt: row.created_at,

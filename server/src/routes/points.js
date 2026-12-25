@@ -163,40 +163,122 @@ router.post('/claim', async (req, res) => {
 router.post('/actions', async (req, res) => {
   const parsed = z.object({
     page:z.enum(['explore','discover']),
-    profileId:z.string().trim().min(1).max(100),
+    profileId:z.string().uuid(),
     action:z.enum(['like','nope'])
   }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error:'Swipe details are invalid.' });
+
+  const targetId = parsed.data.profileId;
+  if (targetId === req.user.id) return res.status(400).json({ error:'You cannot like or pass on your own profile.' });
+
   const result = await withTransaction(async client => {
     await ensureWallet(client,req.user.id);
     await client.query('SELECT user_id FROM point_wallets WHERE user_id=$1 FOR UPDATE',[req.user.id]);
-    const membershipResult=await client.query(
+
+    // Lock both member rows in a consistent order so simultaneous mutual likes
+    // cannot create duplicate match records.
+    const lockedUsers = await client.query(
+      'SELECT id FROM users WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE',
+      [[req.user.id,targetId]]
+    );
+    if (lockedUsers.rowCount !== 2) return {memberNotFound:true};
+
+    const target = await client.query(
+      `SELECT p.user_id
+         FROM profiles p
+         JOIN users u ON u.id=p.user_id
+        WHERE p.user_id=$1
+          AND u.is_active=TRUE
+          AND u.account_type='registered'
+          AND u.email_verified_at IS NOT NULL`,
+      [targetId]
+    );
+    if (!target.rowCount) return {memberNotFound:true};
+
+    const previous = await client.query(
+      `SELECT id,action FROM point_discovery_actions
+        WHERE user_id=$1 AND profile_id=$2 AND reversed_at IS NULL
+        ORDER BY created_at DESC LIMIT 1`,
+      [req.user.id,targetId]
+    );
+    if (previous.rowCount) return {alreadyActioned:true};
+
+    const membershipResult = await client.query(
       `SELECT plan,(status='active' AND (current_period_end IS NULL OR current_period_end>NOW())) AS active
          FROM user_memberships WHERE user_id=$1`,
       [req.user.id]
     );
-    const membership=membershipResult.rows[0];
-    const unlimited=Boolean(membership && membership.active);
-    const usedResult=await client.query(
+    const membership = membershipResult.rows[0];
+    const unlimited = Boolean(membership && membership.active);
+    const usedResult = await client.query(
       "SELECT COUNT(*)::int AS used FROM point_discovery_actions WHERE user_id=$1 AND created_at>=date_trunc('day',NOW())",
       [req.user.id]
     );
-    const used=Number(usedResult.rows[0].used);
-    if(!unlimited && used>=25) return {limitReached:true,plan:'free',used,limit:25};
-    const inserted=await client.query(
+    const used = Number(usedResult.rows[0].used);
+    if (!unlimited && used >= 25) return {limitReached:true,used,limit:25};
+
+    const inserted = await client.query(
       'INSERT INTO point_discovery_actions (id,user_id,page,profile_id,action) VALUES ($1,$2,$3,$4,$5) RETURNING id,page,profile_id,action,created_at',
-      [newId(),req.user.id,parsed.data.page,parsed.data.profileId,parsed.data.action]
+      [newId(),req.user.id,parsed.data.page,targetId,parsed.data.action]
     );
+
+    let match = null;
+    if (parsed.data.action === 'like') {
+      const reciprocal = await client.query(
+        `SELECT id FROM point_discovery_actions
+          WHERE user_id=$1 AND profile_id=$2 AND action='like' AND reversed_at IS NULL
+          ORDER BY created_at DESC LIMIT 1`,
+        [targetId,req.user.id]
+      );
+      if (reciprocal.rowCount) {
+        const existing = await client.query(
+          `SELECT id,status FROM matches
+            WHERE (initiator_id=$1 AND recipient_id=$2)
+               OR (initiator_id=$2 AND recipient_id=$1)
+            ORDER BY created_at DESC LIMIT 1`,
+          [req.user.id,targetId]
+        );
+        if (existing.rowCount && existing.rows[0].status === 'blocked') {
+          return {
+            action:inserted.rows[0],
+            blocked:true,
+            membership:{plan:unlimited?membership.plan:'free',unlimitedSwipes:unlimited},
+            swipes:{used:used+1,limit:unlimited?null:25,remaining:unlimited?null:Math.max(0,24-used),unlimited}
+          };
+        }
+        if (existing.rowCount) {
+          const updated = await client.query(
+            "UPDATE matches SET status='accepted',updated_at=NOW() WHERE id=$1 RETURNING id,status",
+            [existing.rows[0].id]
+          );
+          match = updated.rows[0];
+        } else {
+          const created = await client.query(
+            "INSERT INTO matches (id,initiator_id,recipient_id,status) VALUES ($1,$2,$3,'accepted') RETURNING id,status",
+            [newId(),req.user.id,targetId]
+          );
+          match = created.rows[0];
+        }
+      }
+    }
+
     return {
       action:inserted.rows[0],
+      matched:Boolean(match),
+      match,
+      otherUserId:match ? targetId : null,
       membership:{plan:unlimited?membership.plan:'free',unlimitedSwipes:unlimited},
       swipes:{used:used+1,limit:unlimited?null:25,remaining:unlimited?null:Math.max(0,24-used),unlimited}
     };
   });
-  if(result.limitReached) return res.status(429).json({
+
+  if (result.memberNotFound) return res.status(404).json({error:'That member is no longer available.'});
+  if (result.alreadyActioned) return res.status(409).json({error:'You have already liked or passed on this member.'});
+  if (result.limitReached) return res.status(429).json({
     error:'You have used all 25 free swipes for today. Upgrade to SEEN Plus or SEEN Ultra for unlimited swipes.',
     limitReached:true,swipesUsed:result.used,swipeLimit:result.limit
   });
+  if (result.blocked) return res.status(403).json({error:'This member is not available for a new connection.'});
   return res.status(201).json(result);
 });
 
