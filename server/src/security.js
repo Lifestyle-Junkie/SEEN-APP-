@@ -42,6 +42,7 @@ export function safePublicProfile(row) {
   if (!row) return null;
   return {
     id: row.user_id,
+    accountType: row.account_type || null,
     username: row.username,
     displayName: row.display_name,
     bio: row.bio,

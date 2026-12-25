@@ -1522,6 +1522,7 @@
         d, h, m,
         i = 0;
     let railwayConversationId = null;
+    let contactIsDemoBot = false;
     let railwayChatReady = false;
     let railwayRestoreError = null;
     let railwayRestoreStage = 'NOT_STARTED';
@@ -1620,7 +1621,8 @@
             String(profile.username || '').trim().toLowerCase().replace(/[^a-z0-9]+/g,'') === normalizedName
           );
         }
-        if (!bot) throw new Error('Could not match this chat contact to a Railway profile. Confirm the demo bot seed migration has run.');
+        if (!bot) throw new Error('Could not match this chat contact to a SEEN profile.');
+        contactIsDemoBot = bot.accountType === 'bot';
         railwayRestoreStage = 'RESTORING_OR_CREATING_CONVERSATION';
         setChatSyncStatus('CONNECTING', { stage: railwayRestoreStage, botUserId: bot.id });
         // Prefer the exact conversation ID carried by the Messages tile. The messages API
@@ -1828,15 +1830,21 @@
         if (!window.SEEN_API || !SEEN_API.getToken()) {
           throw new Error('Your SEEN session is missing. Reopen the app and continue as Guest again.');
         }
-        // Save the user's message and the demo bot reply together on Railway,
-        // before relying on any browser-side typing timer or navigation.
-        const reply = Fake[i % Fake.length];
-        setChatSyncStatus('SAVING exchange…');
-        const exchange = await SEEN_API.sendDemoChatExchange(railwayConversationId, msg, reply);
-        setChatSyncStatus('SAVE SUCCEEDED', { userMessageId: exchange.userMessage && exchange.userMessage.id, botMessageId: exchange.botMessage && exchange.botMessage.id });
+        // Real member chats save only the sender's message. Demo bots use the
+        // dedicated demo-exchange endpoint to create their scripted reply.
+        setChatSyncStatus(contactIsDemoBot ? 'SAVING demo exchange…' : 'SAVING member message…');
+        let exchange;
+        if (contactIsDemoBot) {
+          const reply = Fake[i % Fake.length];
+          exchange = await SEEN_API.sendDemoChatExchange(railwayConversationId, msg, reply);
+        } else {
+          exchange = { userMessage: (await SEEN_API.sendChatMessage(railwayConversationId, msg)).message };
+        }
+        setChatSyncStatus('SAVE SUCCEEDED', { userMessageId: exchange.userMessage && exchange.userMessage.id, botMessageId: exchange.botMessage && exchange.botMessage.id || null });
         renderStoredMessage(exchange.userMessage);
         $('.message-input').val('');
         updateScrollbar();
+        if (!contactIsDemoBot) { setDate(); updateScrollbar(); return false; }
         const $avatar = $('<figure class="avatar"><img alt=""></figure>');
         $avatar.find('img').attr('src', contactAvatarUrl).attr('alt', contactName);
         const $typingBubble = $('<div class="message typing-indicator new" role="status" aria-label="Typing"></div>');

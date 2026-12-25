@@ -266,7 +266,7 @@ router.get('/:userId', requireAuth, async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.userId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
   const result = await pool.query(
-    `SELECT p.*,review_stats.rating_average,review_stats.review_count
+    `SELECT p.*,u.account_type,review_stats.rating_average,review_stats.review_count
        FROM profiles p
        JOIN users u ON u.id=p.user_id AND u.is_active=TRUE
        LEFT JOIN LATERAL (
