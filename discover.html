@@ -1257,7 +1257,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         console.error('Matched chat initialization failed:',error);
       }
     } else {
-      showToast('Like sent. You’ll match here if they like you back.');
+      showToast(result.requestCreated ? 'Like request sent. They can accept it in Notifications.' : 'Your like is saved. Check Notifications for any response.');
     }
 
     window.setTimeout(() => {
@@ -1296,8 +1296,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         username:member.username || '',
         age:member.age == null ? null : Number(member.age),
         location:member.location || '',
-        image:member.avatarUrl || '',
-        photos:member.avatarUrl ? [member.avatarUrl] : [],
+        image:member.avatarUrl || (Array.isArray(member.photos)&&member.photos[0]) || '',
+        photos:Array.isArray(member.photos)&&member.photos.length ? member.photos : (member.avatarUrl ? [member.avatarUrl] : []),
         bio:member.bio || 'This member has not added a bio yet.',
         ratingAverage:member.ratingAverage,
         reviewCount:Number(member.reviewCount || 0)
