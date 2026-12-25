@@ -766,8 +766,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   <div id="discover-empty-state" hidden>
     <div class="empty-deck-mark">✓</div>
     <h2>You're all caught up.</h2>
-    <p>You've viewed all the demo profiles.</p>
-    <button type="button" id="reset-discover-deck">Start over</button>
+    <p>No new member profiles are available right now.</p>
+    <button type="button" id="reset-discover-deck">Refresh profiles</button>
   </div>
 </div>
 <div id="discover-toast" role="status" aria-live="polite"></div>
@@ -877,30 +877,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   const emptyDeck = document.getElementById('discover-empty-state');
   const resetDeckButton = document.getElementById('reset-discover-deck');
   const toast = document.getElementById('discover-toast');
-  const profiles = [
-    {id:'maya',name:'Maya',username:'maya.sunny',age:25,location:'Fort Lauderdale',image:'https://i.pravatar.cc/600?img=47',photos:['https://i.pravatar.cc/600?img=47','https://i.pravatar.cc/600?img=49','https://i.pravatar.cc/600?img=44','https://i.pravatar.cc/600?img=45'],bio:'Weekend beach walks, little coffee shops, and spontaneous road trips. Looking for genuine conversation and good energy. I love finding a new brunch spot, spending time near the water, and making everyday plans feel like little adventures.'},
-    {id:'jordan',name:'Jordan',username:'jordancreates',age:27,location:'Miami',image:'https://i.pravatar.cc/600?img=12',photos:['https://i.pravatar.cc/600?img=12','https://i.pravatar.cc/600?img=11','https://i.pravatar.cc/600?img=14'],bio:'Creative director who loves live music, trying new restaurants, and finding the best hidden spots in the city. Weekends usually involve a concert, a camera, or looking for somewhere I have never eaten before.'},
-    {id:'camila',name:'Camila',username:'cami.outdoors',age:24,location:'Hollywood',image:'https://i.pravatar.cc/600?img=44',photos:['https://i.pravatar.cc/600?img=44','https://i.pravatar.cc/600?img=43','https://i.pravatar.cc/600?img=41','https://i.pravatar.cc/600?img=42'],bio:'Pilates in the morning, tacos after work, and always planning the next little adventure. I am happiest outdoors, trying a new recipe, or finding a cozy spot to catch up with friends.'},
-    {id:'ethan',name:'Ethan',username:'ethan.miles',age:26,location:'Boca Raton',image:'https://i.pravatar.cc/600?img=13',photos:['https://i.pravatar.cc/600?img=13','https://i.pravatar.cc/600?img=15','https://i.pravatar.cc/600?img=16'],bio:'Engineer by day, amateur chef by night. I enjoy good food, long drives, and conversations that go somewhere. Always testing a new recipe, exploring a new place, or planning a low-key weekend.'},
-    {id:'sophia',name:'Sophia',username:'sophia.artsy',age:23,location:'Miami Beach',image:'https://i.pravatar.cc/600?img=49',photos:['https://i.pravatar.cc/600?img=49','https://i.pravatar.cc/600?img=48','https://i.pravatar.cc/600?img=47','https://i.pravatar.cc/600?img=46'],bio:'Art museums, vintage finds, sunset views, and making playlists for every occasion. I like slow mornings, exploring creative neighborhoods, and collecting memories from little trips around South Florida.'},
-    {id:'noah',name:'Noah',username:'noah.fitlife',age:28,location:'Davie',image:'https://i.pravatar.cc/600?img=14',photos:['https://i.pravatar.cc/600?img=14','https://i.pravatar.cc/600?img=17','https://i.pravatar.cc/600?img=18'],bio:'Fitness, photography, and finding new food spots. Big fan of low-pressure plans and good conversation. Usually outside on a trail, looking for a new coffee shop, or working on a photography project.'},
-    {id:'isabella',name:'Isabella',username:'bella.books',age:26,location:'Plantation',image:'https://i.pravatar.cc/600?img=45',photos:['https://i.pravatar.cc/600?img=45','https://i.pravatar.cc/600?img=46','https://i.pravatar.cc/600?img=49','https://i.pravatar.cc/600?img=44'],bio:'Bookstores, brunch, beach days, and trying something new every month. Here for real connections. My ideal day is a new restaurant, a walk through a pretty neighborhood, and a playlist that lasts the whole drive home.'},
-    {id:'miles',name:'Miles',username:'miles.designs',age:25,location:'Pompano Beach',image:'https://i.pravatar.cc/600?img=15',photos:['https://i.pravatar.cc/600?img=15','https://i.pravatar.cc/600?img=18','https://i.pravatar.cc/600?img=13'],bio:'Designer, sneaker enthusiast, and always down to explore somewhere new. Coffee is my love language. I am into design, live shows, discovering local spots, and making spontaneous plans.'},
-    {id:'ava',name:'Ava',username:'ava.sunsets',age:24,location:'Coral Springs',image:'https://i.pravatar.cc/600?img=48',photos:['https://i.pravatar.cc/600?img=48','https://i.pravatar.cc/600?img=47','https://i.pravatar.cc/600?img=49'],bio:'Dog person, sunset chaser, and fan of meaningful conversations. Let’s find a new favorite place. I love weekend markets, road trips, and a good movie recommendation.'},
-    {id:'lucas',name:'Lucas',username:'lucas.curieux',age:29,location:'Weston',image:'https://i.pravatar.cc/600?img=16',photos:['https://i.pravatar.cc/600?img=16','https://i.pravatar.cc/600?img=17','https://i.pravatar.cc/600?img=14','https://i.pravatar.cc/600?img=15'],bio:'Entrepreneur, weekend cyclist, and curious about just about everything. Always learning something new. I enjoy thoughtful conversations, finding local hidden gems, and staying active without taking life too seriously.'},
-    {id:'nina',name:'Nina',username:'nina.travels',age:27,location:'Aventura',image:'https://i.pravatar.cc/600?img=43',photos:['https://i.pravatar.cc/600?img=43','https://i.pravatar.cc/600?img=41','https://i.pravatar.cc/600?img=42'],bio:'A little fashion, a little travel, and a lot of trying new places. Looking for someone intentional. I love a beautiful dinner spot, weekend getaways, and meeting people who are curious about life.'},
-    {id:'kai',name:'Kai',username:'kai.bythewater',age:26,location:'Fort Lauderdale',image:'https://i.pravatar.cc/600?img=18',photos:['https://i.pravatar.cc/600?img=18','https://i.pravatar.cc/600?img=19','https://i.pravatar.cc/600?img=20','https://i.pravatar.cc/600?img=21'],bio:'Ocean lover, music fan, and amateur photographer. Better at planning adventures than choosing a movie. Most weekends I am near the water, checking out live music, or trying a new place to eat.'}
-  ];
-
-  const DISCOVER_INDEX_KEY = 'seen_demo_discover_index';
-  let currentIndex = Number(localStorage.getItem(DISCOVER_INDEX_KEY) || 0);
-  if (!Number.isInteger(currentIndex) || currentIndex < 0) currentIndex = 0;
+  let profiles = [];
+  let currentIndex = 0;
   const requestedRewindProfile = new URLSearchParams(window.location.search).get('rewindProfile');
-  if (requestedRewindProfile) {
-    const rewindIndex = profiles.findIndex(profile => profile.name === requestedRewindProfile || profile.id === requestedRewindProfile);
-    if (rewindIndex >= 0) currentIndex = rewindIndex;
-  }
-  let currentProfile = null;
+    let currentProfile = null;
   let currentPhotoIndex = 0;
   let profilePhotoUrls = [];
   let suppressPhotoClick = false;
@@ -967,25 +947,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   }
 
   async function getSavedReviews(profileId) {
-    const database = await openDiscoverReviewDatabase();
-    return new Promise((resolve,reject) => {
-      const transaction = database.transaction(REVIEW_STORE_NAME,'readonly');
-      const request = transaction.objectStore(REVIEW_STORE_NAME).getAll();
-      let rows = [];
-      request.onsuccess = () => { rows = request.result || []; };
-      transaction.oncomplete = () => {
-        database.close();
-        const profile = profiles.find(item => String(item.id) === String(profileId));
-        const profileName = profile ? profile.name.trim().toLowerCase() : '';
-        const matches = rows.filter(review =>
-          String(review.profileId || '') === String(profileId) ||
-          (profileName && String(review.profileName || '').trim().toLowerCase() === profileName)
-        );
-        resolve(matches.sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))));
-      };
-      transaction.onerror = () => { const error=transaction.error;database.close();reject(error || new Error('Could not load reviews.')); };
-      transaction.onabort = () => { const error=transaction.error;database.close();reject(error || new Error('Review lookup was interrupted.')); };
-    });
+    if (!window.SEEN_API || !SEEN_API.getToken()) return [];
+    const result = await SEEN_API.getReviews(profileId);
+    return Array.isArray(result.reviews) ? result.reviews : [];
   }
 
   function clearReviewObjectUrls() {
@@ -994,11 +958,13 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   }
 
   function renderDiscoverPhoto() {
-    if (!currentProfile || !profilePhotoUrls.length) return;
+    if (!currentProfile) return;
     const photo = card.querySelector('.swipe-card-media > img');
-    const source = profilePhotoUrls[currentPhotoIndex];
-    photo.src = source;
-    photo.alt = currentProfile.name + ', photo ' + (currentPhotoIndex + 1) + ' of ' + profilePhotoUrls.length;
+    const source = profilePhotoUrls[currentPhotoIndex] || '';
+    photo.hidden = !source;
+    if (source) photo.src = source;
+    else photo.removeAttribute('src');
+    photo.alt = source ? currentProfile.name + ', photo ' + (currentPhotoIndex + 1) + ' of ' + profilePhotoUrls.length : 'No profile photo uploaded';
     photoProgress.innerHTML = '';
     profilePhotoUrls.forEach((item,index) => {
       const segment = document.createElement('span');
@@ -1069,9 +1035,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         item.appendChild(copy);
       }
 
-      const photoSources = Array.isArray(review.photos)
-        ? review.photos.filter(source => typeof source === 'string' && (source.startsWith('data:image/') || source.startsWith('https://') || source.startsWith('http://')))
-        : [];
+      const reviewMedia = Array.isArray(review.media) ? review.media : [];
+      const photoSources = reviewMedia
+        .filter(item => item && item.mediaType === 'photo' && typeof item.url === 'string' && item.url.startsWith('https://'))
+        .map(item => item.url);
       if (photoSources.length) {
         const media = document.createElement('div');
         media.className = 'discover-review-media';
@@ -1103,7 +1070,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         media.append(mediaTitle,video); item.appendChild(media);
       }
 
-      if (review.voiceNote instanceof Blob && review.voiceNote.size > 0) {
+      const voiceSource = reviewMedia.find(item => item && item.mediaType === 'voice' && typeof item.url === 'string')?.url;
+      if (voiceSource) {
         const media = document.createElement('div');
         media.className = 'discover-review-media';
         const mediaTitle = document.createElement('span');
@@ -1113,9 +1081,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         audio.className = 'discover-review-audio';
         audio.controls = true;
         audio.preload = 'none';
-        const audioUrl = URL.createObjectURL(review.voiceNote);
-        reviewObjectUrls.push(audioUrl);
-        audio.src = audioUrl;
+        audio.src = voiceSource;
         media.append(mediaTitle,audio);
         item.appendChild(media);
       }
@@ -1173,10 +1139,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     resetCardPanels();
 
     currentPhotoIndex = 0;
-    profilePhotoUrls = Array.isArray(profile.photos) && profile.photos.length ? profile.photos : [profile.image];
+    profilePhotoUrls = Array.isArray(profile.photos) ? profile.photos.filter(Boolean) : [];
     renderDiscoverPhoto();
 
-    card.querySelector('.swipe-card-details h2').textContent = profile.name + ', ' + profile.age;
+    card.querySelector('.swipe-card-details h2').textContent = profile.age ? profile.name + ', ' + profile.age : profile.name;
     const initialRatingPill = card.querySelector('.swipe-rating-pill');
     if (initialRatingPill) { initialRatingPill.textContent = ''; initialRatingPill.hidden = true; }
     bioContent.textContent = profile.bio;
@@ -1230,22 +1196,11 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     try {
       await lastDiscoverActionPromise;
       const result = await SEEN_API.rewind();
-      const profileName = result.action.profileId;
       if (result.action.page === 'discover') {
-        const restoredIndex = profiles.findIndex(profile => profile.name === profileName || profile.id === profileName);
-        if (restoredIndex < 0) {
-          showToast('Your NOPE was rewound. Reopen Discover to see that profile.');
-          return;
-        }
-        currentIndex = restoredIndex;
-        localStorage.setItem(DISCOVER_INDEX_KEY,String(currentIndex));
-        card.style.transition = '';
-        card.style.transform = '';
-        card.style.opacity = '';
-        renderProfile(profiles[currentIndex]);
+        await loadDiscoverProfiles(result.action.profileId);
         showToast('Rewind complete. 100 points used.');
       } else {
-        window.location.href = 'Explore.html?rewindProfile=' + encodeURIComponent(profileName);
+        window.location.href = 'Explore.html?rewindProfile=' + encodeURIComponent(result.action.profileId);
       }
     } catch (error) {
       showToast(error.message || 'Your last swipe could not be rewound.');
@@ -1256,56 +1211,121 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
   async function handleDecision(liked) {
     if (!currentProfile || isDragging || isDeciding) return;
+    if (!window.SEEN_API || !SEEN_API.getToken()) {
+      showToast('Sign in with your SEEN account to like or pass on members.');
+      return;
+    }
+
     isDeciding = true;
     const profile = currentProfile;
-    if (window.SEEN_API && SEEN_API.getToken()) {
-      try {
-        const result = await SEEN_API.recordDiscoveryAction({
-          page:'discover',
-          profileId:profile.name,
-          action:liked ? 'like' : 'nope'
-        });
-        lastDiscoverActionPromise = Promise.resolve(result);
-      } catch (error) {
-        isDeciding = false;
-        card.style.transition = '';
-        card.style.transform = '';
-        card.style.opacity = '1';
-        showToast(error.message || 'Your swipe could not be confirmed. Please try again.');
-        return;
-      }
+    let result;
+    try {
+      result = await SEEN_API.recordDiscoveryAction({
+        page:'discover',
+        profileId:profile.id,
+        action:liked ? 'like' : 'nope'
+      });
+      lastDiscoverActionPromise = Promise.resolve(result);
+    } catch (error) {
+      isDeciding = false;
+      card.style.transition = '';
+      card.style.transform = '';
+      card.style.opacity = '1';
+      showToast(error.message || 'Your swipe could not be confirmed. Please try again.');
+      return;
     }
+
     card.style.transition = 'transform .42s ease, opacity .42s ease';
     card.style.transform = liked ? 'translateX(145%) rotate(28deg)' : 'translateX(-145%) rotate(-28deg)';
     card.style.opacity = '0';
 
-    if (liked) {
-      const sent = readArray('seen_demo_outgoing_requests');
-      sent.unshift({id:profile.id,name:profile.name,avatar:profile.image,status:'sent',createdAt:new Date().toISOString()});
-      writeArray('seen_demo_outgoing_requests', sent.filter((item,index,array)=>array.findIndex(x=>x.id===item.id)===index));
-      showToast('Request sent to ' + profile.name + '…');
-      // Demo profiles automatically accept so the full match-to-message flow can be tested.
-      setTimeout(() => {
-        createMatchedChat(profile);
-        showToast(profile.name + ' accepted your request. Opening your chat…');
-        window.dispatchEvent(new StorageEvent('storage',{key:'seen_chats'}));
-        setTimeout(() => {
-          window.location.href = 'Texting.html?id=' + encodeURIComponent(profile.id) + '&name=' + encodeURIComponent(profile.name);
-        }, 850);
-      }, 650);
-    } else {
+    if (!liked) {
       showToast('Passed on ' + profile.name);
+    } else if (result.matched) {
+      try {
+        const chat = await SEEN_API.createChatConversation(profile.id);
+        const conversationId = chat && chat.conversation && chat.conversation.id;
+        if (!conversationId) throw new Error('The match was saved, but the chat could not be opened.');
+        showToast("It's a match! Opening your conversation…");
+        window.setTimeout(() => {
+          window.location.href = 'Texting.html?id=' + encodeURIComponent(profile.id) +
+            '&name=' + encodeURIComponent(profile.name) +
+            '&conversationId=' + encodeURIComponent(conversationId);
+        },320);
+      } catch (error) {
+        showToast("It's a match! Open Messages to start your conversation.");
+        console.error('Matched chat initialization failed:',error);
+      }
+    } else {
+      showToast('Like sent. You’ll match here if they like you back.');
     }
 
-    setTimeout(() => {
-      currentIndex += 1;
-      localStorage.setItem(DISCOVER_INDEX_KEY, String(currentIndex));
+    window.setTimeout(() => {
+      profiles = profiles.filter(item => String(item.id) !== String(profile.id));
+      currentIndex = 0;
       card.style.transition = '';
       card.style.transform = '';
       card.style.opacity = '';
-      renderProfile(profiles[currentIndex] || null);
+      renderProfile(profiles[0] || null);
       isDeciding = false;
-    }, 460);
+    },460);
+  }
+
+  async function loadDiscoverProfiles(restoreProfileId = '') {
+    profiles = [];
+    currentIndex = 0;
+    if (!window.SEEN_API || !SEEN_API.isConfigured() || !SEEN_API.getToken()) {
+      card.hidden = true;
+      emptyDeck.hidden = false;
+      emptyDeck.querySelector('h2').textContent = 'Sign in to discover members';
+      emptyDeck.querySelector('p').textContent = 'Verified SEEN members will appear here after you sign in.';
+      resetDeckButton.hidden = true;
+      return;
+    }
+
+    card.hidden = true;
+    emptyDeck.hidden = false;
+    emptyDeck.querySelector('h2').textContent = 'Finding members…';
+    emptyDeck.querySelector('p').textContent = 'Loading verified SEEN profiles.';
+    resetDeckButton.hidden = true;
+    try {
+      const response = await SEEN_API.getProfiles({limit:100});
+      profiles = (Array.isArray(response.profiles) ? response.profiles : []).map(member => ({
+        id:member.id,
+        name:member.displayName || member.username || 'SEEN Member',
+        username:member.username || '',
+        age:member.age == null ? null : Number(member.age),
+        location:member.location || '',
+        image:member.avatarUrl || '',
+        photos:member.avatarUrl ? [member.avatarUrl] : [],
+        bio:member.bio || 'This member has not added a bio yet.',
+        ratingAverage:member.ratingAverage,
+        reviewCount:Number(member.reviewCount || 0)
+      })).filter(member => member.id);
+
+      if (restoreProfileId) {
+        const restored = profiles.findIndex(member => String(member.id) === String(restoreProfileId));
+        if (restored >= 0) currentIndex = restored;
+      } else if (requestedRewindProfile) {
+        const restored = profiles.findIndex(member => String(member.id) === String(requestedRewindProfile));
+        if (restored >= 0) currentIndex = restored;
+      }
+
+      if (!profiles.length) {
+        renderProfile(null);
+        emptyDeck.querySelector('h2').textContent = 'You’re all caught up';
+        emptyDeck.querySelector('p').textContent = 'There are no new verified members to show right now. Check back when more people join SEEN.';
+        resetDeckButton.hidden = false;
+      } else {
+        renderProfile(profiles[currentIndex] || profiles[0]);
+      }
+      if (requestedRewindProfile) window.history.replaceState({},'',window.location.pathname);
+    } catch (error) {
+      renderProfile(null);
+      emptyDeck.querySelector('h2').textContent = 'Could not load members';
+      emptyDeck.querySelector('p').textContent = error.message || 'Check your connection and try again.';
+      resetDeckButton.hidden = false;
+    }
   }
 
   btnReviews.onclick = () => {
@@ -1328,11 +1348,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     event.stopPropagation();
     performDiscoverRewind();
   });
-  resetDeckButton.addEventListener('click', () => {
-    currentIndex = 0;
-    localStorage.setItem(DISCOVER_INDEX_KEY, '0');
-    renderProfile(profiles[0]);
-  });
+  resetDeckButton.addEventListener('click', () => loadDiscoverProfiles());
 
   function handleStart(event) {
     if (isDeciding || card.classList.contains('showing-reviews') ||
@@ -1444,10 +1460,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if (event.key === 'Escape') closeReviewPhotoLightbox();
   });
 
-  renderProfile(profiles[currentIndex] || null);
-  if (requestedRewindProfile) {
-    window.history.replaceState({},'',window.location.pathname);
-  }
+  loadDiscoverProfiles();
 </script>
 <script src="nav-haptics.bundle.js" defer></script>
 </body>
