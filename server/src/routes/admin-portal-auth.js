@@ -170,15 +170,27 @@ router.post('/users/:id/points', requirePortalAdmin, async (req, res) => {
       'admin-grant:' + grantId,
       { adminUsername: req.portalAdmin.username, reason: parsed.data.reason }
     );
+    const walletCheck = await client.query(
+      'SELECT balance FROM point_wallets WHERE user_id=$1 FOR UPDATE',
+      [target.id]
+    );
+    const transactionCheck = await client.query(
+      'SELECT id,amount,category,description,created_at FROM point_transactions WHERE user_id=$1 AND idempotency_key=$2',
+      [target.id, 'admin-grant:' + grantId]
+    );
+    if (!credit.credited || !transactionCheck.rowCount) {
+      throw new Error('Points grant was not recorded; transaction rolled back.');
+    }
+    const balance = Number(walletCheck.rows[0].balance);
     await client.query(
       `INSERT INTO admin_audit_logs
         (id, actor_user_id, action, target_user_id, metadata, ip_address, user_agent)
        VALUES ($1, NULL, $2, $3, $4::jsonb, $5, $6)`,
       [newId(), 'admin.points_granted', target.id,
-        JSON.stringify({ adminUsername: req.portalAdmin.username, amount: parsed.data.amount, reason: parsed.data.reason, newBalance: Number(credit.wallet.balance) }),
+        JSON.stringify({ adminUsername: req.portalAdmin.username, amount: parsed.data.amount, reason: parsed.data.reason, newBalance: balance, transactionId: transactionCheck.rows[0].id }),
         req.ip || null, String(req.get('user-agent') || '').slice(0, 500)]
     );
-    return { balance: Number(credit.wallet.balance), amount: parsed.data.amount };
+    return { balance, amount: parsed.data.amount, transaction: transactionCheck.rows[0] };
   });
   return res.status(201).json({ member: { id: target.id, email: target.email }, ...result });
 });
