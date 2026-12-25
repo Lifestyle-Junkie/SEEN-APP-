@@ -1,0 +1,22 @@
+{
+  "name": "seen-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SEEN mobile app shell and native iOS integrations",
+  "scripts": {
+    "build:haptics": "esbuild src/nav-haptics.js --bundle --platform=browser --format=iife --target=safari15 --outfile=nav-haptics.bundle.js",
+    "build:mobile": "npm run build:haptics && node scripts/build-mobile.mjs",
+    "cap:add:ios": "npm run build:mobile && cap add ios",
+    "cap:sync:ios": "npm run build:mobile && cap sync ios",
+    "cap:open:ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.2.1",
+    "@capacitor/haptics": "9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/ios": "9.2.1",
+    "esbuild": "0.28.2"
+  }
+}

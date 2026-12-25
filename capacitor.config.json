@@ -1,0 +1,13 @@
+{
+  "appId": "com.lifestylejunkie.seen",
+  "appName": "SEEN",
+  "webDir": "www",
+  "ios": {
+    "preferredContentMode": "mobile",
+    "contentInset": "never"
+  },
+  "server": {
+    "iosScheme": "capacitor",
+    "androidScheme": "https"
+  }
+}

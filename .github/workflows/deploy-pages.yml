@@ -25,6 +25,20 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v6
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install native haptics build dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Bundle Capacitor haptics for the website and native app
+        run: npm run build:haptics
+
+      - name: Remove build-only dependencies from the Pages artifact
+        run: rm -rf node_modules package-lock.json
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 

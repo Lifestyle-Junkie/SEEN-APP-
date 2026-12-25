@@ -1,0 +1,62 @@
+name: Build SEEN iOS project
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - "capacitor.config.json"
+      - "src/nav-haptics.js"
+      - "scripts/build-mobile.mjs"
+      - ".github/workflows/prepare-ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: xcode-27
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install Capacitor and haptics dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build the bundled SEEN web app
+        run: npm run build:mobile
+
+      - name: Generate the native iOS project
+        run: npx cap add ios
+
+      - name: Sync native Haptics plugin
+        run: npx cap sync ios
+
+      - name: Compile the iOS app for Simulator
+        run: |
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/seen-ios-derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package the Xcode project
+        run: ditto -c -k --sequesterRsrc --keepParent ios SEEN-iOS-Xcode-Project.zip
+
+      - name: Upload Xcode project artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SEEN-iOS-Xcode-Project
+          path: SEEN-iOS-Xcode-Project.zip
+          if-no-files-found: error
+          retention-days: 14
