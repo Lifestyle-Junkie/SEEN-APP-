@@ -61,6 +61,8 @@
     if (!token) throw new Error('The server did not return a session token.');
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user || {}));
+    // A registered sign-in must never inherit an old browser-only guest wallet.
+    clearLegacyGuestState();
   }
 
   function clearSession() {
@@ -76,10 +78,19 @@
 
   const GUEST_KEY = 'seen_guest_test_wallet_v1';
   const GUEST_ID_KEY = 'seen_guest_test_id';
+
+  function clearLegacyGuestState() {
+    try {
+      localStorage.removeItem(GUEST_ID_KEY);
+      localStorage.removeItem(GUEST_KEY);
+    } catch {}
+  }
+
+  // Guest access is disabled by the SEEN API. Treat any old guest marker as stale
+  // so registered accounts always read and update their authenticated Railway wallet.
+  clearLegacyGuestState();
   function isGuestMode() {
-    // Guest identity is independent of whether a persistent Railway auth token exists.
-    try { return Boolean(localStorage.getItem(GUEST_ID_KEY)); }
-    catch { return false; }
+    return false;
   }
   function guestId() {
     let id = localStorage.getItem(GUEST_ID_KEY);
