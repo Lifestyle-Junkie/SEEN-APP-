@@ -50,6 +50,8 @@ export function safePublicProfile(row) {
     avatarUrl: row.avatar_url,
     interests: row.interests || [],
     frontAndCenter: Boolean(row.front_and_center),
-    createdAt: row.created_at
+    createdAt: row.created_at,
+    ratingAverage: row.rating_average == null ? null : Number(row.rating_average),
+    reviewCount: Number(row.review_count || 0)
   };
 }
