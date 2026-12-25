@@ -5,7 +5,7 @@ import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { hashPassword, hashSessionToken, newId, newSessionToken, safePublicProfile, verifyPassword } from '../security.js';
 const router=Router();
-const registerSchema=z.object({email:z.string().trim().email().max(254),password:z.string().min(8).max(128),displayName:z.string().trim().min(1).max(60),dateOfBirth:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),ageConfirmed:z.literal(true)}).strict();
+const registerSchema=z.object({email:z.string().trim().email().max(254),password:z.string().min(8).max(128),displayName:z.string().trim().min(1).max(60).default('Untitled'),dateOfBirth:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),ageConfirmed:z.literal(true)}).strict();
 const loginSchema=z.object({email:z.string().trim().email().max(254),password:z.string().min(1).max(128)}).strict();
 const codeSchema=z.object({challengeId:z.string().uuid(),code:z.string().regex(/^\d{6}$/)}).strict();
 const resendSchema=z.object({challengeId:z.string().uuid()}).strict();
