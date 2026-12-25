@@ -1069,7 +1069,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     tags: 'seen_profile_interests',
     photos: 'seen_profile_photos'
   };
-  const DEFAULT_PHOTO = 'https://randomuser.me/api/portraits/women/44.jpg';
   const byId = id => document.getElementById(id);
 
   const bioText = byId('bioText');
@@ -1171,8 +1170,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       // Migrate photos saved by the previous localStorage-based gallery.
       const legacy = readJSON(KEYS.photos, null);
       const initial = Array.isArray(legacy)
-        ? legacy.filter(source => typeof source === 'string' && source)
-        : [DEFAULT_PHOTO];
+        ? legacy.filter(source => typeof source === 'string' && source && source !== 'https://randomuser.me/api/portraits/women/44.jpg')
+        : [];
       await writePhotoCollection(photoDb, initial);
       try { localStorage.removeItem(KEYS.photos); } catch (error) {}
       return initial;
@@ -1181,8 +1180,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       photoDb = null;
       const legacy = readJSON(KEYS.photos, null);
       return Array.isArray(legacy)
-        ? legacy.filter(source => typeof source === 'string' && source)
-        : [DEFAULT_PHOTO];
+        ? legacy.filter(source => typeof source === 'string' && source && source !== 'https://randomuser.me/api/portraits/women/44.jpg')
+        : [];
     }
   }
 
