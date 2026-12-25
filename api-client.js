@@ -191,6 +191,7 @@
     logout: () => request('/api/auth/logout', { method: 'POST' }),
     terminateAccount: () => request('/api/auth/account', { method: 'DELETE' }),
     getProfiles: params => request('/api/profiles' + (params ? '?' + new URLSearchParams(params) : '')),
+    getMyProfile: () => request('/api/profiles/me'),
     getProfile: id => request('/api/profiles/' + encodeURIComponent(id)),
     getProfileViews: () => request('/api/profiles/me/views'),
     revealProfileViewer: viewId => request('/api/profiles/me/views/' + encodeURIComponent(viewId) + '/reveal', { method: 'POST' }),
