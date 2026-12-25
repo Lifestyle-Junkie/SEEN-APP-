@@ -712,7 +712,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <div class="card-fade"></div>
           <div class="card-info">
             <h2>Liz, 25</h2>
-            <div class="stats">★ 4.9 (16 reviews)</div>
+            <div class="stats" hidden></div>
           </div>
         </div>
       </div>
@@ -723,7 +723,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <div class="card-fade"></div>
           <div class="card-info">
             <h2>Sophie, 26</h2>
-            <div class="stats">★ 4.7 (12 reviews)</div>
+            <div class="stats" hidden></div>
           </div>
         </div>
       </div>
@@ -734,7 +734,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <div class="card-fade"></div>
           <div class="card-info">
             <h2>Emma, 24</h2>
-            <div class="stats">★ 4.8 (10 reviews)</div>
+            <div class="stats" hidden></div>
           </div>
         </div>
       </div>
@@ -745,7 +745,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <div class="card-fade"></div>
           <div class="card-info">
             <h2>Ava, 24</h2>
-            <div class="stats">★ 4.6 (8 reviews)</div>
+            <div class="stats" hidden></div>
           </div>
         </div>
       </div>
@@ -756,7 +756,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <div class="card-fade"></div>
           <div class="card-info">
             <h2>Jordan, 27</h2>
-            <div class="stats">★ 4.9 (21 reviews)</div>
+            <div class="stats" hidden></div>
           </div>
         </div>
       </div>
@@ -767,7 +767,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <div class="card-fade"></div>
           <div class="card-info">
             <h2>Mia, 23</h2>
-            <div class="stats">★ 4.8 (9 reviews)</div>
+            <div class="stats" hidden></div>
           </div>
         </div>
       </div>
@@ -1160,7 +1160,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     name.textContent = profile.name + ', ' + profile.age;
     const rating = document.createElement('span');
     rating.className = 'profile-preview-rating';
-    rating.textContent = profile.rating;
+    rating.textContent = profile.rating || '';
+    rating.hidden = !profile.rating;
     nameRow.append(name,rating);
 
     const location = document.createElement('p');
