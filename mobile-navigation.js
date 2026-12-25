@@ -24,6 +24,17 @@
     currentIndex = lastIndex >= 0 ? lastIndex : 0;
   }
 
+  function prefetchNeighborTabs() {
+    if (currentIndex < 0 || window.innerWidth >= 700 || !document.head) return;
+    [currentIndex - 1, currentIndex + 1].forEach(function (index) {
+      if (index < 0 || index >= TABS.length) return;
+      var link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.href = TABS[index];
+      document.head.appendChild(link);
+    });
+  }
+
   function lightHaptic() {
     // Native wrappers can provide a true light impact; mobile browsers use Vibration API when available.
     try {
