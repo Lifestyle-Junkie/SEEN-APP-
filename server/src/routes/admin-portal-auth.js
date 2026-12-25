@@ -7,7 +7,8 @@ import { newId } from '../security.js';
 import { chatCollection } from '../firebase.js';
 
 const router = Router();
-const TOKEN_TTL_SECONDS = 8 * 60 * 60;
+// Renewable 30-day remember-device session; /me rotates it on each successful restore.
+const TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 function sign(value) {
   return createHmac('sha256', process.env.ADMIN_PORTAL_TOKEN_SECRET || '')
@@ -55,7 +56,10 @@ router.post('/login', (req, res) => {
   return res.json({ token: issueToken(expectedUsername), admin: { username: expectedUsername, role: 'admin' } });
 });
 
-router.get('/me', requirePortalAdmin, (req, res) => res.json({ admin: { username: req.portalAdmin.username, role: 'admin' } }));
+router.get('/me', requirePortalAdmin, (req, res) => res.json({
+  admin: { username: req.portalAdmin.username, role: 'admin' },
+  sessionToken: issueToken(req.portalAdmin.username)
+}));
 
 router.get('/overview', requirePortalAdmin, async (_req, res) => {
   const result = await pool.query(`
