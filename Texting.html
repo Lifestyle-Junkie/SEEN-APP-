@@ -703,6 +703,8 @@
       <div class="meet-check-title" id="meet-check-title">Did you meet in person?</div>
       <p class="meet-check-copy" id="meet-check-copy">Both people must confirm independently before a review can be left.</p>
       <button type="button" class="meet-check-action" id="send-meet-check">Ask if you met</button>
+      <button type="button" class="meet-check-action" id="confirm-meet-check" hidden>Yes, we met</button>
+      <button type="button" class="meet-check-action" id="not-met-meet-check" hidden>No, we have not met</button>
       <div class="meet-check-status" id="meet-check-status" aria-live="polite"></div>
       <div class="meet-review-box" id="meet-review-box" hidden>
         <h4>Meeting verified. Leave a review.</h4>
@@ -795,9 +797,15 @@
       try { localStorage.setItem(key, JSON.stringify(value)); return true; }
       catch (error) { console.warn('Could not save demo meeting data.', error); return false; }
     }
-    const matchedProfile = readStoredList('seen_demo_matches').find(item =>
+    let matchedProfile = readStoredList('seen_demo_matches').find(item =>
       String(item.id) === String(matchId) || String(item.name || '').toLowerCase() === contactName.toLowerCase()
     ) || null;
+    let contactIsDemoBot = false;
+    let serverMatchId = null;
+    let serverMatchDirection = null;
+    let serverContactUserId = null;
+    let serverMeeting = null;
+    let serverOwnReview = null;
     const savedChat = readStoredList('seen_chats').find(item =>
       String(item.id) === String(matchId) || String(item.name || '').toLowerCase() === contactName.toLowerCase()
     ) || null;
@@ -1094,6 +1102,8 @@
     // Demo meeting verification: both sides must independently confirm YES.
     const meetPanel = document.getElementById('meet-check-panel');
     const sendMeetCheckButton = document.getElementById('send-meet-check');
+    const confirmMeetCheckButton = document.getElementById('confirm-meet-check');
+    const notMetMeetCheckButton = document.getElementById('not-met-meet-check');
     const meetStatus = document.getElementById('meet-check-status');
     const meetReviewBox = document.getElementById('meet-review-box');
     const meetReviewForm = document.getElementById('meet-review-form');
@@ -1108,20 +1118,96 @@
     function currentMeeting() {
       return getMeetings().find(item => String(item.matchId) === String(matchId)) || null;
     }
+    async function refreshServerMeetPanel() {
+      if (!serverMatchId || !meetPanel) return;
+      meetPanel.hidden = false;
+      try {
+        const response = await SEEN_API.getMeetingCheck(serverMatchId);
+        serverMeeting = response && response.meeting ? response.meeting : null;
+      } catch (error) {
+        if (error.status === 404) serverMeeting = null;
+        else {
+          console.warn('Could not load the live meetup check:', error);
+          meetStatus.textContent = 'Could not load the meetup status. Check your connection and try again.';
+          return;
+        }
+      }
+
+      sendMeetCheckButton.hidden = Boolean(serverMeeting);
+      confirmMeetCheckButton.hidden = true;
+      notMetMeetCheckButton.hidden = true;
+      meetReviewBox.hidden = !(serverMeeting && serverMeeting.status === 'verified');
+
+      if (!serverMeeting) {
+        sendMeetCheckButton.hidden = false;
+        sendMeetCheckButton.textContent = 'Ask if you met';
+        meetStatus.textContent = 'Both members must independently confirm the meetup before a review can be submitted.';
+        return;
+      }
+      if (serverMeeting.status === 'not_met') {
+        meetStatus.textContent = 'This meetup was marked as not yet happened. Reviews remain locked.';
+        return;
+      }
+
+      const ownField = serverMatchDirection === 'outgoing' ? 'initiator_confirmed_at' : 'recipient_confirmed_at';
+      const otherField = serverMatchDirection === 'outgoing' ? 'recipient_confirmed_at' : 'initiator_confirmed_at';
+      const ownConfirmed = Boolean(serverMeeting[ownField]);
+      const otherConfirmed = Boolean(serverMeeting[otherField]);
+
+      if (serverMeeting.status === 'verified') {
+        meetStatus.textContent = 'Both members confirmed that you met. Reviews are unlocked.';
+        const currentUser = SEEN_API.getUser();
+        try {
+          const reviewResponse = await SEEN_API.getReviews(serverContactUserId);
+          const reviews = Array.isArray(reviewResponse.reviews) ? reviewResponse.reviews : [];
+          serverOwnReview = reviews.find(item => currentUser && String(item.reviewerId) === String(currentUser.id)) || null;
+        } catch (error) {
+          console.warn('Could not check for an existing review:', error);
+        }
+        meetReviewForm.hidden = Boolean(serverOwnReview);
+        const ownResult = document.getElementById('meet-review-result');
+        ownResult.hidden = !serverOwnReview;
+        ownResult.textContent = serverOwnReview
+          ? 'Your review: ' + serverOwnReview.rating + '/5 — ' + serverOwnReview.comment
+          : '';
+        simulateContactReview.hidden = true;
+        document.getElementById('contact-review-result').hidden = true;
+        return;
+      }
+
+      if (ownConfirmed && otherConfirmed) {
+        meetStatus.textContent = 'Both confirmations were received. Unlocking reviews…';
+      } else if (ownConfirmed) {
+        meetStatus.textContent = 'You confirmed that you met. Waiting for ' + contactName + ' to confirm.';
+      } else if (otherConfirmed) {
+        meetStatus.textContent = contactName + ' confirmed that you met. Please confirm too.';
+        confirmMeetCheckButton.hidden = false;
+        notMetMeetCheckButton.hidden = false;
+      } else {
+        meetStatus.textContent = 'Did you and ' + contactName + ' meet in person? Confirm independently below.';
+        confirmMeetCheckButton.hidden = false;
+        notMetMeetCheckButton.hidden = false;
+      }
+    }
+
     function refreshMeetPanel() {
       if (!meetPanel) return;
+      if (serverMatchId && !contactIsDemoBot) {
+        refreshServerMeetPanel();
+        return;
+      }
       meetPanel.hidden = !matchedProfile;
       if (!matchedProfile) return;
-
       const meeting = currentMeeting();
       meetReviewBox.hidden = !(meeting && meeting.status === 'verified');
+      confirmMeetCheckButton.hidden = true;
+      notMetMeetCheckButton.hidden = true;
       if (!meeting) {
         sendMeetCheckButton.hidden = false;
         sendMeetCheckButton.textContent = 'Ask if you met';
         meetStatus.textContent = 'When you are ready, send a meeting check. Your match will be asked to confirm too.';
         return;
       }
-
       sendMeetCheckButton.hidden = true;
       if (meeting.status === 'not_met') {
         meetStatus.textContent = 'You indicated that you have not met yet. No review is available.';
@@ -1134,16 +1220,13 @@
       } else {
         meetStatus.textContent = 'Meeting check sent. Confirm independently in Notifications when you are ready.';
       }
-
       if (meeting.status === 'verified') {
         const ownReview = meeting.userReview;
         const theirReview = meeting.otherReview;
         meetReviewForm.hidden = Boolean(ownReview);
         const ownResult = document.getElementById('meet-review-result');
         ownResult.hidden = !ownReview;
-        ownResult.textContent = ownReview
-          ? 'Your review: ' + ownReview.rating + '/5 — ' + ownReview.comment
-          : '';
+        ownResult.textContent = ownReview ? 'Your review: ' + ownReview.rating + '/5 — ' + ownReview.comment : '';
         simulateContactReview.hidden = !ownReview || Boolean(theirReview);
         const otherResult = document.getElementById('contact-review-result');
         otherResult.hidden = !theirReview;
@@ -1156,26 +1239,28 @@
     if (meetPanel && matchedProfile) {
       refreshMeetPanel();
     }
-    if (sendMeetCheckButton) sendMeetCheckButton.addEventListener('click', function () {
+    if (sendMeetCheckButton) sendMeetCheckButton.addEventListener('click', async function () {
+      if (serverMatchId && !contactIsDemoBot) {
+        sendMeetCheckButton.disabled = true;
+        try {
+          await SEEN_API.createMeetingCheck(serverMatchId);
+          await refreshServerMeetPanel();
+        } catch (error) {
+          alert(error.message || 'Could not send the meetup check. Please try again.');
+        } finally { sendMeetCheckButton.disabled = false; }
+        return;
+      }
       if (!matchedProfile) return;
       const meetings = getMeetings();
       const existingIndex = meetings.findIndex(item => String(item.matchId) === String(matchId));
       const record = {
-        id: 'meet-' + matchId,
-        matchId: matchId,
-        name: contactName,
-        avatar: contactAvatarUrl,
-        status: 'pending',
-        userConfirmed: null,
-        otherConfirmed: null,
-        userReview: null,
-        otherReview: null,
-        createdAt: new Date().toISOString()
+        id: 'meet-' + matchId, matchId: matchId, name: contactName, avatar: contactAvatarUrl,
+        status: 'pending', userConfirmed: null, otherConfirmed: null,
+        userReview: null, otherReview: null, createdAt: new Date().toISOString()
       };
       if (existingIndex >= 0) meetings[existingIndex] = record;
       else meetings.unshift(record);
       if (!saveMeetings(meetings)) return;
-
       const unread = readStoredList('seen_activity_unread');
       if (!unread.includes(record.id)) unread.unshift(record.id);
       writeStoredList('seen_activity_unread', unread);
@@ -1183,6 +1268,23 @@
       refreshMeetPanel();
       meetStatus.innerHTML = 'Meeting check sent. <a href="notification.html">Open Notifications</a> to confirm.';
     });
+
+    async function confirmLiveMeeting(confirmed) {
+      if (!serverMatchId || contactIsDemoBot) return;
+      confirmMeetCheckButton.disabled = true;
+      notMetMeetCheckButton.disabled = true;
+      try {
+        await SEEN_API.confirmMeeting(serverMatchId, confirmed);
+        await refreshServerMeetPanel();
+      } catch (error) {
+        alert(error.message || 'Could not save your meetup confirmation. Please try again.');
+      } finally {
+        confirmMeetCheckButton.disabled = false;
+        notMetMeetCheckButton.disabled = false;
+      }
+    }
+    if (confirmMeetCheckButton) confirmMeetCheckButton.addEventListener('click', () => confirmLiveMeeting(true));
+    if (notMetMeetCheckButton) notMetMeetCheckButton.addEventListener('click', () => confirmLiveMeeting(false));
 
     // Review attachments are stored in IndexedDB, separate from compact meeting metadata.
     const REVIEW_DB_NAME = 'seen-demo-community';
@@ -1439,6 +1541,19 @@
       }
     });
 
+    async function uploadLiveReviewMedia(blob, mediaType) {
+      const mimeType = String(blob.type || '').split(';')[0].toLowerCase();
+      if (!mimeType) throw new Error('A review attachment is missing its file type.');
+      const signed = await SEEN_API.createReviewMediaUploadUrl({mimeType,sizeBytes:blob.size,mediaType});
+      const uploaded = await fetch(signed.uploadUrl, {
+        method: 'PUT',
+        headers: signed.requiredHeaders || {'Content-Type': mimeType},
+        body: blob
+      });
+      if (!uploaded.ok) throw new Error('A review attachment could not be uploaded. Please try again.');
+      return {objectKey:signed.objectKey,mediaType,mimeType,sizeBytes:blob.size};
+    }
+
     if (submitMeetReview) submitMeetReview.addEventListener('click', async function () {
       const comment = meetReviewText.value.trim();
       if (comment.length < 8) {
@@ -1450,6 +1565,48 @@
         alert('Stop your voice memo before submitting the review.');
         return;
       }
+      if (serverMatchId && !contactIsDemoBot) {
+        if (!serverMeeting || serverMeeting.status !== 'verified') {
+          alert('Both members must confirm the meetup before a review can be submitted.');
+          return;
+        }
+        submitMeetReview.disabled = true;
+        try {
+          const media = [];
+          for (const dataUrl of reviewPhotoData) {
+            const photoBlob = await (await fetch(dataUrl)).blob();
+            media.push(await uploadLiveReviewMedia(photoBlob, 'photo'));
+          }
+          if (reviewVoiceBlob) media.push(await uploadLiveReviewMedia(reviewVoiceBlob, 'voice'));
+          if (reviewVideoBlob) media.push(await uploadLiveReviewMedia(reviewVideoBlob, 'video'));
+          if (media.length > 8) throw new Error('A review can include up to 8 attachments.');
+          const created = await SEEN_API.createReview({
+            matchId: serverMatchId,
+            rating: Number(meetReviewRating.value) || 5,
+            comment,
+            media
+          });
+          serverOwnReview = created.review || null;
+          meetReviewForm.hidden = true;
+          const result = document.getElementById('meet-review-result');
+          result.hidden = false;
+          const points = Number(serverOwnReview && serverOwnReview.pointsAwarded) || 0;
+          result.textContent = 'Your review has been posted.' + (points ? ' You earned +' + points + ' SEEN points.' : '');
+          reviewRecordStatus.textContent = 'Your review and attachments are saved to SEEN.';
+          reviewPhotoData = [];
+          renderReviewPhotoPreviews();
+          reviewVoiceBlob = null;
+          reviewVideoBlob = null;
+          reviewVoicePreview.hidden = true;
+          reviewVideoPreview.hidden = true;
+          await refreshServerMeetPanel();
+        } catch (error) {
+          console.error('Live review submission failed:', error);
+          alert(error.message || 'Your review could not be submitted. Please try again.');
+        } finally { submitMeetReview.disabled = false; }
+        return;
+      }
+
       const meetings = getMeetings();
       const index = meetings.findIndex(item => String(item.matchId) === String(matchId));
       if (index < 0 || meetings[index].status !== 'verified') return;
@@ -1522,7 +1679,6 @@
         d, h, m,
         i = 0;
     let railwayConversationId = null;
-    let contactIsDemoBot = false;
     let railwayChatReady = false;
     let railwayRestoreError = null;
     let railwayRestoreStage = 'NOT_STARTED';
@@ -1623,6 +1779,26 @@
         }
         if (!bot) throw new Error('Could not match this chat contact to a SEEN profile.');
         contactIsDemoBot = bot.accountType === 'bot';
+        if (!contactIsDemoBot) {
+          serverContactUserId = bot.id;
+          try {
+            const matchResponse = await SEEN_API.getMatches();
+            const liveMatch = (matchResponse.matches || []).find(item =>
+              String(item.member_id) === String(bot.id) && String(item.status) === 'accepted'
+            );
+            if (liveMatch) {
+              serverMatchId = liveMatch.id;
+              serverMatchDirection = liveMatch.direction;
+              if (!matchedProfile) matchedProfile = {
+                id: bot.id, name: bot.displayName || contactName,
+                avatar: contactAvatarUrl, photos: contactProfilePhotos
+              };
+              await refreshServerMeetPanel();
+            }
+          } catch (error) {
+            console.warn('Could not load the accepted live match for meetup reviews:', error);
+          }
+        }
         railwayRestoreStage = 'RESTORING_OR_CREATING_CONVERSATION';
         setChatSyncStatus('CONNECTING', { stage: railwayRestoreStage, botUserId: bot.id });
         // Prefer the exact conversation ID carried by the Messages tile. The messages API
