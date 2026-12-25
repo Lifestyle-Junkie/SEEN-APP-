@@ -691,7 +691,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <span id="filter-result-count" aria-live="polite">Showing profiles</span>
           <button type="button" id="reset-explore-filters">Reset filters</button>
         </div>
-        <p class="filter-hint">Height, profile age, and online status on these sample cards are demo data. Distance is calculated from your shared browser location to an approximate demo city center. Live member locations will require members to share an area in their profiles.</p>
+        <p class="filter-hint">Member profiles are randomized. Distance and other optional filters only apply when the member has supplied the information needed for that filter.</p>
       </div>
     </div>
     <div class="search-bar">
@@ -699,78 +699,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       <input type="text" id="profile-search" placeholder="Search profiles..." class="bg-transparent outline-none text-sm w-full">
     </div>
     <div class="tags">
-      <span class="tag">PETITE</span>
-      <span class="tag">BRUNETTE</span>
-      <span class="tag">GEEK</span>
-      <span class="tag">TRAVELER</span>
+      <span class="tag">VERIFIED SEEN MEMBERS</span>
     </div>
     <div class="cards-grid">
-      <div class="card-item" data-height-inches="64" data-profile-age-days="12" data-presence-status="online" data-location-lat="26.1224" data-location-lng="-80.1373">
-        <div class="card-inner">
-          <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400" alt="">
-          <span class="presence-badge" data-status="online">Online now</span>
-          <div class="card-fade"></div>
-          <div class="card-info">
-            <h2>Liz, 25</h2>
-            <div class="stats" hidden></div>
-          </div>
-        </div>
-      </div>
-      <div class="card-item" data-height-inches="68" data-profile-age-days="92" data-presence-status="recent" data-location-lat="25.7617" data-location-lng="-80.1918">
-        <div class="card-inner">
-          <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400" alt="">
-          <span class="presence-badge" data-status="recent">Recently online</span>
-          <div class="card-fade"></div>
-          <div class="card-info">
-            <h2>Sophie, 26</h2>
-            <div class="stats" hidden></div>
-          </div>
-        </div>
-      </div>
-      <div class="card-item" data-height-inches="62" data-profile-age-days="240" data-presence-status="offline" data-location-lat="26.1276" data-location-lng="-80.2331">
-        <div class="card-inner">
-          <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400" alt="">
-          <span class="presence-badge" data-status="offline">Offline</span>
-          <div class="card-fade"></div>
-          <div class="card-info">
-            <h2>Emma, 24</h2>
-            <div class="stats" hidden></div>
-          </div>
-        </div>
-      </div>
-      <div class="card-item" data-height-inches="71" data-profile-age-days="8" data-presence-status="online" data-location-lat="26.3683" data-location-lng="-80.1289">
-        <div class="card-inner">
-          <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400" alt="">
-          <span class="presence-badge" data-status="online">Online now</span>
-          <div class="card-fade"></div>
-          <div class="card-info">
-            <h2>Ava, 24</h2>
-            <div class="stats" hidden></div>
-          </div>
-        </div>
-      </div>
-      <div class="card-item" data-height-inches="73" data-profile-age-days="460" data-presence-status="offline" data-location-lat="25.7907" data-location-lng="-80.1300">
-        <div class="card-inner">
-          <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400" alt="">
-          <span class="presence-badge" data-status="offline">Offline</span>
-          <div class="card-fade"></div>
-          <div class="card-info">
-            <h2>Jordan, 27</h2>
-            <div class="stats" hidden></div>
-          </div>
-        </div>
-      </div>
-      <div class="card-item" data-height-inches="67" data-profile-age-days="38" data-presence-status="recent" data-location-lat="26.0112" data-location-lng="-80.1495">
-        <div class="card-inner">
-          <img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=400" alt="">
-          <span class="presence-badge" data-status="recent">Recently online</span>
-          <div class="card-fade"></div>
-          <div class="card-info">
-            <h2>Mia, 23</h2>
-            <div class="stats" hidden></div>
-          </div>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -841,8 +772,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   const resultCount = document.getElementById('filter-result-count');
   const resetButton = document.getElementById('reset-explore-filters');
 
-  const cards = Array.from(grid.querySelectorAll('.card-item'));
-  const originalOrder = new Map(cards.map((card, index) => [card, index]));
+  let cards = [];
+  let originalOrder = new Map();
+  grid.innerHTML = '';
+  minAge.value = 18;
 
   // This page currently uses demo profiles. Coordinates below are city-center estimates.
   let viewerLocation = null;
@@ -909,68 +842,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   });
 
 
-  const dummyProfiles = {
-    Liz: {
-      location: 'Fort Lauderdale, FL',
-      bio: 'Coffee runs, beach sunsets, and spontaneous weekend plans. I love discovering new places, live music, and good conversation.',
-      photos: [
-        'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=1000',
-        'https://i.pravatar.cc/1000?img=47',
-        'https://i.pravatar.cc/1000?img=49',
-        'https://i.pravatar.cc/1000?img=44'
-      ]
-    },
-    Sophie: {
-      location: 'Miami, FL',
-      bio: 'Art, travel, and trying every new brunch spot. Usually planning a little getaway or looking for my next favorite playlist.',
-      photos: [
-        'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1000',
-        'https://i.pravatar.cc/1000?img=48',
-        'https://i.pravatar.cc/1000?img=45',
-        'https://i.pravatar.cc/1000?img=43'
-      ]
-    },
-    Emma: {
-      location: 'Plantation, FL',
-      bio: 'Bookstores, fitness, and low-key nights with friends. I appreciate people who are genuine, curious, and kind.',
-      photos: [
-        'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=1000',
-        'https://i.pravatar.cc/1000?img=46',
-        'https://i.pravatar.cc/1000?img=41',
-        'https://i.pravatar.cc/1000?img=42'
-      ]
-    },
-    Ava: {
-      location: 'Boca Raton, FL',
-      bio: 'Outdoor adventures, good food, and finding hidden gems around South Florida. Always down to explore somewhere new.',
-      photos: [
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1000',
-        'https://i.pravatar.cc/1000?img=40',
-        'https://i.pravatar.cc/1000?img=44',
-        'https://i.pravatar.cc/1000?img=48'
-      ]
-    },
-    Jordan: {
-      location: 'Miami Beach, FL',
-      bio: 'Gym sessions, photography, and live music. I like thoughtful conversations and making the most of a free weekend.',
-      photos: [
-        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1000',
-        'https://i.pravatar.cc/1000?img=12',
-        'https://i.pravatar.cc/1000?img=15',
-        'https://i.pravatar.cc/1000?img=18'
-      ]
-    },
-    Mia: {
-      location: 'Hollywood, FL',
-      bio: 'Pilates, weekend markets, and trying new recipes. Looking for fun experiences and people who bring good energy.',
-      photos: [
-        'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=1000',
-        'https://i.pravatar.cc/1000?img=43',
-        'https://i.pravatar.cc/1000?img=47',
-        'https://i.pravatar.cc/1000?img=50'
-      ]
-    }
-  };
+  // Live profile details are attached to each rendered member card.
 
   const profileModal = document.getElementById('explore-profile-modal');
   const profileClose = document.getElementById('explore-profile-close');
@@ -982,33 +854,28 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   let lastExploreActionPromise = Promise.resolve();
 
   function profileDetailsFromCard(card) {
-    const title = card.querySelector('.card-info h2')?.textContent.trim() || '';
-    const match = title.match(/^(.+?),\s*(\d{1,3})$/);
-    if (!match) return null;
-    const name = match[1].trim();
-    const detail = dummyProfiles[name];
-    if (!detail) return null;
-    return {
-      name,
-      age: match[2],
-      detail,
-      rating: card.querySelector('.stats')?.textContent.trim() || '',
-      distance: getCardDistance(card),
-      avatar: card.querySelector('.card-inner img')?.src || ''
-    };
+    if (!card || !card._seenProfile) return null;
+    return {...card._seenProfile,distance:getCardDistance(card),photoIndex:0};
   }
 
   function renderFeedGallery(item) {
     const profile = item._profile;
     if (!profile) return;
-    const photos = profile.detail.photos;
-    profile.photoIndex = ((profile.photoIndex % photos.length) + photos.length) % photos.length;
+    const photos = Array.isArray(profile.detail.photos) ? profile.detail.photos.filter(Boolean) : [];
     const image = item.querySelector('.profile-gallery-photo');
+    const progress = item.querySelector('.profile-gallery-progress');
+    progress.innerHTML = '';
+    if (!photos.length) {
+      image.hidden = true;
+      image.removeAttribute('src');
+      item.querySelector('.profile-photo-count').textContent = '';
+      return;
+    }
+    image.hidden = false;
+    profile.photoIndex = ((profile.photoIndex % photos.length) + photos.length) % photos.length;
     image.src = photos[profile.photoIndex];
     image.alt = profile.name + ', photo ' + (profile.photoIndex + 1) + ' of ' + photos.length;
     item.querySelector('.profile-photo-count').textContent = (profile.photoIndex + 1) + ' / ' + photos.length;
-    const progress = item.querySelector('.profile-gallery-progress');
-    progress.innerHTML = '';
     photos.forEach((source,index) => {
       const segment = document.createElement('button');
       segment.type = 'button';
@@ -1029,57 +896,27 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     renderFeedGallery(item);
   }
 
-  function saveExploreDecision(profile,liked) {
-    try {
-      const key = 'seen_explore_decisions';
-      const records = JSON.parse(localStorage.getItem(key) || '[]');
-      const safeRecords = Array.isArray(records) ? records : [];
-      const id = 'explore-' + profile.name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
-      const next = {
-        id,
-        name:profile.name,
-        age:Number(profile.age),
-        avatar:profile.avatar,
-        decision:liked ? 'liked' : 'passed',
-        createdAt:new Date().toISOString(),
-        demo:true
-      };
-      const index = safeRecords.findIndex(item => item.id === id);
-      if (index >= 0) safeRecords[index] = next;
-      else safeRecords.unshift(next);
-      localStorage.setItem(key,JSON.stringify(safeRecords));
-    } catch (error) {
-      console.warn('Could not save Explore demo decision.',error);
-    }
-  }
-
   async function performExploreRewind() {
     if (!window.SEEN_API || !SEEN_API.getToken()) {
-      alert('Sign in to use Rewind with your SEEN points.');
+      alert('Sign in with your SEEN account to use Rewind.');
       return;
     }
     try {
       await lastExploreActionPromise;
       const result = await SEEN_API.rewind();
-      const profileName = result.action.profileId;
       if (result.action.page === 'explore') {
-        const item = feedCards.find(candidate => candidate._profile && candidate._profile.name === profileName);
-        if (!item) {
-          alert('Your last NOPE was restored. Reopen Explore to see that profile again.');
+        await loadExploreProfiles(result.action.profileId);
+        const sourceCard = cards.find(candidate => candidate._seenProfile && String(candidate._seenProfile.id) === String(result.action.profileId));
+        if (!sourceCard) {
+          alert('Your NOPE was rewound. Refresh Explore to see that member.');
           return;
         }
-        item.dataset.decided = 'false';
-        item.classList.remove('is-liked','is-passed','drag-like','drag-pass');
-        const info = item.querySelector('.profile-preview-info');
-        const oldTag = info && info.querySelector('.profile-preview-demo-tag');
-        if (oldTag) oldTag.textContent = '✦ Demo profile';
-        const records = JSON.parse(localStorage.getItem('seen_explore_decisions') || '[]');
-        const key = 'explore-' + profileName.toLowerCase().replace(/[^a-z0-9]+/g,'-');
-        localStorage.setItem('seen_explore_decisions',JSON.stringify(Array.isArray(records) ? records.filter(entry => entry.id !== key) : []));
-        item.scrollIntoView({behavior:'smooth',block:'start'});
+        openDummyProfile(sourceCard);
+        const restored = feedCards.find(candidate => candidate._profile && String(candidate._profile.id) === String(result.action.profileId));
+        if (restored) restored.scrollIntoView({behavior:'smooth',block:'start'});
         alert('Rewind complete. 100 points used.');
       } else {
-        window.location.href = 'discover.html?rewindProfile=' + encodeURIComponent(profileName);
+        window.location.href = 'discover.html?rewindProfile=' + encodeURIComponent(result.action.profileId);
       }
     } catch (error) {
       alert(error.message || 'Your last swipe could not be rewound.');
@@ -1088,43 +925,59 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
   async function decideOnFeedProfile(item,liked) {
     if (!item || item.dataset.decided === 'true' || item.dataset.processing === 'true') return;
+    if (!window.SEEN_API || !SEEN_API.getToken()) {
+      alert('Sign in with your SEEN account to like or pass on members.');
+      return;
+    }
     item.dataset.processing = 'true';
     const profile = item._profile;
-    if (profile && window.SEEN_API && SEEN_API.getToken()) {
-      try {
-        const result = await SEEN_API.recordDiscoveryAction({
-          page:'explore',
-          profileId:profile.name,
-          action:liked ? 'like' : 'nope'
-        });
-        lastExploreActionPromise = Promise.resolve(result);
-      } catch (error) {
-        item.dataset.processing = 'false';
-        alert(error.message || 'Your swipe could not be confirmed. Please try again.');
-        return;
-      }
+    let result;
+    try {
+      result = await SEEN_API.recordDiscoveryAction({
+        page:'explore',profileId:profile.id,action:liked ? 'like' : 'nope'
+      });
+      lastExploreActionPromise = Promise.resolve(result);
+    } catch (error) {
+      item.dataset.processing = 'false';
+      alert(error.message || 'Your swipe could not be confirmed. Please try again.');
+      return;
     }
     item.dataset.processing = 'false';
     item.dataset.decided = 'true';
     item.classList.remove('drag-like','drag-pass');
     item.classList.add(liked ? 'is-liked' : 'is-passed');
-    if (profile) {
-      saveExploreDecision(profile,liked);
-      const status = document.createElement('span');
-      status.className = 'profile-preview-demo-tag';
-      status.textContent = liked ? '✓ Liked in demo' : 'Nope in demo';
-      const info = item.querySelector('.profile-preview-info');
-      const oldTag = info.querySelector('.profile-preview-demo-tag');
-      if (oldTag) oldTag.replaceWith(status);
+    const sourceCard = item._sourceCard;
+    if (sourceCard) {
+      sourceCard.remove();
+      cards = cards.filter(card => card !== sourceCard);
+      originalOrder = new Map(cards.map((card,index)=>[card,index]));
     }
-
+    if (!liked) {
+      const status = item.querySelector('.profile-preview-demo-tag');
+      if (status) status.textContent = 'Passed';
+    } else if (result.matched) {
+      try {
+        const chat = await SEEN_API.createChatConversation(profile.id);
+        const conversationId = chat && chat.conversation && chat.conversation.id;
+        if (!conversationId) throw new Error('The match was saved, but the chat could not be opened.');
+        window.location.href = 'Texting.html?id=' + encodeURIComponent(profile.id) +
+          '&name=' + encodeURIComponent(profile.name) +
+          '&conversationId=' + encodeURIComponent(conversationId);
+        return;
+      } catch (error) {
+        alert("It's a match! Open Messages to start your conversation.");
+        console.error('Matched chat initialization failed:',error);
+      }
+    } else {
+      const status = item.querySelector('.profile-preview-demo-tag');
+      if (status) status.textContent = '✓ Like sent';
+    }
     const index = feedCards.indexOf(item);
     const next = feedCards.slice(index + 1).find(candidate => candidate.dataset.decided !== 'true');
     window.setTimeout(() => {
       item.classList.remove('is-liked','is-passed');
-      if (next) {
-        next.scrollIntoView({behavior:'smooth',block:'start'});
-      } else {
+      if (next) next.scrollIntoView({behavior:'smooth',block:'start'});
+      else {
         const end = profileFeed.querySelector('.profile-feed-end');
         if (end) end.scrollIntoView({behavior:'smooth',block:'start'});
       }
@@ -1138,6 +991,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const item = document.createElement('article');
     item.className = 'profile-feed-item';
     item._profile = {...profile,photoIndex:0};
+    item._sourceCard = card;
 
     const gallery = document.createElement('div');
     gallery.className = 'profile-gallery';
@@ -1157,7 +1011,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     nameRow.className = 'profile-preview-name-row';
     const name = document.createElement('h2');
     name.className = 'profile-preview-name';
-    name.textContent = profile.name + ', ' + profile.age;
+    name.textContent = profile.age ? profile.name + ', ' + profile.age : profile.name;
     const rating = document.createElement('span');
     rating.className = 'profile-preview-rating';
     rating.textContent = profile.rating || '';
@@ -1170,14 +1024,14 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const distance = document.createElement('p');
     distance.className = 'profile-preview-distance';
     distance.textContent = profile.distance === null
-      ? 'Enable location to see approximate distance'
-      : '~' + Math.round(profile.distance) + ' miles from your area · city estimate';
+      ? 'Distance not available for this profile'
+      : '~' + Math.round(profile.distance) + ' miles away';
     const bio = document.createElement('p');
     bio.className = 'profile-preview-bio';
     bio.textContent = profile.detail.bio;
     const tag = document.createElement('span');
     tag.className = 'profile-preview-demo-tag';
-    tag.textContent = '✦ Demo profile';
+    tag.textContent = 'SEEN member';
 
     const actions = document.createElement('div');
     actions.className = 'profile-feed-actions';
@@ -1277,16 +1131,17 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if (profileOpener && typeof profileOpener.focus === 'function') profileOpener.focus();
   }
 
-  cards.forEach(card => {
+  function bindExploreCard(card) {
     const info = card.querySelector('.card-info');
     const distanceLabel = document.createElement('div');
     distanceLabel.className = 'distance-label';
     distanceLabel.hidden = true;
     info.insertBefore(distanceLabel, info.querySelector('.stats'));
-    const title = card.querySelector('.card-info h2')?.textContent.trim() || 'member';
+    const profile = card._seenProfile;
+    const title = profile ? profile.name + (profile.age ? ', ' + profile.age : '') : 'member';
     card.setAttribute('role','button');
     card.setAttribute('tabindex','0');
-    card.setAttribute('aria-label','Open ' + title + ' demo profile');
+    card.setAttribute('aria-label','Open ' + title + ' profile');
     card.addEventListener('click', () => openDummyProfile(card));
     card.addEventListener('keydown', event => {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -1294,7 +1149,98 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         openDummyProfile(card);
       }
     });
-  });
+  }
+
+  async function loadExploreProfiles() {
+    grid.innerHTML = '';
+    cards = [];
+    originalOrder = new Map();
+    if (!window.SEEN_API || !SEEN_API.isConfigured() || !SEEN_API.getToken()) {
+      const empty = document.createElement('p');
+      empty.className = 'explore-live-empty';
+      empty.textContent = 'Sign in with a verified SEEN account to explore real member profiles.';
+      grid.appendChild(empty);
+      resultCount.textContent = 'Sign in to explore members';
+      return;
+    }
+    const loading = document.createElement('p');
+    loading.className = 'explore-live-empty';
+    loading.textContent = 'Finding verified SEEN members…';
+    grid.appendChild(loading);
+    try {
+      const response = await SEEN_API.getProfiles({limit:100});
+      const members = Array.isArray(response.profiles) ? response.profiles : [];
+      grid.innerHTML = '';
+      members.forEach(member => {
+        const name = member.displayName || member.username || 'SEEN Member';
+        const age = member.age == null ? null : Number(member.age);
+        const photos = member.avatarUrl ? [member.avatarUrl] : [];
+        const created = member.createdAt ? new Date(member.createdAt) : new Date();
+        const profileAgeDays = Number.isNaN(created.getTime()) ? 0 : Math.max(0,Math.floor((Date.now()-created.getTime())/86400000));
+        const ratingText = member.ratingAverage == null ? '' :
+          Number(member.ratingAverage).toFixed(1) + ' ★ (' + Number(member.reviewCount || 0) + ' reviews)';
+        const profile = {
+          id:member.id,name,age,
+          detail:{location:member.location || 'Location not added',bio:member.bio || 'This member has not added a bio yet.',photos},
+          rating:ratingText,ratingAverage:member.ratingAverage == null ? null : Number(member.ratingAverage),
+          reviewCount:Number(member.reviewCount || 0),distance:null,avatar:member.avatarUrl || '',
+          createdAt:member.createdAt || null
+        };
+        const card = document.createElement('div');
+        card.className = 'card-item';
+        card.dataset.heightInches = '0';
+        card.dataset.profileAgeDays = String(profileAgeDays);
+        card.dataset.presenceStatus = 'unknown';
+        card._seenProfile = profile;
+        const inner = document.createElement('div');
+        inner.className = 'card-inner';
+        if (member.avatarUrl) {
+          const image = document.createElement('img');
+          image.src = member.avatarUrl;
+          image.alt = name;
+          image.loading = 'lazy';
+          inner.appendChild(image);
+        }
+        const memberBadge = document.createElement('span');
+        memberBadge.className = 'presence-badge';
+        memberBadge.dataset.status = 'offline';
+        memberBadge.textContent = 'SEEN member';
+        const shade = document.createElement('div');
+        shade.className = 'card-fade';
+        const info = document.createElement('div');
+        info.className = 'card-info';
+        const title = document.createElement('h2');
+        title.textContent = name + (age ? ', ' + age : '');
+        const stats = document.createElement('div');
+        stats.className = 'stats';
+        stats.hidden = !ratingText;
+        stats.textContent = ratingText;
+        info.append(title,stats);
+        inner.append(memberBadge,shade,info);
+        card.appendChild(inner);
+        grid.appendChild(card);
+        cards.push(card);
+        bindExploreCard(card);
+      });
+      originalOrder = new Map(cards.map((card,index)=>[card,index]));
+      if (!cards.length) {
+        const empty = document.createElement('p');
+        empty.className = 'explore-live-empty';
+        empty.textContent = 'No new verified members are available right now. Check back when more people join SEEN.';
+        grid.appendChild(empty);
+      }
+      resultCount.textContent = cards.length + (cards.length === 1 ? ' member found' : ' members found');
+      applyFilters();
+    } catch (error) {
+      grid.innerHTML = '';
+      const failed = document.createElement('p');
+      failed.className = 'explore-live-empty';
+      failed.textContent = error.message || 'Could not load members. Check your connection and try again.';
+      grid.appendChild(failed);
+      resultCount.textContent = 'Members unavailable';
+      console.error('Explore member feed failed:',error);
+    }
+  }
 
   profileClose.addEventListener('click',closeDummyProfile);
   profileModal.addEventListener('click',event => {
@@ -1390,8 +1336,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         (profileAgeFilter.value === 'new' && data.profileAgeDays <= 30) ||
         (profileAgeFilter.value === 'established' && data.profileAgeDays > 30);
       const presenceOk = activityFilter.value === 'any' || data.presence === activityFilter.value;
-      const distanceOk = !viewerLocation ||
-        (data.distanceMiles !== null && data.distanceMiles <= Number(radiusSlider.value));
+      const distanceOk = !viewerLocation || data.distanceMiles === null ||
+        data.distanceMiles <= Number(radiusSlider.value);
       const searchOk = !searchTerm || data.name.includes(searchTerm);
       const show = ageOk && heightOk && ratingOk && reviewsOk && profileAgeOk && presenceOk && distanceOk && searchOk;
       const distanceLabel = card.querySelector('.distance-label');
@@ -1435,7 +1381,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   searchInput?.addEventListener('input', applyFilters);
 
   resetButton.addEventListener('click', function () {
-    minAge.value = 25;
+    minAge.value = 18;
     maxAge.value = 100;
     heightFilter.value = 'any';
     ratingFilter.value = 'any';
@@ -1450,25 +1396,14 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   });
 
   updateAgeLabels();
-  applyFilters();
-
-  const rewindProfileName = new URLSearchParams(window.location.search).get('rewindProfile');
-  if (rewindProfileName) {
-    const targetCard = cards.find(card => {
-      const profile = profileDetailsFromCard(card);
-      return profile && profile.name === rewindProfileName;
-    });
-    if (targetCard) {
-      openDummyProfile(targetCard);
-      const targetItem = feedCards.find(item => item._profile && item._profile.name === rewindProfileName);
-      if (targetItem) {
-        targetItem.dataset.decided = 'false';
-        targetItem.classList.remove('is-liked','is-passed','drag-like','drag-pass');
-        targetItem.scrollIntoView({behavior:'smooth',block:'start'});
-      }
+  loadExploreProfiles().then(() => {
+    const rewindProfileId = new URLSearchParams(window.location.search).get('rewindProfile');
+    if (rewindProfileId) {
+      const targetCard = cards.find(card => card._seenProfile && String(card._seenProfile.id) === String(rewindProfileId));
+      if (targetCard) openDummyProfile(targetCard);
       window.history.replaceState({},'',window.location.pathname);
     }
-  }
+  });
 })();
 </script>
 
