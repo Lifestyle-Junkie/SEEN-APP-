@@ -863,7 +863,7 @@
         const response = await SEEN_API.getProfile(matchId);
         const profile = response && (response.profile || response);
         const gallery = Array.isArray(profile && profile.photos)
-          ? profile.photos.filter(photo => typeof photo === 'string' && /^https?:\\/\\//i.test(photo))
+          ? profile.photos.filter(photo => typeof photo === 'string' && (photo.startsWith('https://') || photo.startsWith('http://')))
           : [];
         const primary = gallery[0] || (profile && profile.avatarUrl) || '';
         if (!primary) return;
