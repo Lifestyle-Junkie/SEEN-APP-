@@ -206,6 +206,71 @@ router.post('/users/:id/points', requirePortalAdmin, async (req, res) => {
 });
 
 
+router.post('/users/:id/points/revoke', requirePortalAdmin, async (req, res) => {
+  const parsed = z.object({
+    amount: z.number().int().min(1).max(1000000),
+    reason: z.string().trim().min(3).max(200),
+    requestId: z.string().uuid()
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Enter a whole-number points amount, a reason, and a valid request ID.' });
+
+  const userResult = await pool.query('SELECT id,email FROM users WHERE id=$1', [req.params.id]);
+  if (!userResult.rowCount) return res.status(404).json({ error: 'Member account not found.' });
+  const target = userResult.rows[0];
+  const idempotencyKey = 'admin-revoke:' + parsed.data.requestId;
+
+  const result = await withTransaction(async client => {
+    const debit = await debitPoints(
+      client, target.id, parsed.data.amount, 'admin_revoke',
+      'Admin points removal: ' + parsed.data.reason,
+      idempotencyKey,
+      { adminUsername: req.portalAdmin.username, reason: parsed.data.reason, requestId: parsed.data.requestId }
+    );
+    if (debit.insufficient) {
+      return { insufficient: true, balance: Number(debit.wallet.balance) };
+    }
+
+    const transactionCheck = await client.query(
+      'SELECT id,amount,category,description,created_at FROM point_transactions WHERE user_id=$1 AND idempotency_key=$2',
+      [target.id, idempotencyKey]
+    );
+    if (!transactionCheck.rowCount || Number(transactionCheck.rows[0].amount) !== -parsed.data.amount) {
+      throw new Error('Points removal was not recorded; transaction rolled back.');
+    }
+
+    const balance = Number(debit.wallet.balance);
+    const duplicate = !debit.debited;
+    if (!duplicate) {
+      await client.query(
+        `INSERT INTO admin_audit_logs
+          (id,actor_user_id,action,target_user_id,metadata,ip_address,user_agent)
+         VALUES ($1,NULL,$2,$3,$4::jsonb,$5,$6)`,
+        [newId(), 'admin.points_revoked', target.id,
+          JSON.stringify({ adminUsername: req.portalAdmin.username, amount: parsed.data.amount, reason: parsed.data.reason, newBalance: balance, transactionId: transactionCheck.rows[0].id, requestId: parsed.data.requestId }),
+          req.ip || null, String(req.get('user-agent') || '').slice(0, 500)]
+      );
+    }
+    return {
+      duplicate,
+      balance,
+      amount: parsed.data.amount,
+      transaction: transactionCheck.rows[0]
+    };
+  });
+
+  if (result.insufficient) {
+    return res.status(409).json({
+      error: 'This member only has ' + result.balance.toLocaleString() + ' points available. No points were removed.',
+      balance: result.balance,
+      availableBalance: result.balance
+    });
+  }
+  return res.status(result.duplicate ? 200 : 201).json({
+    member: { id: target.id, email: target.email },
+    ...result
+  });
+});
+
 router.get('/memberships', requirePortalAdmin, async (_req, res) => {
   const result = await pool.query(`
     SELECT u.id AS user_id,u.email,p.display_name,p.username,
