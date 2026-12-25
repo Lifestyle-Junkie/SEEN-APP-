@@ -780,7 +780,7 @@
     renderContactStatus(presenceIsOnline);
     const headerAvatar = document.querySelector('.chat-title .avatar img');
     if (headerAvatar) {
-      headerAvatar.src = `https://i.pravatar.cc/150?u=${encodeURIComponent(contactName.toLowerCase())}`;
+      headerAvatar.removeAttribute('src');
       headerAvatar.alt = contactName;
     }
     const matchId = urlParams.get('id') || contactName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -804,8 +804,10 @@
     const cachedGallery = readStoredList('seen_demo_profile_gallery').find(item =>
       String(item.id) === String(matchId) || String(item.name || '').toLowerCase() === contactName.toLowerCase()
     ) || null;
-    const contactAvatarUrl = (matchedProfile && matchedProfile.avatar) || (savedChat && savedChat.avatar) || `https://i.pravatar.cc/150?u=${encodeURIComponent(contactName.toLowerCase())}`;
-    const contactProfilePhotoUrl = (matchedProfile && matchedProfile.avatar) || (savedChat && savedChat.avatar) || `https://i.pravatar.cc/500?u=${encodeURIComponent(contactName.toLowerCase())}`;
+    // Don't assign a generated demo/bot avatar to a live member chat. The API gallery
+    // below becomes the source of truth as soon as the contact profile is fetched.
+    let contactAvatarUrl = (matchedProfile && matchedProfile.avatar) || (savedChat && savedChat.avatar) || '';
+    let contactProfilePhotoUrl = contactAvatarUrl;
     let contactPhotoCandidates = (matchedProfile && matchedProfile.photos) || (savedChat && savedChat.photos) || (cachedGallery && cachedGallery.photos) || [];
     if (!Array.isArray(contactPhotoCandidates)) contactPhotoCandidates = [];
     const contactProfilePhotos = contactPhotoCandidates.filter(source =>
@@ -853,6 +855,36 @@
       renderContactProfilePhoto();
     }
     renderContactProfilePhoto();
+
+    async function loadLiveContactProfilePhotos() {
+      if (!window.SEEN_API || !SEEN_API.getToken() ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(matchId))) return;
+      try {
+        const response = await SEEN_API.getProfile(matchId);
+        const profile = response && (response.profile || response);
+        const gallery = Array.isArray(profile && profile.photos)
+          ? profile.photos.filter(photo => typeof photo === 'string' && /^https?:\\/\\//i.test(photo))
+          : [];
+        const primary = gallery[0] || (profile && profile.avatarUrl) || '';
+        if (!primary) return;
+        contactAvatarUrl = primary;
+        contactProfilePhotoUrl = primary;
+        contactPhotoCandidates = gallery.length ? gallery : [primary];
+        contactProfilePhotos.splice(0, contactProfilePhotos.length, ...contactPhotoCandidates);
+        if (headerAvatar) { headerAvatar.src = primary; headerAvatar.alt = contactName; }
+        const contactAvatarImage = document.querySelector('#contact-avatar-trigger img');
+        if (contactAvatarImage) { contactAvatarImage.src = primary; contactAvatarImage.alt = contactName; }
+        renderContactProfilePhoto();
+        document.querySelectorAll('.message .avatar img').forEach(image => {
+          image.src = primary;
+          image.alt = contactName;
+        });
+      } catch (error) {
+        console.warn('Could not load live chat contact photos from SEEN profile.', error.message);
+      }
+    }
+    loadLiveContactProfilePhotos();
+
     profilePhoto.addEventListener('click',() => advanceContactProfilePhoto(1));
     profilePhoto.addEventListener('keydown',event => {
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowRight') {
