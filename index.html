@@ -326,7 +326,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
       </label>
     </div>
     <div class="form-control" id="display-name-wrap" hidden>
-      <input id="auth-display-name" name="displayName" type="text" maxlength="60" autocomplete="name">
+      <input id="auth-display-name" name="displayName" type="text" maxlength="60" autocomplete="name" placeholder="Untitled">
       <label for="auth-display-name">
         <span style="transition-delay:300ms">D</span><span style="transition-delay:250ms">i</span><span style="transition-delay:200ms">s</span><span style="transition-delay:150ms">p</span><span style="transition-delay:100ms">l</span><span style="transition-delay:50ms">a</span><span style="transition-delay:0ms">y</span><span> </span><span style="transition-delay:300ms">N</span><span style="transition-delay:250ms">a</span><span style="transition-delay:200ms">m</span><span style="transition-delay:150ms">e</span>
       </label>
@@ -405,7 +405,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
         ageCheck.hidden = !registering;
         dobInput.required = registering;
         ageConfirm.required = registering;
-        nameInput.required = registering;
+        nameInput.required = false;
         passwordInput.autocomplete = registering ? 'new-password' : 'current-password';
         passwordInput.minLength = 8;
         submitLabel.textContent = registering ? 'CREATE ACCOUNT' : 'LOGIN';
@@ -445,7 +445,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
         if (verificationStage) { busy=true; submitButton.disabled=true; toggleButton.disabled=true; try { const result=await window.SEEN_API.verifyEmailCode({challengeId,code:verificationCode.value.trim()}); window.SEEN_API.saveSession(result.token,result.user); showMessage('Verified. Checking your agreement…',false); const legal=await window.SEEN_API.getAgreementStatus(); window.location.href=legal.accepted?'discover.html':'agreement.html'; } catch(error) { showMessage(error.message || 'Code verification failed.',true); } finally { busy=false; submitButton.disabled=false; toggleButton.disabled=false; } return; }
         const email = emailInput.value.trim().toLowerCase();
         const password = passwordInput.value;
-        const displayName = nameInput.value.trim();
+        const displayName = nameInput.value.trim() || 'Untitled';
         const dateOfBirth = dobInput.value;
         if (mode === 'register' && (!dateOfBirth || !ageConfirm.checked)) {
           showMessage('Enter your date of birth and confirm you are 18 or older.', true); return;
@@ -456,7 +456,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
           if (today.getUTCMonth() < birth.getUTCMonth() || (today.getUTCMonth() === birth.getUTCMonth() && today.getUTCDate() < birth.getUTCDate())) age--;
           if (age < 18 || birth > today) { showMessage('SEEN is 18+ only. You must be at least 18 to register.', true); return; }
         }
-        if (!email || !password || (mode === 'register' && !displayName)) {
+        if (!email || !password) {
           showMessage('Complete all required fields.', true);
           return;
         }
