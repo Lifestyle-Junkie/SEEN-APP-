@@ -62,7 +62,7 @@ router.get('/profiles/:profileId/reviews', async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.profileId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
   const result = await pool.query(
-    `SELECT r.id,r.rating,r.comment,r.created_at,
+    `SELECT r.id,r.reviewer_id,r.rating,r.comment,r.created_at,
             author.display_name AS author_name,author.avatar_url AS author_avatar,
             COALESCE(
               json_agg(json_build_object(
@@ -93,6 +93,7 @@ router.get('/profiles/:profileId/reviews', async (req, res) => {
     })));
     return {
       id: row.id,
+      reviewerId: row.reviewer_id,
       rating: row.rating,
       comment: row.comment,
       author: row.author_name,
@@ -111,7 +112,7 @@ router.post('/', requireAuth, async (req, res) => {
     comment: z.string().trim().min(8).max(1000),
     media: z.array(z.object({
       objectKey: z.string().min(1).max(500),
-      mediaType: z.enum(['photo','voice']),
+      mediaType: z.enum(['photo','voice','video']),
       mimeType: z.string(),
       sizeBytes: z.number().int().positive()
     }).strict()).max(8).default([])
