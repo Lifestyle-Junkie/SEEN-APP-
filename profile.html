@@ -571,6 +571,15 @@
     .identity-separator { padding:0 4px; color:#6e687d; }
     .identity-chips { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
     .identity-chips span { color:#c8c1d8; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.045); border-radius:7px; padding:4px 7px; font-size:8px; font-weight:700; }
+    .profile-rating-summary { margin-top:13px; padding:11px 12px; border:1px solid rgba(248,212,119,.2); border-radius:13px; background:linear-gradient(135deg,rgba(248,212,119,.09),rgba(255,255,255,.025)); }
+    .profile-rating-summary[hidden] { display:none !important; }
+    .profile-rating-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .profile-rating-label { color:#c4b5fd; font-size:8px; font-weight:900; letter-spacing:1.2px; }
+    .profile-rating-top strong { color:#f8d477; font-size:11px; font-weight:900; font-variant-numeric:tabular-nums; }
+    .profile-rating-stars { margin-top:5px; color:#f8d477; font-size:13px; letter-spacing:2px; line-height:1.2; }
+    .profile-rating-track { height:5px; margin-top:8px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.12); }
+    .profile-rating-track span { display:block; width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,#d5a84d,#ffe7a0); transition:width .25s ease; }
+    .profile-rating-summary p { margin-top:6px; color:#9a92a6; font-size:8px; }
     .identity-edit-btn { width:100%; margin-top:16px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; border:1px solid rgba(196,181,253,.22); border-radius:11px; background:rgba(167,139,250,.11); color:#e7e0ff; font-size:9px; font-weight:900; letter-spacing:1.1px; cursor:pointer; }
     .identity-edit-btn span { font-size:15px; line-height:10px; }
     .dashboard-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
@@ -820,6 +829,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
               <p>Florida <span class="identity-separator">•</span> Your personal space</p>
               <div class="identity-chips"><span>Member profile</span><span>On SEEN</span></div>
             </div>
+          </div>
+          <div class="profile-rating-summary" id="profile-rating-summary" hidden aria-live="polite">
+            <div class="profile-rating-top"><span class="profile-rating-label">SEEN RATING</span><strong id="profile-rating-value">— / 5</strong></div>
+            <div class="profile-rating-stars" id="profile-rating-stars" aria-hidden="true">☆☆☆☆☆</div>
+            <div class="profile-rating-track" role="progressbar" id="profile-rating-progress" aria-label="Average review rating" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span id="profile-rating-fill"></span></div>
+            <p id="profile-rating-count">Based on 0 verified reviews</p>
           </div>
           <button class="identity-edit-btn" type="button" data-jump="profile-editor">EDIT PROFILE <span>↗</span></button>
         </section>
@@ -1199,6 +1214,26 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if (previewName) previewName.textContent = name + (currentProfileAge ? ', ' + currentProfileAge : '');
   }
 
+  function renderProfileRating(profile) {
+    const panel = byId('profile-rating-summary');
+    if (!panel) return;
+    const count = Number(profile && profile.reviewCount || 0);
+    const average = profile && profile.ratingAverage != null ? Number(profile.ratingAverage) : NaN;
+    if (!count || !Number.isFinite(average) || average < 1 || average > 5) {
+      panel.hidden = true;
+      return;
+    }
+    const rounded = Math.max(1,Math.min(5,Math.round(average)));
+    byId('profile-rating-value').textContent = average.toFixed(1) + ' / 5';
+    byId('profile-rating-stars').textContent = '★'.repeat(rounded) + '☆'.repeat(5-rounded);
+    byId('profile-rating-fill').style.width = (average / 5 * 100) + '%';
+    const progress = byId('profile-rating-progress');
+    progress.setAttribute('aria-valuenow',average.toFixed(1));
+    progress.setAttribute('aria-valuetext',average.toFixed(1) + ' out of 5 based on ' + count + ' reviews');
+    byId('profile-rating-count').textContent = 'Based on ' + count.toLocaleString() + (count === 1 ? ' verified review' : ' verified reviews');
+    panel.hidden = false;
+  }
+
   function renderMembership() {
     const membership = pointsWallet && pointsWallet.membership ? pointsWallet.membership : null;
     const plan = membership && String(membership.plan || '').toLowerCase();
@@ -1398,6 +1433,13 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       currentProfileAge = profile.age || null;
       if (displayNameInput) displayNameInput.value = String(profile.displayName || 'Untitled').trim() || 'Untitled';
       renderProfileName();
+      try {
+        const ratedProfile = await SEEN_API.getMyProfile();
+        renderProfileRating(ratedProfile.profile || null);
+      } catch (ratingError) {
+        console.warn('Could not load the profile review rating.',ratingError);
+        renderProfileRating(null);
+      }
       if (bioText) {
         bioText.textContent = String(profile.bio || '');
         try { localStorage.setItem(KEYS.bio, bioText.textContent); } catch (error) {}
