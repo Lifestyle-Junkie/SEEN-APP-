@@ -352,7 +352,13 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const avatar=document.createElement('img');
     avatar.className='notif-avatar';
     avatar.alt='';
-    avatar.src=match.avatar_url || ('https://i.pravatar.cc/150?u='+encodeURIComponent(match.member_id));
+    if (match.avatar_url) {
+      avatar.src=match.avatar_url;
+    } else {
+      // Don't show a generated demo/AI-looking portrait for a real SEEN member.
+      avatar.hidden=true;
+      avatar.alt='';
+    }
     const content=document.createElement('div');
     content.className='notif-content';
     const name=document.createElement('div');
