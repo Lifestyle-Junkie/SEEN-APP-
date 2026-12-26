@@ -115,8 +115,9 @@ router.get('/profiles/:profileId/reviews', async (req, res) => {
       id: item.id,
       url: s3 ? await getSignedUrl(s3, new GetObjectCommand({
         Bucket: config.S3_BUCKET,
-        Key: item.objectKey
-      }), { expiresIn: 900 }) : null,
+        Key: item.objectKey,
+        ResponseContentType: item.mimeType
+      }), { expiresIn: 3600 }) : null,
       mediaType: item.mediaType,
       mimeType: item.mimeType,
       sizeBytes: item.sizeBytes
