@@ -1056,8 +1056,19 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         const audio = document.createElement('audio');
         audio.className = 'discover-review-audio';
         audio.controls = true;
-        audio.preload = 'none';
+        audio.preload = 'metadata';
+        const voiceItem = reviewMedia.find(item => item && item.mediaType === 'voice' && typeof item.url === 'string');
+        if (voiceItem && voiceItem.mimeType) audio.setAttribute('type', voiceItem.mimeType);
         audio.src = voiceSource;
+        audio.addEventListener('error', () => {
+          const error = document.createElement('span');
+          error.className = 'discover-review-copy';
+          error.textContent = 'This voice memo could not be played. Try reopening the profile to refresh its media link.';
+          if (!audio.dataset.errorShown) {
+            audio.dataset.errorShown = '1';
+            media.appendChild(error);
+          }
+        });
         media.append(mediaTitle,audio);
         item.appendChild(media);
       }
