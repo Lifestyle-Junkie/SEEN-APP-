@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -55,6 +55,36 @@ router.post('/reviews/media/upload-url', requireAuth, async (req, res) => {
     objectKey: key,
     requiredHeaders: { 'Content-Type': parsed.data.mimeType },
     expiresIn: 300
+  });
+});
+
+router.post('/reviews/media/upload', requireAuth, express.raw({ type: Object.keys(fileTypes), limit: '31mb' }), async (req, res) => {
+  if (!s3) return res.status(503).json({ error: 'Review media storage is not configured yet.' });
+  const mimeType = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  const allowed = fileTypes[mimeType];
+  if (!allowed) return res.status(415).json({ error: 'That file type is not supported.' });
+  if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+    return res.status(400).json({ error: 'Choose a review attachment before uploading.' });
+  }
+  const limit = allowed.mediaType === 'photo'
+    ? config.S3_MAX_PHOTO_BYTES
+    : allowed.mediaType === 'voice'
+      ? config.S3_MAX_AUDIO_BYTES
+      : config.S3_MAX_VIDEO_BYTES;
+  if (req.body.length > limit) return res.status(413).json({ error: 'That file is larger than the allowed limit.' });
+
+  const key = `members/${req.user.id}/reviews/${newId()}.${allowed.extension}`;
+  await s3.send(new PutObjectCommand({
+    Bucket: config.S3_BUCKET,
+    Key: key,
+    Body: req.body,
+    ContentType: mimeType
+  }));
+  return res.status(201).json({
+    objectKey: key,
+    mediaType: allowed.mediaType,
+    mimeType,
+    sizeBytes: req.body.length
   });
 });
 
