@@ -324,18 +324,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         <input type="text" id="searchInput" placeholder="Search" />
       </div>
       <div id="chatSyncStatus" style="display:none;margin:0 0 14px;padding:10px 12px;border:1px solid rgba(255,69,58,.35);border-radius:12px;color:#ff9b95;font-size:12px;"></div>
-      <div id="tileWrapper">
-        <div data-href="Texting.html?name=Ella" class="chat-tile">
-          <div class="chat-tile-inner">
-            <div class="selection-circle"></div>
-            <img class="avatar" src="https://i.pravatar.cc/150?u=ella">
-            <div class="chat-info">
-              <div class="chat-name">EllaWithAVeryLongNameThatShouldNotBreakTheBubbleOnMobile</div>
-              <div class="chat-preview">This is a super long preview message to test overflow behavior on small mobile screens without escaping the rounded card</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div id="tileWrapper" aria-live="polite"></div>
     </div>
     <div id="requestOverlay">
       <div class="header-row">
