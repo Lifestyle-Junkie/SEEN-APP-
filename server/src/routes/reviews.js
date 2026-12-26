@@ -41,6 +41,9 @@ router.post('/reviews/media/upload-url', requireAuth, async (req, res) => {
   const allowed = fileTypes[parsed.data.mimeType];
   if (!allowed || allowed.mediaType !== parsed.data.mediaType) return res.status(415).json({ error: 'That file type is not supported.' });
   const limit = parsed.data.mediaType === 'photo' ? config.S3_MAX_PHOTO_BYTES : parsed.data.mediaType === 'voice' ? config.S3_MAX_AUDIO_BYTES : config.S3_MAX_VIDEO_BYTES;
+  if (parsed.data.mediaType === 'voice' && parsed.data.sizeBytes < 512) {
+    return res.status(400).json({ error: 'The voice memo contains no usable audio. Please record it again.' });
+  }
   if (parsed.data.sizeBytes > limit) return res.status(413).json({ error: 'That file is larger than the allowed limit.' });
 
   const key = `members/${req.user.id}/reviews/${newId()}.${allowed.extension}`;
@@ -71,6 +74,9 @@ router.post('/reviews/media/upload', requireAuth, express.raw({ type: Object.key
     : allowed.mediaType === 'voice'
       ? config.S3_MAX_AUDIO_BYTES
       : config.S3_MAX_VIDEO_BYTES;
+  if (allowed.mediaType === 'voice' && req.body.length < 512) {
+    return res.status(400).json({ error: 'The voice memo contains no usable audio. Please record it again.' });
+  }
   if (req.body.length > limit) return res.status(413).json({ error: 'That file is larger than the allowed limit.' });
 
   const key = `members/${req.user.id}/reviews/${newId()}.${allowed.extension}`;
@@ -111,7 +117,12 @@ router.get('/profiles/:profileId/reviews', async (req, res) => {
     [parsed.data]
   );
   const reviews = await Promise.all(result.rows.map(async row => {
-    const media = await Promise.all((row.media || []).map(async item => ({
+    // Earlier recorder builds saved 5-byte WebM headers without audio frames.
+    // Omit those damaged voice records instead of showing a player that can only fail.
+    const validMedia = (row.media || []).filter(item =>
+      item.mediaType !== 'voice' || Number(item.sizeBytes) >= 512
+    );
+    const media = await Promise.all(validMedia.map(async item => ({
       id: item.id,
       url: s3 ? await getSignedUrl(s3, new GetObjectCommand({
         Bucket: config.S3_BUCKET,
@@ -159,8 +170,9 @@ router.post('/reviews', requireAuth, async (req, res) => {
     for (const item of parsed.data.media) {
       const type = fileTypes[item.mimeType];
       const limit = item.mediaType === 'photo' ? config.S3_MAX_PHOTO_BYTES : item.mediaType === 'voice' ? config.S3_MAX_AUDIO_BYTES : config.S3_MAX_VIDEO_BYTES;
-      if (!type || type.mediaType !== item.mediaType || item.sizeBytes > limit) {
-        return res.status(400).json({ error: 'One of the review attachments is invalid.' });
+      if (!type || type.mediaType !== item.mediaType || item.sizeBytes > limit ||
+          (item.mediaType === 'voice' && item.sizeBytes < 512)) {
+        return res.status(400).json({ error: 'One of the review attachments is invalid or contains no usable audio.' });
       }
       const head = await s3.send(new HeadObjectCommand({ Bucket: config.S3_BUCKET, Key: item.objectKey }));
       if (!head.ContentLength || head.ContentLength !== item.sizeBytes || head.ContentType !== item.mimeType) {
