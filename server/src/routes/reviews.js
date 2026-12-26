@@ -29,7 +29,7 @@ const fileTypes = {
   'video/quicktime': { extension: 'mov', mediaType: 'video' }
 };
 
-router.post('/media/upload-url', requireAuth, async (req, res) => {
+router.post('/reviews/media/upload-url', requireAuth, async (req, res) => {
   if (!s3) return res.status(503).json({ error: 'Review media storage is not configured yet.' });
   const parsed = z.object({
     mimeType: z.string(),
@@ -105,7 +105,7 @@ router.get('/profiles/:profileId/reviews', async (req, res) => {
   return res.json({ reviews });
 });
 
-router.post('/', requireAuth, async (req, res) => {
+router.post('/reviews', requireAuth, async (req, res) => {
   const schema = z.object({
     matchId: z.string().uuid(),
     rating: z.number().int().min(1).max(5),
