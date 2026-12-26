@@ -1544,14 +1544,16 @@
     async function uploadLiveReviewMedia(blob, mediaType) {
       const mimeType = String(blob.type || '').split(';')[0].toLowerCase();
       if (!mimeType) throw new Error('A review attachment is missing its file type.');
-      const signed = await SEEN_API.createReviewMediaUploadUrl({mimeType,sizeBytes:blob.size,mediaType});
-      const uploaded = await fetch(signed.uploadUrl, {
-        method: 'PUT',
-        headers: signed.requiredHeaders || {'Content-Type': mimeType},
-        body: blob
-      });
-      if (!uploaded.ok) throw new Error('A review attachment could not be uploaded. Please try again.');
-      return {objectKey:signed.objectKey,mediaType,mimeType,sizeBytes:blob.size};
+      const uploaded = await SEEN_API.uploadReviewMedia(blob, mimeType);
+      if (!uploaded || uploaded.mediaType !== mediaType || !uploaded.objectKey) {
+        throw new Error('SEEN could not verify the uploaded review attachment. Please try again.');
+      }
+      return {
+        objectKey: uploaded.objectKey,
+        mediaType: uploaded.mediaType,
+        mimeType: uploaded.mimeType || mimeType,
+        sizeBytes: Number(uploaded.sizeBytes) || blob.size
+      };
     }
 
     if (submitMeetReview) submitMeetReview.addEventListener('click', async function () {
