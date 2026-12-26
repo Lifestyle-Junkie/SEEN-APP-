@@ -1491,11 +1491,20 @@
 
     function showReviewVoicePreview(blob) {
       if (reviewVoiceUrl) URL.revokeObjectURL(reviewVoiceUrl);
+      if (!blob || blob.size < 512) {
+        reviewVoiceBlob = null;
+        reviewVoicePreview.removeAttribute('src');
+        reviewVoicePreview.hidden = true;
+        reviewRecordStatus.textContent = 'No audio was captured. Please record again and speak for at least a second.';
+        return false;
+      }
       reviewVoiceBlob = blob;
       reviewVoiceUrl = URL.createObjectURL(blob);
       reviewVoicePreview.src = reviewVoiceUrl;
       reviewVoicePreview.hidden = false;
-      reviewRecordStatus.textContent = 'Voice memo ready. You can listen before submitting.';
+      reviewVoicePreview.load();
+      reviewRecordStatus.textContent = 'Voice memo ready. Listen to it before submitting.';
+      return true;
     }
 
     if (recordReviewVoiceButton) recordReviewVoiceButton.addEventListener('click', async () => {
@@ -1513,30 +1522,65 @@
       }
       try {
         releaseReviewMicrophone();
-        reviewMediaStream = await navigator.mediaDevices.getUserMedia({audio:true});
-        reviewAudioChunks = [];
-        const options = {};
-        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm')) {
-          options.mimeType = 'audio/webm';
-        }
-        reviewRecorder = new MediaRecorder(reviewMediaStream, options);
-        reviewRecorder.addEventListener('dataavailable', event => {
-          if (event.data && event.data.size) reviewAudioChunks.push(event.data);
+        reviewMediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
         });
-        reviewRecorder.addEventListener('stop', () => {
-          const type = reviewRecorder.mimeType || 'audio/webm';
+        reviewAudioChunks = [];
+
+        // iOS Safari/WebView playback is most reliable with MP4/AAC. Use WebM/Opus
+        // only on browsers that do not advertise MP4 recording support.
+        const preferredTypes = [
+          'audio/mp4',
+          'audio/mp4;codecs=mp4a.40.2',
+          'audio/webm;codecs=opus',
+          'audio/webm',
+          'audio/ogg;codecs=opus'
+        ];
+        const supportedType = preferredTypes.find(type =>
+          MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type)
+        );
+        const options = supportedType ? {mimeType:supportedType} : {};
+        const activeRecorder = new MediaRecorder(reviewMediaStream, options);
+        reviewRecorder = activeRecorder;
+
+        activeRecorder.addEventListener('dataavailable', event => {
+          if (event.data && event.data.size > 0) reviewAudioChunks.push(event.data);
+        });
+        activeRecorder.addEventListener('error', event => {
+          console.error('Review voice recorder failed:', event.error || event);
+          reviewRecordStatus.textContent = 'The microphone recording failed. Please try again.';
+          releaseReviewMicrophone();
+          recordReviewVoiceButton.classList.remove('is-recording');
+          recordReviewVoiceButton.textContent = '● Record again';
+        });
+        activeRecorder.addEventListener('stop', () => {
+          const chunkType = reviewAudioChunks.find(chunk => chunk.type)?.type || '';
+          const type = String(activeRecorder.mimeType || chunkType || 'audio/mp4').split(';')[0].toLowerCase();
           const blob = new Blob(reviewAudioChunks,{type});
           releaseReviewMicrophone();
-          if (blob.size) showReviewVoicePreview(blob);
-          else reviewRecordStatus.textContent = 'No audio was captured. Try recording again.';
+          reviewRecorder = null;
+          recordReviewVoiceButton.classList.remove('is-recording');
+          recordReviewVoiceButton.textContent = '● Record again';
+          if (!showReviewVoicePreview(blob)) {
+            alert('SEEN did not capture any usable audio. Please record again and speak for at least a second.');
+          }
         }, {once:true});
-        reviewRecorder.start();
+
+        // Periodic chunks avoid ending up with only the tiny container header when
+        // a mobile browser does not flush a complete recording on stop.
+        activeRecorder.start(1000);
         recordReviewVoiceButton.classList.add('is-recording');
         recordReviewVoiceButton.textContent = '■ Stop recording';
-        reviewRecordStatus.textContent = 'Recording… select Stop recording when finished.';
+        reviewRecordStatus.textContent = 'Recording… speak for a moment, then select Stop recording.';
       } catch (error) {
         releaseReviewMicrophone();
+        reviewRecorder = null;
         reviewRecordStatus.textContent = 'Microphone access was not granted.';
+        console.error('Could not start review voice recording:',error);
         alert('Could not access the microphone. Check your browser permissions and try again.');
       }
     });
@@ -1544,6 +1588,9 @@
     async function uploadLiveReviewMedia(blob, mediaType) {
       const mimeType = String(blob.type || '').split(';')[0].toLowerCase();
       if (!mimeType) throw new Error('A review attachment is missing its file type.');
+      if (mediaType === 'voice' && blob.size < 512) {
+        throw new Error('The voice memo contains no usable audio. Please record it again before submitting.');
+      }
       const uploaded = await SEEN_API.uploadReviewMedia(blob, mimeType);
       if (!uploaded || uploaded.mediaType !== mediaType || !uploaded.objectKey) {
         throw new Error('SEEN could not verify the uploaded review attachment. Please try again.');
