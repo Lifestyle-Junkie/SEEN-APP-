@@ -206,6 +206,7 @@
     revealProfileViewer: viewId => request('/api/profiles/me/views/' + encodeURIComponent(viewId) + '/reveal', { method: 'POST' }),
     getReviews: id => request('/api/profiles/' + encodeURIComponent(id) + '/reviews'),
     createReviewMediaUploadUrl: data => request('/api/reviews/media/upload-url', { method: 'POST', body: JSON.stringify(data) }),
+    uploadReviewMedia: (blob,mimeType) => request('/api/reviews/media/upload', { method: 'POST', headers: { 'Content-Type': mimeType }, body: blob }),
     createReview: data => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
     getWallet: () => isGuestMode() ? Promise.resolve(guestGetWallet()) : request('/api/points/wallet'),
     chargeLocalAI: async (action, requestId) => {
