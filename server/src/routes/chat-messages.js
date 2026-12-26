@@ -1,5 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { config } from '../config.js';
 import { pool } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
@@ -7,6 +10,30 @@ import { chatCollection } from '../firebase.js';
 
 const router = Router();
 router.use(requireAuth);
+const mediaS3 = config.objectStorageEnabled ? new S3Client({
+  endpoint: config.S3_ENDPOINT,
+  region: config.S3_REGION,
+  forcePathStyle: config.S3_FORCE_PATH_STYLE,
+  credentials: { accessKeyId: config.S3_ACCESS_KEY_ID, secretAccessKey: config.S3_SECRET_ACCESS_KEY }
+}) : null;
+
+async function firstProfilePhotoUrl(userId, fallbackUrl) {
+  if (!mediaS3 || !userId) return fallbackUrl || null;
+  try {
+    const photo = await pool.query(
+      'SELECT object_key FROM profile_photos WHERE user_id=$1 ORDER BY position ASC LIMIT 1',
+      [userId]
+    );
+    if (!photo.rowCount) return fallbackUrl || null;
+    return await getSignedUrl(mediaS3, new GetObjectCommand({
+      Bucket: config.S3_BUCKET,
+      Key: photo.rows[0].object_key
+    }), { expiresIn: 900 });
+  } catch (error) {
+    console.warn('[SEEN_CHAT_AVATAR] Could not sign the member profile photo:', error?.message || error);
+    return fallbackUrl || null;
+  }
+}
 const iso = value => value?.toDate ? value.toDate().toISOString() : (value || new Date().toISOString());
 const messageCollection = id => chatCollection.doc(id).collection('messages');
 const chatLog = (event, fields = {}) => console.log('[SEEN_CHAT_SYNC]', JSON.stringify({
@@ -31,9 +58,10 @@ router.get('/conversations', async (req,res) => {
     const profile=await pool.query('SELECT username,display_name,avatar_url FROM profiles WHERE user_id=$1',[otherId]);
     const latest=await messageCollection(doc.id).orderBy('created_at','desc').limit(1).get();
     const m=latest.empty?null:latest.docs[0].data();
+    const avatarUrl=await firstProfilePhotoUrl(otherId,profile.rows[0]?.avatar_url||null);
     return {id:doc.id,updated_at:iso(data.updated_at),other_user_id:otherId,
       username:profile.rows[0]?.username||'',display_name:profile.rows[0]?.display_name||'',
-      avatar_url:profile.rows[0]?.avatar_url||null,latest_message:m?.body||null,latest_message_at:m?iso(m.created_at):null};
+      avatar_url:avatarUrl,latest_message:m?.body||null,latest_message_at:m?iso(m.created_at):null};
   }));
   conversations.sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
   return res.json({conversations});
