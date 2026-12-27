@@ -286,6 +286,7 @@
     completePointGame: data => isGuestMode() ? Promise.resolve(guestCompleteGame(data)) : request('/api/points/games/complete', { method: 'POST', body: JSON.stringify(data) }),
     getChatConversations: () => request('/api/chat/conversations'),
     createChatConversation: otherUserId => request('/api/chat/conversations', { method: 'POST', body: JSON.stringify({otherUserId}) }),
+    openChatConversation: (otherUserId, conversationId) => request('/api/chat/open', { method: 'POST', body: JSON.stringify({otherUserId, ...(conversationId ? {conversationId} : {})}) }),
     getChatMessages: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/messages'),
     markChatRead: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/read', { method: 'POST' }),
     deleteChatConversation: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/delete', { method: 'POST' }),
