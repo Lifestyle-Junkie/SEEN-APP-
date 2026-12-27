@@ -218,6 +218,15 @@ router.post('/jobs', aiLimiter, async (req,res,next) => {
 
     const userId=req.user?.id;
     if(!userId) return res.status(401).json({error:'Sign in to use SEEN AI and keep your generation available while you browse.'});
+    const jobId=data.requestId;
+    const jobRef=aiGenerationCollection.doc(jobId);
+    const existingJob=await jobRef.get();
+    if(existingJob.exists) {
+      const existingData=existingJob.data();
+      if(existingData.owner_id!==userId) return res.status(404).json({error:'SEEN AI generation was not found.'});
+      return res.status(202).json({jobId,status:existingData.status});
+    }
+
     const price=actionConfig[data.action];
     const idempotencyKey='seen-ai:'+userId+':'+data.requestId;
     const previousRequest=await pool.query(
@@ -229,15 +238,6 @@ router.post('/jobs', aiLimiter, async (req,res,next) => {
     const currentWallet=await withTransaction(client=>ensureWallet(client,userId));
     if(Number(currentWallet.balance)<price.cost) {
       return res.status(402).json({error:'You need '+price.cost+' points for this SEEN AI action.',balance:Number(currentWallet.balance),required:price.cost});
-    }
-
-    const jobId=data.requestId;
-    const jobRef=aiGenerationCollection.doc(jobId);
-    const existingJob=await jobRef.get();
-    if(existingJob.exists) {
-      const existingData=existingJob.data();
-      if(existingData.owner_id!==userId) return res.status(404).json({error:'SEEN AI generation was not found.'});
-      return res.status(202).json({jobId,status:existingData.status});
     }
 
     const activeJobs=await aiGenerationCollection.where('owner_id','==',userId).limit(20).get();
