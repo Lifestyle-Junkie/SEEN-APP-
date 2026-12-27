@@ -402,15 +402,17 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
       function hide(){
         if(!splash)return;
         splash.classList.add('is-leaving');
-        window.setTimeout(()=>splash.remove(),280);
+        splash.setAttribute('aria-hidden','true');
       }
       window.showSeenLaunchSplash=function(){
-        if(!splash||!document.body.contains(splash))return;
+        if(!splash)return;
         window.clearTimeout(hideTimer);
         splash.classList.remove('is-leaving');
+        splash.setAttribute('aria-hidden','false');
       };
       window.hideSeenLaunchSplash=hide;
-      const hasSession=Boolean(localStorage.getItem('seen_api_token'));
+      let hasSession=false;
+      try{hasSession=Boolean(localStorage.getItem('seen_api_token'));}catch(error){}
       // New visitors see a brief brand reveal before the sign-in form appears.
       // Returning members remain on the splash while the saved session is verified.
       if(!hasSession)hideTimer=window.setTimeout(hide,680);
