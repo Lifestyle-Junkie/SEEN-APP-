@@ -997,9 +997,12 @@
     function startContactPresencePolling() {
       if (contactPresencePollTimer) clearInterval(contactPresencePollTimer);
       void refreshContactPresence();
+      // Poll frequently so status changes appear in the open conversation without
+      // requiring the user to leave and reopen the chat. Server presence expiry
+      // determines when a disconnected/backgrounded contact becomes Offline.
       contactPresencePollTimer = window.setInterval(() => {
         if (!document.hidden) void refreshContactPresence();
-      }, 20000);
+      }, 3000);
     }
 
     window.addEventListener('focus', () => { void refreshContactPresence(); });
@@ -1982,7 +1985,7 @@
     function setChatSyncStatus(status, details = {}) {
       const user = window.SEEN_API && SEEN_API.getUser();
       if (status === 'CONNECTING') renderContactStatus(null, 'Connecting · ' + String(details.stage || railwayRestoreStage || 'STARTING').replace(/_/g, ' ').toLowerCase());
-      else if (status === 'CONNECTED') renderContactStatus(null, 'Chat ready · checking status');
+      // Chat sync readiness is internal; keep the contact status UI focused on Online/Offline only.
       console.info('[SEEN CHAT SYNC]', {
         status,
         guestUserId: user && user.id || null,
