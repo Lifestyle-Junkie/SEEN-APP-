@@ -502,80 +502,142 @@ router.get('/events', (req, res) => {
   res.flushHeaders?.();
 
   let closed = false;
+  let cursorsReady = false;
+  let seedingCursors = false;
   const lastDeliveredMessageByConversation = new Map();
-  const inFlightByConversation = new Map();
+  const pendingConversations = new Map();
+  const drainingConversations = new Set();
+  const bufferedInitialChanges = new Map();
+
   const send = (event, payload) => {
     if (closed || res.destroyed || res.writableEnded) return;
-    res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+    res.write(`event: ${event}\\ndata: ${JSON.stringify(payload)}\\n\\n`);
   };
   send('connected', { connected: true });
 
   const keepAlive = setInterval(() => {
-    if (!closed && !res.destroyed) res.write(': keep-alive\n\n');
+    if (!closed && !res.destroyed) res.write(': keep-alive\\n\\n');
   }, 25000);
 
-  const deliverConversationMessages = async (conversationId, conversationData) => {
-    if (closed) return;
-    if (inFlightByConversation.has(conversationId)) return inFlightByConversation.get(conversationId);
-    const task = (async () => {
+  const drainConversation = async conversationId => {
+    while (!closed && pendingConversations.has(conversationId)) {
+      const conversationData = pendingConversations.get(conversationId);
+      pendingConversations.delete(conversationId);
       const messageRef = messageCollection(conversationId);
-      let query = messageRef.orderBy('created_at', 'asc').limit(2000);
-      const lastDelivered = lastDeliveredMessageByConversation.get(conversationId);
-      if (lastDelivered) query = messageRef.orderBy('created_at', 'asc').startAfter(lastDelivered).limit(2000);
-      const freshMessages = await query.get();
-      for (const messageDoc of freshMessages.docs) {
-        if (closed) break;
-        const rawMessage = messageDoc.data();
-        const otherUserId = (conversationData.participants || []).find(id => id !== req.user.id) || null;
-        let senderName = 'SEEN member';
-        if (rawMessage.sender_id === req.user.id) {
-          senderName = req.user.display_name || req.user.username || 'You';
-        } else {
-          const sender = await pool.query(
-            'SELECT display_name,username FROM profiles WHERE user_id=$1',
-            [rawMessage.sender_id]
-          );
-          senderName = sender.rows[0]?.display_name || sender.rows[0]?.username || 'SEEN member';
+
+      // Drain in pages. The document cursor, rather than a timestamp boundary,
+      // safely handles multiple messages written within the same millisecond.
+      while (!closed) {
+        let query = messageRef.orderBy('created_at', 'asc').limit(2000);
+        const lastDelivered = lastDeliveredMessageByConversation.get(conversationId);
+        if (lastDelivered) {
+          query = messageRef.orderBy('created_at', 'asc').startAfter(lastDelivered).limit(2000);
         }
-        const createdAt = rawMessage.created_at?.toDate ? rawMessage.created_at.toDate().toISOString() : rawMessage.created_at;
-        const message = {
-          ...rawMessage,
-          created_at: createdAt,
-          edited_at: rawMessage.edited_at
-            ? (rawMessage.edited_at?.toDate ? rawMessage.edited_at.toDate().toISOString() : rawMessage.edited_at)
-            : null
-        };
-        send('message', {
-          conversationId,
-          senderId: rawMessage.sender_id,
-          senderName,
-          otherUserId: rawMessage.sender_id === req.user.id ? otherUserId : rawMessage.sender_id,
-          unreadCount: Number((conversationData.unread_counts || {})[req.user.id] || 0),
-          message
-        });
-        lastDeliveredMessageByConversation.set(conversationId, messageDoc);
+        const freshMessages = await query.get();
+        if (freshMessages.empty) break;
+
+        for (const messageDoc of freshMessages.docs) {
+          if (closed) break;
+          const rawMessage = messageDoc.data();
+          const otherUserId = (conversationData.participants || []).find(id => id !== req.user.id) || null;
+          let senderName = 'SEEN member';
+          if (rawMessage.sender_id === req.user.id) {
+            senderName = req.user.display_name || req.user.username || 'You';
+          } else {
+            const sender = await pool.query(
+              'SELECT display_name,username FROM profiles WHERE user_id=$1',
+              [rawMessage.sender_id]
+            );
+            senderName = sender.rows[0]?.display_name || sender.rows[0]?.username || 'SEEN member';
+          }
+
+          const message = {
+            ...rawMessage,
+            created_at: iso(rawMessage.created_at),
+            edited_at: rawMessage.edited_at ? iso(rawMessage.edited_at) : null
+          };
+          send('message', {
+            conversationId,
+            senderId: rawMessage.sender_id,
+            senderName,
+            otherUserId: rawMessage.sender_id === req.user.id ? otherUserId : rawMessage.sender_id,
+            unreadCount: Number((conversationData.unread_counts || {})[req.user.id] || 0),
+            message
+          });
+          lastDeliveredMessageByConversation.set(conversationId, messageDoc);
+        }
+
+        if (freshMessages.size < 2000) break;
       }
-    })().finally(() => inFlightByConversation.delete(conversationId));
-    inFlightByConversation.set(conversationId, task);
-    return task;
+    }
   };
 
-  // A Firestore snapshot can be delivered before the initial client-side history
-  // request completes. Track a cursor per thread and serialize each drain so that
-  // quick consecutive messages are never collapsed by timestamp comparisons.
+  const scheduleDrain = (conversationId, conversationData) => {
+    pendingConversations.set(conversationId, conversationData);
+    if (drainingConversations.has(conversationId)) return;
+    drainingConversations.add(conversationId);
+    void drainConversation(conversationId)
+      .catch(error => {
+        console.error('[SEEN_CHAT_STREAM] Could not forward a message update:', error?.message || error);
+        send('stream-error', { error: 'A live chat update could not be delivered. The conversation history remains saved.' });
+      })
+      .finally(() => {
+        drainingConversations.delete(conversationId);
+        // A new Firestore snapshot may have arrived while the previous page was
+        // being read. Start another drain so that no update is stranded in queue.
+        if (!closed && pendingConversations.has(conversationId)) {
+          scheduleDrain(conversationId, pendingConversations.get(conversationId));
+        }
+      });
+  };
+
   const unsubscribe = chatCollection
     .where('participants', 'array-contains', req.user.id)
     .onSnapshot(snapshot => {
+      if (!cursorsReady) {
+        // Do not replay a member's entire message history when a tab reconnects.
+        // Establish each thread's cursor at the latest message that existed at
+        // this snapshot. Messages written after that conversation update remain
+        // beyond the cursor and are forwarded after initialization.
+        snapshot.docs.forEach(doc => {
+          bufferedInitialChanges.set(doc.id, doc.data());
+        });
+        if (snapshot.metadata?.fromCache || seedingCursors) return;
+
+        seedingCursors = true;
+        const baseline = new Map(snapshot.docs.map(doc => [doc.id, millis(doc.data().updated_at)]));
+        void Promise.all(snapshot.docs.map(async doc => {
+          const updatedAt = doc.data().updated_at;
+          let latestQuery = messageCollection(doc.id).orderBy('created_at', 'desc').limit(1);
+          if (updatedAt) {
+            latestQuery = messageCollection(doc.id)
+              .where('created_at', '<=', updatedAt)
+              .orderBy('created_at', 'desc')
+              .limit(1);
+          }
+          const latest = await latestQuery.get();
+          if (!latest.empty) lastDeliveredMessageByConversation.set(doc.id, latest.docs[0]);
+          else lastDeliveredMessageByConversation.set(doc.id, null);
+        })).then(() => {
+          cursorsReady = true;
+          send('ready', { connected: true });
+          for (const [conversationId, data] of bufferedInitialChanges) {
+            const before = baseline.get(conversationId) || 0;
+            if (millis(data.updated_at) > before) scheduleDrain(conversationId, data);
+          }
+          bufferedInitialChanges.clear();
+        }).catch(error => {
+          console.error('[SEEN_CHAT_STREAM] Could not initialize message cursors:', error?.message || error);
+          send('stream-error', { error: 'The live chat connection could not load its starting point.' });
+          res.end();
+        });
+        return;
+      }
+
       snapshot.docChanges().forEach(change => {
         if (change.type === 'removed') return;
-        const conversationId = change.doc.id;
-        const data = change.doc.data();
-        void deliverConversationMessages(conversationId, data).catch(error => {
-          console.error('[SEEN_CHAT_STREAM] Could not forward a message update:', error?.message || error);
-          send('stream-error', { error: 'A live chat update could not be delivered. The conversation history remains saved.' });
-        });
+        scheduleDrain(change.doc.id, change.doc.data());
       });
-      if (!snapshot.metadata?.fromCache) send('ready', { connected: true });
     }, error => {
       console.error('[SEEN_CHAT_STREAM] Firestore listener failed:', error?.message || error);
       send('stream-error', { error: 'The live chat connection was interrupted.' });
