@@ -849,12 +849,20 @@
       <button type="button" class="message-games-toggle" id="open-mini-games" aria-label="Open games" title="Games and invitations" aria-expanded="false">
         <i class="fas fa-plus" aria-hidden="true"></i>
       </button>
-      <button type="submit" class="message-submit">Send</button>
+      <button type="button" class="message-submit">Send</button>
     </form>
   </div>
   <div class="bg"></div>
 
   <script>
+    // Block native form navigation before the chat application finishes booting.
+    // A normal GET submit would remove the conversation query string and reopen
+    // the thread as an unknown contact.
+    document.addEventListener('submit', event => {
+      if (event.target && event.target.id === 'chat-compose-form') {
+        event.preventDefault();
+      }
+    }, true);
     // Original script - unchanged
     function goBack() {
       window.location.href = 'messages.html';
@@ -875,7 +883,7 @@
       }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
-    const CHAT_BUILD_ID = '20261227-1948';
+    const CHAT_BUILD_ID = '20261227-2010-chat-context';
     const urlParams = new URLSearchParams(window.location.search);
     // Updated build parameter forces WKWebView to fetch fresh Texting.html instead of a cached copy.
     if (urlParams.get('chatBuild') !== CHAT_BUILD_ID) urlParams.set('chatBuild', CHAT_BUILD_ID);
@@ -900,9 +908,8 @@
         urlParams.set(key, String(chatLaunchHandoff[key]));
       }
     });
-    const contactName = (urlParams.get('name') || '').trim() || 'Unknown Contact';
-    const matchId = (urlParams.get('id') || '').trim() || (contactName !== 'Unknown Contact'
-      ? contactName.toLowerCase().replace(/[^a-z0-9]+/g, '-') : '');
+    let contactName = (urlParams.get('name') || '').trim() || 'Loading contact…';
+    let matchId = (urlParams.get('id') || '').trim();
     const requestedConversationId = (urlParams.get('conversationId') || '').trim();
 
     // Keep recovered context in the address so refreshes retain the right thread.
@@ -945,7 +952,7 @@
       headerAvatar.removeAttribute('src');
       headerAvatar.alt = contactName;
     }
-    const isServerProfileId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(matchId));
+    let isServerProfileId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(matchId));
     function readStoredList(key) {
       try {
         const value = JSON.parse(localStorage.getItem(key) || '[]');
@@ -2072,8 +2079,8 @@
       if (chatSendButton) chatSendButton.disabled = true;
       setChatSyncStatus('CONNECTING', { stage: railwayRestoreStage });
       try {
-        if (!matchId || contactName === 'Unknown Contact') {
-          throw new Error('This chat opened without its contact details. Go back to Messages and tap the conversation again.');
+        if (!matchId && !requestedConversationId) {
+          throw new Error('This chat opened without a conversation ID. Go back to Messages and tap the conversation again.');
         }
         await waitForChatRequest(ensureServerSession(), 'SEEN sign-in check');
         const activeGuest = SEEN_API.getUser();
@@ -2083,21 +2090,49 @@
         const name = contactName.trim().toLowerCase();
         const normalizedName = name.replace(/[^a-z0-9]+/g,'');
         const slug = String(matchId || '').trim().toLowerCase();
+        const isUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value || ''));
         let bot = null;
-        // Messages tiles pass the exact Railway user UUID. Resolve that directly
-        // instead of searching only the first 100 profiles (which can miss a bot
-        // and accidentally leave the chat unable to restore its saved thread).
-        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug)) {
+        let opened = null;
+
+        // Prefer the authenticated conversation record. It contains the actual
+        // participant IDs, so an iOS/WebView launch no longer depends on name/id
+        // query parameters surviving navigation.
+        if (requestedConversationId) {
+          opened = await waitForChatRequest(
+            SEEN_API.openChatConversation(isUuid(slug) ? slug : null, requestedConversationId),
+            'Open saved conversation and restore history'
+          );
+          const conversation = opened && opened.conversation || {};
+          const otherId = conversation.other_user_id ||
+            (conversation.other_user && conversation.other_user.id) ||
+            [conversation.user_one_id, conversation.user_two_id].find(id => String(id || '') !== String(activeGuest.id));
+          if (conversation.other_user) bot = { ...conversation.other_user };
+          if (otherId) {
+            bot = { ...(bot || {}), id: otherId };
+            if (!bot.displayName && !bot.username) {
+              try {
+                const direct = await waitForChatRequest(SEEN_API.getProfile(otherId), 'Conversation partner profile lookup');
+                bot = { ...(direct && (direct.profile || direct) || {}), ...bot, id: otherId };
+              } catch (error) {
+                console.warn('Could not refresh the conversation partner profile:', error.message);
+              }
+            }
+          }
+        }
+
+        // New conversations without a conversation ID still resolve by the
+        // supplied member UUID, then fall back to the profile directory.
+        if (!bot && isUuid(slug)) {
           try {
             const direct = await waitForChatRequest(SEEN_API.getProfile(slug), 'Contact profile lookup');
             bot = direct && (direct.profile || direct);
             if (bot && String(bot.id || '').toLowerCase() !== slug) bot = null;
           } catch (error) {
-            console.warn('Direct Railway profile lookup failed; trying profile directory:', error.message);
+            console.warn('Direct SEEN profile lookup failed; trying profile directory:', error.message);
           }
         }
 
-        if (!bot) {
+        if (!bot && !requestedConversationId) {
           const directory = await waitForChatRequest(SEEN_API.getProfiles({limit:100}), 'Contact directory lookup');
           const profiles = directory.profiles || [];
           bot = profiles.find(profile =>
@@ -2108,7 +2143,52 @@
             String(profile.username || '').trim().toLowerCase().replace(/[^a-z0-9]+/g,'') === normalizedName
           );
         }
-        if (!bot) throw new Error('Could not match this chat contact to a SEEN profile.');
+        if (!bot || !bot.id) throw new Error('SEEN could not resolve the other member in this conversation.');
+
+        // Restore the visible contact identity from the server before rendering
+        // history or enabling Send.
+        matchId = String(bot.id);
+        isServerProfileId = isUuid(matchId);
+        contactName = String(bot.displayName || bot.username || contactName || 'SEEN member').trim() || 'SEEN member';
+        document.getElementById('contact-name').textContent = contactName;
+        profileName.textContent = contactName;
+        profileBio.textContent = bot.bio || 'Profile details are not available yet.';
+        const meta = [];
+        if (bot.age != null) meta.push(String(bot.age));
+        if (bot.location) meta.push(String(bot.location));
+        profileMeta.textContent = meta.join('  •  ');
+        profileMeta.hidden = meta.length === 0;
+        if (bot.avatarUrl) {
+          contactAvatarUrl = bot.avatarUrl;
+          contactProfilePhotoUrl = bot.avatarUrl;
+          contactProfilePhotos.splice(0, contactProfilePhotos.length, ...(
+            Array.isArray(bot.photos) && bot.photos.length ? bot.photos : [bot.avatarUrl]
+          ));
+          if (headerAvatar) { headerAvatar.src = bot.avatarUrl; headerAvatar.alt = contactName; }
+          const avatarImage = document.querySelector('#contact-avatar-trigger img');
+          if (avatarImage) { avatarImage.src = bot.avatarUrl; avatarImage.alt = contactName; }
+          renderContactProfilePhoto();
+        } else if (Array.isArray(bot.photos) && bot.photos.length) {
+          contactProfilePhotos.splice(0, contactProfilePhotos.length, ...bot.photos);
+          renderContactProfilePhoto();
+        }
+        matchedProfile = {
+          ...(matchedProfile || {}),
+          id: bot.id,
+          name: contactName,
+          avatar: contactAvatarUrl,
+          photos: contactProfilePhotos,
+          age: bot.age,
+          location: bot.location,
+          bio: bot.bio
+        };
+        const canonicalUrl = new URL(window.location.href);
+        canonicalUrl.searchParams.set('id', matchId);
+        canonicalUrl.searchParams.set('name', contactName);
+        if (requestedConversationId) canonicalUrl.searchParams.set('conversationId', requestedConversationId);
+        canonicalUrl.searchParams.set('chatBuild', CHAT_BUILD_ID);
+        window.history.replaceState(window.history.state, '', canonicalUrl.pathname + canonicalUrl.search + canonicalUrl.hash);
+
         contactIsDemoBot = bot.accountType === 'bot';
         if (contactIsDemoBot) renderContactStatus(false);
         if (!contactIsDemoBot) {
@@ -2131,12 +2211,14 @@
             console.warn('Could not load optional meetup review details:', error.message);
           });
         }
-        railwayRestoreStage = 'OPENING_CONVERSATION';
-        setChatSyncStatus('CONNECTING', { stage: railwayRestoreStage, botUserId: bot.id });
-        const opened = await waitForChatRequest(
-          SEEN_API.openChatConversation(bot.id, requestedConversationId || null),
-          'Open conversation and load history'
-        );
+        if (!opened) {
+          railwayRestoreStage = 'OPENING_CONVERSATION';
+          setChatSyncStatus('CONNECTING', { stage: railwayRestoreStage, botUserId: bot.id });
+          opened = await waitForChatRequest(
+            SEEN_API.openChatConversation(bot.id, null),
+            'Open conversation and load history'
+          );
+        }
         if (!opened || !opened.conversation || !opened.conversation.id || !Array.isArray(opened.messages)) {
           throw new Error('SEEN did not return the conversation and its message history.');
         }
@@ -2771,6 +2853,14 @@
     const chatComposeInput = chatComposeForm?.querySelector('.message-input');
     if (chatComposeForm) {
       chatComposeForm.addEventListener('submit', event => {
+        event.preventDefault();
+        void insertMessage();
+      });
+    }
+    // Send is a non-submit button, so tapping it can never reload the page or
+    // discard the conversation identity from the address bar.
+    if (chatSendButton) {
+      chatSendButton.addEventListener('click', event => {
         event.preventDefault();
         void insertMessage();
       });
