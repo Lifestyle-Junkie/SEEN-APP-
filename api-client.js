@@ -257,7 +257,7 @@
     markChatRead: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/read', { method: 'POST' }),
     deleteChatConversation: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/delete', { method: 'POST' }),
     getChatGame: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/game'),
-    inviteChatGame: (conversationId, type) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/game/invite', { method: 'POST', body: JSON.stringify({type}) }),
+    inviteChatGame: (conversationId, type, version) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/game/invite', { method: 'POST', body: JSON.stringify({type, ...(version ? {version} : {})}) }),
     respondToChatGame: (conversationId, gameId, response) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/game/respond', { method: 'POST', body: JSON.stringify({gameId, response}) }),
     actOnChatGame: (conversationId, gameId, action, data = {}) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/game/action', { method: 'POST', body: JSON.stringify({gameId, action, ...data}) }),
     subscribeToChatEvents: (onEvent, onError) => {
