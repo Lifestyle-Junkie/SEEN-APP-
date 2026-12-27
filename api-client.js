@@ -208,7 +208,7 @@
       return request('/api/presence?userIds=' + encodeURIComponent(ids.join(',')));
     },
     heartbeatPresence: () => request('/api/presence/heartbeat', { method: 'POST' }),
-    markPresenceOffline: () => request('/api/presence/offline', { method: 'POST' keepalive: true }),
+    markPresenceOffline: () => request('/api/presence/offline', { method: 'POST', keepalive: true }),
     acceptMatch: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/accept',{method:'POST'}),
     rejectMatch: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/reject',{method:'POST'}),
     getProfile: id => request('/api/profiles/' + encodeURIComponent(id)),
