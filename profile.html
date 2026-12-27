@@ -806,7 +806,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <div>
             <p class="dash-eyebrow">SEEN / MEMBER SPACE</p>
             <h1>Your dashboard</h1>
-            <p class="dash-subtitle">Your profile, progress, and points — all in one place.</p>
+            <p class="dash-subtitle">Your profile, progress, and connections — all in one place.</p>
           </div>
           <span class="dashboard-tag">PROFILE HUB</span>
         </div>
@@ -860,76 +860,21 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           </article>
         </section>
 
-        <section class="points-dashboard" aria-labelledby="points-heading">
-          <div class="points-card-top">
-            <div>
-              <p class="points-kicker">SEEN REWARDS</p>
-              <h2 id="points-heading">Your points</h2>
-            </div>
-            <span class="points-sparkle" aria-hidden="true">✦</span>
-          </div>
-          <div class="points-total-row">
-            <strong id="points-balance">0</strong>
-            <span>PTS</span>
-          </div>
-          <div class="points-tier-row">
-            <span id="points-tier-name">NEWCOMER</span>
-            <span id="points-next-tier">250 pts to RISING</span>
-          </div>
-          <div class="points-progress-track" role="progressbar" aria-label="Progress to next SEEN points tier" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="points-progress">
-            <span id="points-progress-fill"></span>
-          </div>
-          <div class="points-card-bottom">
-            <div>
-              <strong>Daily check-in</strong>
-              <span>Show up and collect 10 points.</span>
-            </div>
-            <button id="claim-daily-points" type="button">CLAIM +10</button>
-          </div>
-          <p class="points-footnote">Your point balance, rewards, swipes, and viewer unlocks sync to your SEEN account.</p>
-        </section>
+        
 
         <section class="profile-views-panel" aria-labelledby="profile-views-heading">
           <div class="profile-views-top">
             <h2 id="profile-views-heading">Who viewed you</h2>
             <span class="profile-views-count" id="profile-viewers-count">— VIEWERS</span>
           </div>
-          <p class="profile-views-copy">Views are recorded when a signed-in member opens a real SEEN profile; demo cards do not count. Reveal each hidden identity for 25 points.</p>
+          <p class="profile-views-copy">Views are recorded when a signed-in member opens a real SEEN profile; demo cards do not count. Unlock hidden identities with your SEEN Store balance.</p>
           <div class="profile-viewers-list" id="profile-viewers-list" aria-live="polite">
             <div class="profile-viewers-empty">Sign in to see your profile viewers.</div>
           </div>
           <p class="profile-viewers-message" id="profile-viewers-message" role="status" aria-live="polite"></p>
         </section>
 
-        <section class="earn-section" aria-labelledby="earn-heading">
-          <div class="section-heading-row">
-            <div>
-              <p class="dash-eyebrow">SMALL STEPS, MORE POINTS</p>
-              <h2 id="earn-heading">Earn as you build</h2>
-            </div>
-            <span class="earn-heading-mark">✧</span>
-          </div>
-          <div class="earn-task-list">
-            <article class="earn-task" id="bio-points-task">
-              <span class="task-symbol">✎</span>
-              <div class="task-copy"><strong>Write your bio</strong><span>Tell people a little about you.</span></div>
-              <span class="task-reward" id="bio-task-reward">+40 PTS</span>
-              <button type="button" class="task-action" data-jump="bioText" aria-label="Edit your bio">›</button>
-            </article>
-            <article class="earn-task" id="interest-points-task">
-              <span class="task-symbol">#</span>
-              <div class="task-copy"><strong>Add 3 interests</strong><span>Show what you're into.</span></div>
-              <span class="task-reward" id="interest-task-reward">+25 PTS</span>
-              <button type="button" class="task-action" data-jump="tagInput" aria-label="Add interests">›</button>
-            </article>
-            <article class="earn-task" id="gallery-points-task">
-              <span class="task-symbol">▧</span>
-              <div class="task-copy"><strong>Show your gallery</strong><span>Add another photo to your profile.</span></div>
-              <span class="task-reward task-neutral">PROFILE TIP</span>
-              <button type="button" class="task-action" data-jump="gallery-section" aria-label="Open your gallery">›</button>
-            </article>
-          </div>
-        </section>
+        
 
         <section class="profile-editor-section" id="profile-editor" aria-labelledby="editor-heading">
           <div class="section-heading-row editor-heading-row">
@@ -1319,19 +1264,19 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if (action) action.hidden = isActive;
   }
 
-  function pointsBalance() { return pointsWallet ? Number(pointsWallet.balance || 0) : 0; }
-
-  function claimedRewards() {
-    if (!pointsWallet || !pointsWallet.rewards) return [];
-    const rewards = pointsWallet.rewards;
-    return [rewards.bio ? 'bio' : null, rewards.interests ? 'interests' : null].filter(Boolean);
-  }
-
   async function refreshPointsWallet() {
-    if (!window.SEEN_API) { pointsWallet = null; renderPoints(); return null; }
-    // Signed-in members load their server wallet; guest mode loads the browser-local test wallet.
-    try { const result = await SEEN_API.getWallet(); pointsWallet = result.wallet; renderPoints(); renderMembership(); return pointsWallet; }
-    catch (error) { console.warn('Could not load the SEEN points wallet.', error); pointsWallet = null; renderPoints(); renderMembership(); return null; }
+    if (!window.SEEN_API) { pointsWallet = null; renderMembership(); return null; }
+    try {
+      const result = await SEEN_API.getWallet();
+      pointsWallet = result.wallet;
+      renderMembership();
+      return pointsWallet;
+    } catch (error) {
+      console.warn('Could not load the SEEN account wallet.', error);
+      pointsWallet = null;
+      renderMembership();
+      return null;
+    }
   }
 
   async function awardOnce(id) {
@@ -1340,38 +1285,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if (!kind) return false;
     try { await SEEN_API.claimPoints(kind); await refreshPointsWallet(); updateDashboard(); return true; }
     catch (error) { if (!/already claimed/i.test(error.message || '')) console.warn('Profile points reward could not be claimed.', error); return false; }
-  }
-
-  function dateKeyToday() {
-    const now = new Date();
-    return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-  }
-
-  function renderPoints() {
-    const points = pointsBalance();
-    const lifetime = pointsWallet ? Number(pointsWallet.lifetimeEarned || 0) : 0;
-    const tiers = [
-      { name: 'NEWCOMER', floor: 0, next: 250, nextName: 'RISING' },
-      { name: 'RISING', floor: 250, next: 750, nextName: 'FRONT & CENTER' },
-      { name: 'FRONT & CENTER', floor: 750, next: 1500, nextName: 'ICON' },
-      { name: 'ICON', floor: 1500, next: 2500, nextName: 'LEGEND' },
-      { name: 'LEGEND', floor: 2500, next: 2500, nextName: 'TOP TIER' }
-    ];
-    const tier = tiers.find(item => lifetime < item.next) || tiers[tiers.length - 1];
-    if (byId('points-balance')) byId('points-balance').textContent = points.toLocaleString();
-    if (byId('points-tier-name')) byId('points-tier-name').textContent = pointsWallet ? tier.name : 'SIGN IN';
-    if (byId('points-next-tier')) byId('points-next-tier').textContent = !pointsWallet ? 'Connect your account wallet' : (lifetime >= 2500 ? 'You reached the top tier' : Math.max(0, tier.next - lifetime) + ' lifetime pts to ' + tier.nextName);
-    if (byId('points-progress') && byId('points-progress-fill')) {
-      const percent = lifetime >= 2500 ? 100 : Math.max(0, Math.min(100, ((lifetime - tier.floor) / (tier.next - tier.floor)) * 100));
-      byId('points-progress-fill').style.width = percent + '%';
-      byId('points-progress').setAttribute('aria-valuenow', String(Math.round(percent)));
-    }
-    const dailyButton = byId('claim-daily-points');
-    if (dailyButton) {
-      const claimedToday = Boolean(pointsWallet && pointsWallet.rewards && pointsWallet.rewards.dailyCheckin);
-      dailyButton.disabled = claimedToday || !window.SEEN_API || !SEEN_API.getToken();
-      dailyButton.textContent = claimedToday ? 'CLAIMED TODAY' : (window.SEEN_API && SEEN_API.getToken() ? 'CLAIM +10' : 'SIGN IN TO CLAIM');
-    }
   }
 
   async function loadProfileViewers() {
@@ -1424,14 +1337,14 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           const button=document.createElement('button');
           button.type='button';
           button.className='profile-viewer-unlock';
-          button.textContent='REVEAL · 25';
+          button.textContent='REVEAL';
           button.addEventListener('click',async()=>{
             button.disabled=true;
             button.textContent='UNLOCKING…';
             if(message) message.textContent='';
             try {
               const unlocked=await SEEN_API.revealProfileViewer(viewer.id);
-              if(message) message.textContent=(unlocked.viewer.displayName||'Viewer')+' revealed · 25 points used.';
+              if(message) message.textContent=(unlocked.viewer.displayName||'Viewer')+' revealed.';
               await refreshPointsWallet();
               await loadProfileViewers();
             } catch(error) {
@@ -1531,7 +1444,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const filledPhotos = photoCount();
     const bioDone = bioIsComplete();
     const interestsDone = count >= 3;
-    const claimed = claimedRewards();
 
     if (byId('interest-count-stat')) byId('interest-count-stat').textContent = String(count);
     if (byId('photo-count-stat')) byId('photo-count-stat').textContent = String(filledPhotos);
@@ -1545,32 +1457,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       byId('profile-completion-stat').textContent = Math.min(100, completion) + '%';
     }
 
-    if (byId('bio-points-task')) {
-      byId('bio-points-task').classList.toggle('is-complete', bioDone || claimed.includes('bio'));
-      byId('bio-task-reward').textContent = claimed.includes('bio')
-        ? 'EARNED ✓'
-        : (bioDone ? 'COMPLETE' : '+40 PTS');
-    }
-    if (byId('interest-points-task')) {
-      byId('interest-points-task').classList.toggle('is-complete', interestsDone || claimed.includes('interests'));
-      byId('interest-task-reward').textContent = claimed.includes('interests')
-        ? 'EARNED ✓'
-        : (interestsDone ? 'COMPLETE' : '+25 PTS');
-    }
-    if (byId('gallery-points-task')) {
-      byId('gallery-points-task').classList.toggle('is-complete', filledPhotos > 1);
-    }
 
-    if (bioDone) awardOnce('bio', 40);
-    if (interestsDone) awardOnce('interests', 25);
-    renderPoints();
-
-    if (claimedRewards().includes('bio') && byId('bio-task-reward')) {
-      byId('bio-task-reward').textContent = 'EARNED ✓';
-    }
-    if (claimedRewards().includes('interests') && byId('interest-task-reward')) {
-      byId('interest-task-reward').textContent = 'EARNED ✓';
-    }
   }
 
   function saveTags() {
@@ -2033,24 +1920,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   window.addEventListener('resize', function () {
     if (cropModal && cropModal.classList.contains('is-open')) updateCropLayout();
   });
-
-  const dailyButton = byId('claim-daily-points');
-  if (dailyButton) {
-    dailyButton.addEventListener('click', async function () {
-      if (!window.SEEN_API || !SEEN_API.getToken()) {
-        alert('Sign in to claim points to your SEEN account.');
-        return;
-      }
-      dailyButton.disabled = true;
-      try {
-        await SEEN_API.claimPoints('daily');
-        await refreshPointsWallet();
-      } catch (error) {
-        alert(error.message || 'Your daily points could not be claimed.');
-        dailyButton.disabled = false;
-      }
-    });
-  }
 
   let previewPhotoIndex = 0;
 
