@@ -453,3 +453,101 @@ body.seen-light .nav-bar .nav-btn.active{
  box-shadow:0 3px 12px rgba(214,83,137,.12)!important;
 }
 body.seen-light .nav-bar .home-indicator{background:#33232b!important}
+
+/* Discover empty state: light-mode panel must not inherit the old dark card. */
+body.seen-light #discover-empty-state{
+ background:radial-gradient(circle at 50% 20%,#fff0f5 0%,transparent 58%),linear-gradient(145deg,#fff 0%,#fff7fa 100%)!important;
+ border:1px solid #f0bfd1!important;
+ color:#33232b!important;
+ box-shadow:0 18px 46px rgba(190,92,132,.14)!important;
+}
+body.seen-light #discover-empty-state .empty-deck-mark{
+ background:#fff0f5!important;color:#d65389!important;
+ border:1px solid #edb3ca!important;
+}
+body.seen-light #discover-empty-state h2{color:#33232b!important;text-shadow:none!important}
+body.seen-light #discover-empty-state p{color:#806c75!important}
+body.seen-light #discover-empty-state #reset-discover-deck{
+ background:linear-gradient(115deg,#ed83a9,#df5c92)!important;
+ color:#fff!important;border:1px solid #df5c92!important;
+ box-shadow:0 6px 16px rgba(217,78,134,.17)!important;
+}
+body.seen-light #discover-toast{
+ background:#fff!important;color:#49343e!important;border:1px solid #efc4d3!important;
+ box-shadow:0 8px 20px rgba(190,92,132,.1)!important;
+}
+/* SEEN AI's own app-shell and typography used hard-coded dark-mode colors. */
+body.seen-light .app-shell{
+ background:radial-gradient(circle at 50% -12%,rgba(245,169,196,.20),transparent 35%),#fff7fa!important;
+ color:#33232b!important;
+}
+body.seen-light .app-shell .scroll-area{background:transparent!important;color:#33232b!important}
+body.seen-light .app-shell .topbar{background:transparent!important}
+body.seen-light .app-shell .brand{color:#d65389!important}
+body.seen-light .app-shell .brand span{color:#ed83a9!important}
+body.seen-light .app-shell .tagline{color:#997985!important}
+body.seen-light .app-shell .intro{background:transparent!important}
+body.seen-light .app-shell .intro .eyebrow{color:#c64d80!important}
+body.seen-light .app-shell .intro h1{color:#33232b!important;text-shadow:none!important}
+body.seen-light .app-shell .intro p{color:#806c75!important}
+body.seen-light .app-shell .signin-note{background:#fff0f5!important;color:#75495b!important;border:1px solid #f0c7d6!important}
+body.seen-light .app-shell .signin-note a{color:#c64d80!important}
+body.seen-light .app-shell .wallet-pill{background:#fff0f5!important;color:#c64d80!important;border:1px solid #f0bfd1!important}
+body.seen-light .app-shell .wallet-pill svg{color:#d65389!important}
+body.seen-light .app-shell .panel{background:#fff!important;color:#33232b!important;border:1px solid #f0c4d4!important;box-shadow:0 8px 24px rgba(190,92,132,.09)!important}
+body.seen-light .app-shell .panel-heading h2{color:#33232b!important}
+body.seen-light .app-shell .subcopy{color:#806c75!important}
+body.seen-light .app-shell .step{background:#ffe5ee!important;color:#c64d80!important}
+body.seen-light .app-shell .upload-zone{background:#fff8fb!important;border:1.5px dashed #eaa8c1!important}
+body.seen-light .app-shell .upload-zone svg{color:#d65389!important}
+body.seen-light .app-shell .upload-title{color:#49343e!important}
+body.seen-light .app-shell .upload-note{color:#8d7480!important}
+body.seen-light .app-shell .field-label{color:#c64d80!important}
+body.seen-light .app-shell .side-choice,
+body.seen-light .app-shell .tone-choice{
+ background:#fff!important;color:#795966!important;border:1px solid #edc1d2!important;
+ box-shadow:none!important;
+}
+body.seen-light .app-shell .side-choice.selected,
+body.seen-light .app-shell .tone-choice.selected{
+ background:#ffe3ed!important;color:#bd4779!important;
+ border:1px solid #e98eb0!important;
+ box-shadow:inset 0 0 0 1px rgba(230,93,145,.12)!important;
+}
+body.seen-light .app-shell .primary-button{
+ background:linear-gradient(115deg,#ed83a9,#df5c92)!important;color:#fff!important;
+ border:1px solid #df5c92!important;box-shadow:0 5px 14px rgba(217,78,134,.18)!important;
+}
+body.seen-light .app-shell .secondary-button,
+body.seen-light .app-shell .text-button{
+ background:#fff0f5!important;color:#c64d80!important;border:1px solid #efbfd1!important;
+}
+body.seen-light .app-shell .cost-note,
+body.seen-light .app-shell .status,
+body.seen-light .app-shell .privacy,
+body.seen-light .app-shell .empty-note{color:#806c75!important}
+body.seen-light .app-shell .privacy svg{color:#c64d80!important}
+body.seen-light .app-shell .results{background:transparent!important}
+body.seen-light .app-shell .results-head h2{color:#33232b!important}
+body.seen-light .app-shell .result-count{color:#c64d80!important;background:#fff0f5!important}
+body.seen-light .app-shell .summary{color:#806c75!important}
+body.seen-light .app-shell .reply-card{background:#fff!important;color:#33232b!important;border:1px solid #f0c4d4!important}
+body.seen-light .app-shell .reply-text{color:#49343e!important}
+body.seen-light .app-shell .reply-number{color:#c64d80!important}
+body.seen-light .app-shell .reply-angle{color:#8d7480!important}
+/* Nav should read as one clean white dock; only the current destination gets a blush pill. */
+body.seen-light .nav-bar{
+ background:rgba(255,255,255,.98)!important;
+ border-top:1px solid #f2d2de!important;
+ box-shadow:0 -5px 20px rgba(194,100,139,.08)!important;
+}
+body.seen-light .nav-bar :is(.button-container,.button-row){background:transparent!important}
+body.seen-light .nav-bar :is(button,a,.button,.nav-btn,.nav-button){
+ background:transparent!important;border:0!important;border-radius:16px!important;
+ box-shadow:none!important;color:#c65b87!important;
+}
+body.seen-light .nav-bar :is(.active-nav,.active,.nav-btn.active,.nav-button.active){
+ background:#ffe8f0!important;border:0!important;color:#bf477b!important;
+ box-shadow:inset 0 0 0 1px #f5c8d8!important;
+}
+body.seen-light .nav-bar :is(svg,.icon,.nav-icon){color:inherit!important;stroke:currentColor!important;filter:none!important}
