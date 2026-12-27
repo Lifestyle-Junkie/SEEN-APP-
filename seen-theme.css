@@ -1,0 +1,9 @@
+body.seen-light{background:#f4f5fa!important;color:#171824!important;color-scheme:light!important}
+body.seen-light .card,body.seen-light .profile-card,body.seen-light .settings-card,body.seen-light .panel,body.seen-light .modal-content,body.seen-light .chat-container,body.seen-light .message-list,body.seen-light .review-card,body.seen-light .photo-card{background:#fff!important;color:#202130!important;border-color:#d9dbe7!important;box-shadow:0 8px 28px rgba(25,25,45,.07)!important}
+body.seen-light input,body.seen-light textarea,body.seen-light select{background:#fff!important;color:#202130!important;border-color:#d3d5e1!important}
+body.seen-light p,body.seen-light .sub,body.seen-light .desc span,body.seen-light .muted,body.seen-light .secondary-text{color:#666879!important}
+body.seen-light .nav-bar{background:rgba(255,255,255,.96)!important;border-color:#ddd!important}
+body.seen-light .menu,body.seen-light .hamburger-menu,body.seen-light .dropdown-menu{background:#fff!important;color:#202130!important;border-color:#d9dbe7!important}
+body.seen-light .btn:not(.btn-danger),body.seen-light button:not(.btn-danger){color:#252238}
+body.seen-light .modal{background:rgba(30,30,45,.35)!important}
+body.seen-light .dialog{background:#fff!important;color:#202130!important;border-color:#d9dbe7!important}
