@@ -68,6 +68,7 @@ router.get('/events', (req, res) => {
   let closed = false;
   let initialized = false;
   const lastUpdatedAt = new Map();
+  const emittedMessageIds = new Set();
   const send = (event, payload) => {
     if (closed || res.destroyed || res.writableEnded) return;
     res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
@@ -105,6 +106,8 @@ router.get('/events', (req, res) => {
             .get();
           for (const messageDoc of freshMessages.docs) {
             const rawMessage = messageDoc.data();
+            if (emittedMessageIds.has(rawMessage.id)) continue;
+            emittedMessageIds.add(rawMessage.id);
             const otherUserId = (data.participants || []).find(id => id !== req.user.id) || null;
             let senderName = 'SEEN member';
             if (rawMessage.sender_id === req.user.id) {
