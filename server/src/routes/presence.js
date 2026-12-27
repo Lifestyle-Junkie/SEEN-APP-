@@ -1,0 +1,57 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { pool } from '../db.js';
+import { requireAuth } from '../middleware/auth.js';
+
+const router = Router();
+router.use(requireAuth);
+
+// A foreground app heartbeat is sent every 25 seconds. Allow a short network
+// interruption without immediately showing a member as offline.
+const ONLINE_WINDOW_SECONDS = 75;
+
+router.post('/heartbeat', async (req, res) => {
+  const result = await pool.query(
+    `UPDATE sessions
+        SET last_used_at=NOW()
+      WHERE token_hash=$1 AND expires_at>NOW()
+      RETURNING last_used_at`,
+    [req.sessionTokenHash]
+  );
+  if (!result.rowCount) return res.status(401).json({ error: 'Your session expired. Please sign in again.' });
+  return res.json({ online: true, lastSeenAt: result.rows[0].last_used_at });
+});
+
+router.get('/', async (req, res) => {
+  const raw = String(req.query.userIds || '');
+  if (!raw || raw.length > 8000) return res.status(400).json({ error: 'Provide one or more member IDs.' });
+  const parsed = z.array(z.string().uuid()).min(1).max(100).safeParse(
+    [...new Set(raw.split(',').map(value => value.trim()).filter(Boolean))]
+  );
+  if (!parsed.success) return res.status(400).json({ error: 'Member IDs are invalid.' });
+
+  const result = await pool.query(
+    `SELECT requested.user_id,
+            COALESCE(BOOL_OR(
+              s.expires_at>NOW()
+              AND s.last_used_at>=NOW()-($2::int * INTERVAL '1 second')
+            ),FALSE) AS online,
+            MAX(s.last_used_at) AS last_seen_at
+       FROM unnest($1::uuid[]) AS requested(user_id)
+       JOIN users u ON u.id=requested.user_id AND u.is_active=TRUE
+       LEFT JOIN sessions s ON s.user_id=u.id
+      GROUP BY requested.user_id`,
+    [parsed.data, ONLINE_WINDOW_SECONDS]
+  );
+
+  return res.json({
+    presence: result.rows.map(row => ({
+      userId: row.user_id,
+      online: Boolean(row.online),
+      lastSeenAt: row.last_seen_at ? new Date(row.last_seen_at).toISOString() : null
+    })),
+    onlineWindowSeconds: ONLINE_WINDOW_SECONDS
+  });
+});
+
+export default router;
