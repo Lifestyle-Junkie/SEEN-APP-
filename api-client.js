@@ -260,13 +260,13 @@
       const parseBlock = block => {
         let eventName = 'message';
         const data = [];
-        block.split(/\\r?\\n/).forEach(line => {
+        block.split(/\r?\n/).forEach(line => {
           if (!line || line.startsWith(':')) return;
           if (line.startsWith('event:')) eventName = line.slice(6).trim();
           else if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
         });
         if (!data.length) return;
-        try { onEvent && onEvent({ type: eventName, data: JSON.parse(data.join('\\n')) }); }
+        try { onEvent && onEvent({ type: eventName, data: JSON.parse(data.join('\n')) }); }
         catch (error) { console.warn('Could not parse a SEEN live chat event:', error); }
       };
       const connect = async () => {
@@ -291,9 +291,9 @@
               if (part.done) break;
               buffer += decoder.decode(part.value, { stream: true });
               let boundary;
-              while ((boundary = buffer.search(/\\r?\\n\\r?\\n/)) >= 0) {
+              while ((boundary = buffer.search(/\r?\n\r?\n/)) >= 0) {
                 const block = buffer.slice(0, boundary);
-                const separator = buffer.slice(boundary).match(/^\\r?\\n\\r?\\n/)[0];
+                const separator = buffer.slice(boundary).match(/^\r?\n\r?\n/)[0];
                 buffer = buffer.slice(boundary + separator.length);
                 parseBlock(block);
               }
