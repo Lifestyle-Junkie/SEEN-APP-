@@ -2161,7 +2161,8 @@
       if (messageId) $bubble.attr('data-message-id', messageId);
       $bubble.appendTo($messages);
       return true;
-    }async function ensureServerSession() {
+    }
+    async function ensureServerSession() {
       if (!window.SEEN_API || !SEEN_API.isConfigured()) {
         throw new Error('Railway API is not configured for chat history.');
       }
