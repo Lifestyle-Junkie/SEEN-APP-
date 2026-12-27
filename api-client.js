@@ -224,6 +224,8 @@
       }
       return request('/api/points/ai-debit',{method:'POST',body:JSON.stringify({action,requestId})});
     },
+    startAIJob: data => request('/api/ai/jobs', { method: 'POST', body: JSON.stringify(data) }),
+    getAIJob: jobId => request('/api/ai/jobs/' + encodeURIComponent(jobId)),
     seenAIRespond: async data => {
       // Guest demo uses the live Railway AI endpoint with a local demo wallet.
       // Only deduct demo points after the server successfully returns generated replies.
