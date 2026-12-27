@@ -61,6 +61,8 @@
     if (!token) throw new Error('The server did not return a session token.');
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user || {}));
+    // Notify same-tab pages so the shared live chat stream can authenticate immediately.
+    window.dispatchEvent(new Event('seen:session-updated'));
     // A registered sign-in must never inherit an old browser-only guest wallet.
     clearLegacyGuestState();
   }
@@ -68,6 +70,7 @@
   function clearSession() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    window.dispatchEvent(new Event('seen:session-updated'));
   }
 
   function getUser() {
@@ -248,9 +251,203 @@
     getChatConversations: () => request('/api/chat/conversations'),
     createChatConversation: otherUserId => request('/api/chat/conversations', { method: 'POST', body: JSON.stringify({otherUserId}) }),
     getChatMessages: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/messages'),
+    markChatRead: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/read', { method: 'POST' }),
+    deleteChatConversation: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId), { method: 'DELETE' }),
+    subscribeToChatEvents: (onEvent, onError) => {
+      let stopped = false;
+      let activeController = null;
+      const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+      const parseBlock = block => {
+        let eventName = 'message';
+        const data = [];
+        block.split(/\\r?\\n/).forEach(line => {
+          if (!line || line.startsWith(':')) return;
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
+        });
+        if (!data.length) return;
+        try { onEvent && onEvent({ type: eventName, data: JSON.parse(data.join('\\n')) }); }
+        catch (error) { console.warn('Could not parse a SEEN live chat event:', error); }
+      };
+      const connect = async () => {
+        while (!stopped) {
+          const token = getToken();
+          if (!token || !isConfigured()) { await sleep(1500); continue; }
+          activeController = new AbortController();
+          try {
+            const response = await fetch(baseUrl() + '/api/chat/events', {
+              method: 'GET',
+              headers: { Authorization: 'Bearer ' + token, Accept: 'text/event-stream' },
+              cache: 'no-store',
+              credentials: 'omit',
+              signal: activeController.signal
+            });
+            if (!response.ok || !response.body) throw new Error('SEEN live chat connection could not be opened.');
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            while (!stopped) {
+              const part = await reader.read();
+              if (part.done) break;
+              buffer += decoder.decode(part.value, { stream: true });
+              let boundary;
+              while ((boundary = buffer.search(/\\r?\\n\\r?\\n/)) >= 0) {
+                const block = buffer.slice(0, boundary);
+                const separator = buffer.slice(boundary).match(/^\\r?\\n\\r?\\n/)[0];
+                buffer = buffer.slice(boundary + separator.length);
+                parseBlock(block);
+              }
+            }
+          } catch (error) {
+            if (!stopped && error.name !== 'AbortError') {
+              if (typeof onError === 'function') onError(error);
+              else console.warn('SEEN live chat stream disconnected:', error.message);
+            }
+          } finally {
+            activeController = null;
+          }
+          if (!stopped) await sleep(1800);
+        }
+      };
+      void connect();
+      return () => { stopped = true; activeController?.abort(); };
+    },
     sendChatMessage: (conversationId, body) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/messages', { method: 'POST', body: JSON.stringify({body}) }),
     sendDemoChatReply: (conversationId, body) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/demo-reply', { method: 'POST', body: JSON.stringify({body}) }),
     sendDemoChatExchange: (conversationId, body, reply) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/demo-exchange', { method: 'POST', body: JSON.stringify({body, reply}) }),
     updateMyProfile: data => request('/api/profiles/me', { method: 'PATCH', body: JSON.stringify(data) })
   });
+
+/**
+ * Shared live messaging runtime. Every SEEN page loads api-client.js, so a
+ * single authenticated stream powers unread badges and in-app message toasts.
+ */
+(function initSeenMessagingRuntime() {
+  let stopStream = null;
+  let refreshing = false;
+
+  function setUnreadBadge(count) {
+    const badge = document.getElementById('message-request-badge');
+    const button = document.getElementById('home-messages-button');
+    if (!badge) return;
+    const total = Math.max(0, Number(count) || 0);
+    badge.textContent = total > 9 ? '9+' : String(total);
+    badge.hidden = total === 0;
+    button?.setAttribute('aria-label', total
+      ? (total === 1 ? 'Messages, 1 unread message' : 'Messages, ' + total + ' unread messages')
+      : 'Messages');
+  }
+
+  async function refreshUnreadCount() {
+    if (refreshing || !window.SEEN_API || !SEEN_API.getToken()) {
+      if (!SEEN_API?.getToken()) setUnreadBadge(0);
+      return;
+    }
+    refreshing = true;
+    try {
+      const result = await SEEN_API.getChatConversations();
+      const total = (Array.isArray(result.conversations) ? result.conversations : [])
+        .reduce((sum, conversation) => sum + Math.max(0, Number(conversation.unread_count) || 0), 0);
+      setUnreadBadge(total);
+    } catch (error) {
+      console.warn('Could not refresh SEEN unread message count:', error.message);
+    } finally {
+      refreshing = false;
+    }
+  }
+
+  function ensureToastStyles() {
+    if (document.getElementById('seen-live-message-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'seen-live-message-styles';
+    style.textContent = `
+      #seen-live-message-toast{position:fixed;left:14px;right:14px;bottom:calc(94px + env(safe-area-inset-bottom,0px));z-index:12000;display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid rgba(196,181,253,.45);border-radius:17px;background:rgba(17,15,25,.97);box-shadow:0 12px 36px rgba(0,0,0,.48),0 0 22px rgba(124,58,237,.2);color:#fff;text-align:left;font:inherit;cursor:pointer;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);animation:seenToastIn .2s ease-out}
+      #seen-live-message-toast[hidden]{display:none!important}
+      #seen-live-message-toast .seen-toast-copy{display:flex;flex-direction:column;min-width:0;flex:1;gap:3px}
+      #seen-live-message-toast .seen-toast-title{font-size:12px;font-weight:800;letter-spacing:.02em;color:#d8ccff}
+      #seen-live-message-toast .seen-toast-preview{font-size:12px;color:#f3f0fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #seen-live-message-toast .seen-toast-arrow{font-size:20px;color:#c4b5fd;line-height:1}
+      @keyframes seenToastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+      @media(prefers-reduced-motion:reduce){#seen-live-message-toast{animation:none}}
+    `;
+    document.head.appendChild(style);
+  }
+
+  let toastTimer = null;
+  function showMessageToast(detail) {
+    if (!detail || !detail.senderId || !detail.conversationId) return;
+    const user = SEEN_API.getUser();
+    if (user?.id && String(user.id) === String(detail.senderId)) return;
+    const currentConversation = new URLSearchParams(window.location.search).get('conversationId');
+    const isCurrentChat = /Texting\\.html$/i.test(window.location.pathname) &&
+      String(currentConversation || '') === String(detail.conversationId);
+    if (isCurrentChat) return;
+
+    ensureToastStyles();
+    let toast = document.getElementById('seen-live-message-toast');
+    if (!toast) {
+      toast = document.createElement('button');
+      toast.type = 'button';
+      toast.id = 'seen-live-message-toast';
+      toast.hidden = true;
+      toast.innerHTML = '<span class="seen-toast-copy"><span class="seen-toast-title"></span><span class="seen-toast-preview"></span></span><span class="seen-toast-arrow" aria-hidden="true">›</span>';
+      document.body.appendChild(toast);
+    }
+    const name = String(detail.senderName || 'New message').trim() || 'New message';
+    const preview = String(detail.message?.body || 'Sent you a message').trim();
+    toast.querySelector('.seen-toast-title').textContent = name;
+    toast.querySelector('.seen-toast-preview').textContent = preview;
+    toast.setAttribute('aria-label', 'New message from ' + name + '. Open conversation.');
+    toast.onclick = () => {
+      const id = detail.senderId;
+      const contactName = detail.senderName || 'SEEN member';
+      window.location.href = 'Texting.html?id=' + encodeURIComponent(id) +
+        '&name=' + encodeURIComponent(contactName) +
+        '&conversationId=' + encodeURIComponent(detail.conversationId);
+    };
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 5500);
+  }
+
+  function stop() {
+    if (stopStream) stopStream();
+    stopStream = null;
+  }
+
+  function start() {
+    if (!window.SEEN_API || !SEEN_API.getToken()) {
+      stop();
+      setUnreadBadge(0);
+      return;
+    }
+    if (stopStream) return;
+    refreshUnreadCount();
+    stopStream = SEEN_API.subscribeToChatEvents(event => {
+      if (event.type !== 'message' || !event.data) return;
+      window.dispatchEvent(new CustomEvent('seen:chat-message', { detail: event.data }));
+      refreshUnreadCount();
+      showMessageToast(event.data);
+    }, error => console.warn('SEEN live chat stream will reconnect:', error.message));
+  }
+
+  function restart() {
+    stop();
+    start();
+  }
+
+  window.addEventListener('seen:session-updated', restart);
+  window.addEventListener('seen:unread-count-changed', refreshUnreadCount);
+  window.addEventListener('storage', event => {
+    if (event.key === 'seen_api_token' || event.key === 'seen_api_user' || event.key === null) restart();
+  });
+  window.addEventListener('focus', refreshUnreadCount);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshUnreadCount();
+  });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})();
+
 })();
