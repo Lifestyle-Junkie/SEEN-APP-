@@ -208,6 +208,7 @@
       return request('/api/presence?userIds=' + encodeURIComponent(ids.join(',')));
     },
     heartbeatPresence: () => request('/api/presence/heartbeat', { method: 'POST' }),
+    markPresenceOffline: () => request('/api/presence/offline', { method: 'POST' keepalive: true }),
     acceptMatch: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/accept',{method:'POST'}),
     rejectMatch: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/reject',{method:'POST'}),
     getProfile: id => request('/api/profiles/' + encodeURIComponent(id)),
@@ -538,9 +539,17 @@
     if (event.key === 'seen_api_token' || event.key === null) restartHeartbeat();
   });
   window.addEventListener('focus', () => { void sendHeartbeat(); });
+  async function markOffline() {
+    if (!window.SEEN_API || !SEEN_API.isConfigured() || !SEEN_API.getToken()) return;
+    try { await SEEN_API.markPresenceOffline(); }
+    catch (error) { if (error.status !== 401) console.warn('SEEN offline signal missed:', error.message); }
+  }
+
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) void sendHeartbeat();
+    if (document.hidden) void markOffline();
+    else void sendHeartbeat();
   });
+  window.addEventListener('pagehide', () => { void markOffline(); });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', restartHeartbeat, { once: true });
