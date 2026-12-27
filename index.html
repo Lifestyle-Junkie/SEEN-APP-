@@ -361,6 +361,13 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
 #dob-wrap label{top:8px!important;left:16px!important;}
 #dob-wrap input:focus+label span,#dob-wrap input:valid+label span{transform:none!important;color:var(--seen-lilac,#c4b5fd)!important;}
 @media(max-width:760px){#dob-wrap.form-control{height:72px!important;}#dob-wrap input[type="date"]{height:72px!important;padding:28px 16px 8px!important;}}
+
+/* DOB native date picker can expand on iOS: constrain wrapper and control height */
+#dob-wrap.form-control{height:56px!important;min-height:56px!important;max-height:56px!important;overflow:hidden!important;}
+#dob-wrap input[type="date"]{height:56px!important;min-height:56px!important;max-height:56px!important;padding:22px 16px 2px!important;line-height:20px!important;}
+#dob-wrap label{top:5px!important;left:16px!important;}
+#dob-wrap input:focus+label span,#dob-wrap input:valid+label span{transform:none!important;}
+@media(max-width:760px){#dob-wrap.form-control{height:56px!important;min-height:56px!important;max-height:56px!important;}#dob-wrap input[type="date"]{height:56px!important;min-height:56px!important;max-height:56px!important;padding:22px 16px 2px!important;}}
 </style>
 </head>
 
