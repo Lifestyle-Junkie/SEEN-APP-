@@ -334,3 +334,29 @@ body.seen-light img,body.seen-light video,body.seen-light canvas{filter:none!imp
 @media(prefers-reduced-motion:reduce){
  body.seen-light .mythic-profile-card,body.seen-light .card-item{animation:none!important}
 }
+
+/* Final cross-page details: animated page backdrops, notification rows, wallet and badge elements. */
+body.seen-light .bg{
+ background:linear-gradient(135deg,#ffe8f0 0%,#f5b5cc 32%,#e978a2 62%,#fff0f5 100%)!important;
+ opacity:.12!important;
+}
+body.seen-light :is(.activity-notification-badge,.message-request-badge,.notification-badge,.wallet-pill,.guest-points-pill,.status-pill,.presence-badge){
+ background:#ffe8f0!important;color:#bf4d7d!important;border:1px solid #f1bfd1!important;box-shadow:none!important;
+}
+body.seen-light :is(.notification-item,.notification-row,.transaction-item,.list-item,.viewer-item,.profile-viewer-item,.contact-row,.conversation-row,.request-row,.review-list-item){
+ background:#fff!important;color:#33232b!important;border-color:#f1d1dd!important;box-shadow:0 3px 12px rgba(190,92,132,.06)!important;
+}
+body.seen-light :is(.glow-pass-card,.dashboard-glow-card){
+ background:linear-gradient(120deg,#fff0f5,#fbd8e5,#fff)!important;
+ border:1px solid #efbfd1!important;
+ box-shadow:0 8px 22px rgba(213,93,143,.12)!important;
+}
+body.seen-light :is(.filter-panel-title,.filter-group>label,.filter-label){color:#c64d80!important}
+body.seen-light .filter-group{border-color:#f0d0dc!important}
+body.seen-light .filter-group select{background:#fff!important;color:#33232b!important;border-color:#efc4d3!important}
+body.seen-light .filter-hint{color:#8a7580!important}
+body.seen-light #reset-explore-filters{background:#fff0f5!important;color:#c64d80!important;border-color:#efbfd1!important}
+body.seen-light #filter-result-count{color:#c64d80!important}
+body.seen-light .search-bar{background:#fff!important;border-color:#efc4d3!important}
+body.seen-light .presence-badge{background:rgba(255,255,255,.94)!important;color:#49343e!important;border-color:#f0c8d7!important}
+body.seen-light .seen-splash-orbit{border-color:rgba(230,93,145,.42)!important}
