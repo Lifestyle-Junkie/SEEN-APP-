@@ -131,28 +131,27 @@
       margin-bottom: 1rem;
       border: 1px solid rgba(255,255,255,0.1);
     }
-    .tags {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      margin-bottom: 1.5rem;
-    }
-    .tags::-webkit-scrollbar { display: none; }
-    .tag {
-      background: #1a1a1a;
-      padding: 5px 12px;
-      border-radius: 12px;
-      font-size: 11px;
-      font-weight: 600;
-      color: #a78bfa;
-      border: 1px solid #333;
-      white-space: nowrap;
-    }
-    /* MYTHIC GRID CARDS */
+/* MYTHIC GRID CARDS */
     .cards-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 12px;
+    }
+    .cards-grid.is-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: clamp(260px, calc(100dvh - 360px), 460px);
+    }
+    .explore-live-empty {
+      width: min(100%, 340px);
+      margin: 0 auto;
+      padding: 0 12px;
+      color: rgba(255,255,255,.78);
+      font-size: 14px;
+      line-height: 1.65;
+      text-align: center;
     }
     .card-item {
       position: relative;
@@ -681,10 +680,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       <svg class="w-4 h-4 text-gray-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-width="3"></path></svg>
       <input type="text" id="profile-search" placeholder="Search profiles..." class="bg-transparent outline-none text-sm w-full">
     </div>
-    <div class="tags">
-      <span class="tag">VERIFIED SEEN MEMBERS</span>
-    </div>
-    <div class="cards-grid">
+
+<div class="cards-grid">
     </div>
   </section>
 
@@ -1135,6 +1132,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
   async function loadExploreProfiles() {
     grid.innerHTML = '';
+    grid.classList.add('is-empty');
     cards = [];
     originalOrder = new Map();
     if (!window.SEEN_API || !SEEN_API.isConfigured() || !SEEN_API.getToken()) {
@@ -1153,6 +1151,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       const response = await SEEN_API.getProfiles({limit:100});
       const members = Array.isArray(response.profiles) ? response.profiles : [];
       grid.innerHTML = '';
+      grid.classList.remove('is-empty');
       members.forEach(member => {
         const name = member.displayName || member.username || 'SEEN Member';
         const age = member.age == null ? null : Number(member.age);
@@ -1206,6 +1205,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       });
       originalOrder = new Map(cards.map((card,index)=>[card,index]));
       if (!cards.length) {
+        grid.classList.add('is-empty');
         const empty = document.createElement('p');
         empty.className = 'explore-live-empty';
         empty.textContent = 'No new verified members are available right now. Check back when more people join SEEN.';
@@ -1215,6 +1215,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       applyFilters();
     } catch (error) {
       grid.innerHTML = '';
+      grid.classList.add('is-empty');
       const failed = document.createElement('p');
       failed.className = 'explore-live-empty';
       failed.textContent = error.message || 'Could not load members. Check your connection and try again.';
