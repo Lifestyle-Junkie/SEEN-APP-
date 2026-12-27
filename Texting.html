@@ -1975,6 +1975,8 @@
     // Keep Railway sync diagnostics in the developer console only; never render IDs/status in the user chat.
     function setChatSyncStatus(status, details = {}) {
       const user = window.SEEN_API && SEEN_API.getUser();
+      if (status === 'CONNECTING') renderContactStatus(null, 'Connecting · ' + String(details.stage || railwayRestoreStage || 'STARTING').replace(/_/g, ' ').toLowerCase());
+      else if (status === 'CONNECTED') renderContactStatus(null, 'Chat ready · checking status');
       console.info('[SEEN CHAT SYNC]', {
         status,
         guestUserId: user && user.id || null,
@@ -2178,7 +2180,7 @@
         railwayChatReady = false;
         railwayConversationId = null;
         railwayRestoreError = error;
-        renderContactStatus(null, 'Unavailable');
+        renderContactStatus(null, 'Failed · tap Reconnect');
         if (chatSendButton) chatSendButton.disabled = true;
         setChatSyncStatus('RESTORE FAILED', {
           stage: railwayRestoreStage,
