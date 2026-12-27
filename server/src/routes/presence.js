@@ -13,7 +13,8 @@ const ONLINE_WINDOW_SECONDS = 75;
 router.post('/heartbeat', async (req, res) => {
   const result = await pool.query(
     `UPDATE sessions
-        SET last_used_at=NOW()
+        SET last_used_at=NOW(),
+            last_presence_at=NOW()
       WHERE token_hash=$1 AND expires_at>NOW()
       RETURNING last_used_at`,
     [req.sessionTokenHash]
@@ -34,9 +35,9 @@ router.get('/', async (req, res) => {
     `SELECT requested.user_id,
             COALESCE(BOOL_OR(
               s.expires_at>NOW()
-              AND s.last_used_at>=NOW()-($2::int * INTERVAL '1 second')
+              AND s.last_presence_at>=NOW()-($2::int * INTERVAL '1 second')
             ),FALSE) AS online,
-            MAX(s.last_used_at) AS last_seen_at
+            MAX(s.last_presence_at) AS last_seen_at
        FROM unnest($1::uuid[]) AS requested(user_id)
        JOIN users u ON u.id=requested.user_id AND u.is_active=TRUE
        LEFT JOIN sessions s ON s.user_id=u.id
