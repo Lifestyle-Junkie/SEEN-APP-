@@ -254,7 +254,7 @@
     createChatConversation: otherUserId => request('/api/chat/conversations', { method: 'POST', body: JSON.stringify({otherUserId}) }),
     getChatMessages: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/messages'),
     markChatRead: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/read', { method: 'POST' }),
-    deleteChatConversation: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId), { method: 'DELETE' }),
+    deleteChatConversation: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/delete', { method: 'POST' }),
     subscribeToChatEvents: (onEvent, onError) => {
       let stopped = false;
       let activeController = null;
