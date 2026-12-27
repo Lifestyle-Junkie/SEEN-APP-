@@ -511,7 +511,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
         activePollPromise=(async()=>{
           try{
             while(true){
-              if(document.visibilityState==='hidden'){await pause(900);continue;}
+              // Do not suspend polling just because the user navigated to another tab/page.
+              // The backend owns the generation; this client only checks for the saved result.
               const response=await SEEN_API.getAIJob(state.jobId);
               const job=response&&response.job;
               if(!job)throw new Error('SEEN AI could not find your saved generation.');
@@ -524,7 +525,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
                 throw new Error(job.error||'SEEN AI could not complete that request. No points were charged.');
               }
               setStatus('SEEN AI is still generating. You can keep browsing; your result is being saved automatically.');
-              await pause(1800);
+              await pause(document.visibilityState==='hidden'?7000:1800);
             }
           }finally{
             activePollId='';
