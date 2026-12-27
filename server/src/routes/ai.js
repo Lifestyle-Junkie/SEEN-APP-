@@ -278,10 +278,10 @@ router.get('/jobs/:id', async (req,res,next) => {
     if(!snapshot.exists||snapshot.data().owner_id!==userId) return res.status(404).json({error:'SEEN AI generation was not found.'});
     let job=snapshot.data();
     const createdAt=job.created_at?.toDate?job.created_at.toDate():new Date(job.created_at||0);
-    if(job.status==='processing'&&Date.now()-createdAt.getTime()>3*60*1000) {
+    if(job.status==='processing'&&Date.now()-createdAt.getTime()>15*60*1000) {
       await jobRef.update({
         status:'failed',
-        error:'This generation was interrupted before it could finish. No points were charged. Please try again.',
+        error:'This generation has been processing for too long and may have been interrupted. No points were charged. Please try again.',
         completed_at:new Date(),
         updated_at:new Date()
       });
