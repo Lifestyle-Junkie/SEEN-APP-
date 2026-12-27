@@ -913,10 +913,10 @@
     const requestedConversationId = (urlParams.get('conversationId') || '').trim();
 
     // Keep recovered context in the address so refreshes retain the right thread.
-    if (contactName !== 'Unknown Contact' || matchId || requestedConversationId) {
+    if ((contactName !== 'Loading contact…' && contactName !== 'Unknown Contact') || matchId || requestedConversationId) {
       try {
         const canonicalUrl = new URL(window.location.href);
-        if (contactName !== 'Unknown Contact') canonicalUrl.searchParams.set('name', contactName);
+        if (contactName !== 'Loading contact…' && contactName !== 'Unknown Contact') canonicalUrl.searchParams.set('name', contactName);
         if (matchId) canonicalUrl.searchParams.set('id', matchId);
         if (requestedConversationId) canonicalUrl.searchParams.set('conversationId', requestedConversationId);
         window.history.replaceState(window.history.state, '', canonicalUrl.pathname + canonicalUrl.search + canonicalUrl.hash);
