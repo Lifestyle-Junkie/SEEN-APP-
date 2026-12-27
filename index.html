@@ -354,6 +354,13 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
   transform:none!important;
   color:var(--seen-lilac,#c4b5fd)!important;
 }
+
+/* DOB layout refinement: label above date, compact consistent field size */
+#dob-wrap.form-control{height:72px!important;margin:0 0 16px!important;}
+#dob-wrap input[type="date"]{height:72px!important;min-height:72px!important;padding:28px 16px 8px!important;text-align:left!important;text-align-last:left!important;font-size:15px!important;}
+#dob-wrap label{top:8px!important;left:16px!important;}
+#dob-wrap input:focus+label span,#dob-wrap input:valid+label span{transform:none!important;color:var(--seen-lilac,#c4b5fd)!important;}
+@media(max-width:760px){#dob-wrap.form-control{height:72px!important;}#dob-wrap input[type="date"]{height:72px!important;padding:28px 16px 8px!important;}}
 </style>
 </head>
 
