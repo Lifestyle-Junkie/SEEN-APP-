@@ -2149,7 +2149,8 @@
         // history or enabling Send.
         matchId = String(bot.id);
         isServerProfileId = isUuid(matchId);
-        contactName = String(bot.displayName || bot.username || contactName || 'SEEN member').trim() || 'SEEN member';
+        const resolvedContactName = String(bot.displayName || bot.username || '').trim();
+        contactName = resolvedContactName || (contactName === 'Loading contact…' ? 'SEEN member' : contactName);
         document.getElementById('contact-name').textContent = contactName;
         profileName.textContent = contactName;
         profileBio.textContent = bot.bio || 'Profile details are not available yet.';
