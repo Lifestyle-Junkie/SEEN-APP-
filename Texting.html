@@ -1024,6 +1024,39 @@ body{
     z-index:20!important;
   }
 }
+
+/* Bottom-anchor the thread like a modern messenger. The message viewport
+   itself still owns scrolling, so long conversations remain scrollable. */
+.messages .messages-content{
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:flex-end!important;
+  align-items:stretch!important;
+  min-height:100%!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+}
+.messages .messages-content > .message{
+  float:none!important;
+  clear:none!important;
+  align-self:flex-start!important;
+  flex:0 0 auto!important;
+}
+.messages .messages-content > .message.message-personal{
+  align-self:flex-end!important;
+}
+.messages .messages-content > .message-time{
+  align-self:flex-start!important;
+  flex:0 0 auto!important;
+}
+.messages .messages-content > .message-time.message-time-personal{
+  align-self:flex-end!important;
+}
+.messages .messages-content > .chat-match-divider{
+  align-self:center!important;
+  flex:0 0 auto!important;
+}
+
 </style>
 </head>
 <body>
@@ -1176,6 +1209,8 @@ body{
   let frame = 0;
   let isComposeFocused = false;
   let layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
+  const messagesViewport = document.getElementById('chat-messages');
+  let keepMessagesAtBottomOnKeyboard = true;
 
   function measureKeyboard(){
     frame = 0;
@@ -1196,6 +1231,16 @@ body{
     // Ignore small visual-viewport changes from browser chrome; only lift for a keyboard.
     const keyboardInset = covered > 110 ? Math.max(0, Math.round(covered)) : 0;
     root.style.setProperty('--seen-keyboard-inset', keyboardInset + 'px');
+
+    // When the user was already at the latest message, keep that edge visible
+    // as the keyboard reduces the available message viewport.
+    if (keyboardInset > 0 && keepMessagesAtBottomOnKeyboard && messagesViewport) {
+      requestAnimationFrame(() => {
+        if (isComposeFocused && keepMessagesAtBottomOnKeyboard) {
+          messagesViewport.scrollTop = messagesViewport.scrollHeight;
+        }
+      });
+    }
   }
 
   function scheduleMeasure(){
@@ -1205,6 +1250,12 @@ body{
 
   if (composeInput) {
     composeInput.addEventListener('focus', () => {
+      if (messagesViewport) {
+        const distanceFromBottom = messagesViewport.scrollHeight - messagesViewport.clientHeight - messagesViewport.scrollTop;
+        keepMessagesAtBottomOnKeyboard = distanceFromBottom <= 96;
+      } else {
+        keepMessagesAtBottomOnKeyboard = true;
+      }
       isComposeFocused = true;
       scheduleMeasure();
     });
@@ -1257,7 +1308,7 @@ body{
       }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
-    const CHAT_BUILD_ID = '20261228-0115-fixed-contact-header';
+    const CHAT_BUILD_ID = '20261228-0215-bottom-anchored-chat';
     const urlParams = new URLSearchParams(window.location.search);
     // Updated build parameter forces WKWebView to fetch fresh Texting.html instead of a cached copy.
     if (urlParams.get('chatBuild') !== CHAT_BUILD_ID) urlParams.set('chatBuild', CHAT_BUILD_ID);
