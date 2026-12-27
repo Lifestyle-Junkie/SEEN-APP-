@@ -337,6 +337,23 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
  .seen-splash-word,.seen-splash-orbit,.seen-splash-caption{animation:none;opacity:1}
  .seen-launch-splash{transition:none}
 }
+
+/* Registration DOB field: keep the floating label separate and center the date value */
+#dob-wrap input[type="date"]{
+  height:52px!important;
+  min-height:52px!important;
+  padding:20px 16px 0!important;
+  text-align:center!important;
+  text-align-last:center!important;
+  font-size:15px!important;
+  color-scheme:dark;
+}
+#dob-wrap label{top:7px!important;left:16px!important;}
+#dob-wrap input:focus+label span,
+#dob-wrap input:valid+label span{
+  transform:none!important;
+  color:var(--seen-lilac,#c4b5fd)!important;
+}
 </style>
 </head>
 
