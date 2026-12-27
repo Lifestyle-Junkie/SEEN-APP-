@@ -47,17 +47,18 @@ router.post('/reviews/media/upload-url', requireAuth, async (req, res) => {
   if (parsed.data.sizeBytes > limit) return res.status(413).json({ error: 'That file is larger than the allowed limit.' });
 
   const key = `members/${req.user.id}/reviews/${newId()}.${allowed.extension}`;
+  // Keep the signed browser PUT to Content-Type only. This matches the
+  // storage CORS allow-list and avoids sending an unnecessary extra request header.
   const command = new PutObjectCommand({
     Bucket: config.S3_BUCKET,
     Key: key,
-    ContentType: parsed.data.mimeType,
-    ContentDisposition: 'inline'
+    ContentType: parsed.data.mimeType
   });
   const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 300 });
   return res.status(201).json({
     uploadUrl,
     objectKey: key,
-    requiredHeaders: { 'Content-Type': parsed.data.mimeType, 'Content-Disposition': 'inline' },
+    requiredHeaders: { 'Content-Type': parsed.data.mimeType },
     expiresIn: 300
   });
 });
