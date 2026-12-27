@@ -253,6 +253,7 @@
       box-shadow: 0 20px 48px rgba(0,0,0,0.42),
                   0 0 24px rgba(124,58,237,0.12);
     }
+    #main-card[hidden] { display:none !important; }
     .swipe-card-surface {
       background: linear-gradient(155deg, rgba(27,23,42,0.48), rgba(6,6,12,0.76)) !important;
       border: 1px solid rgba(255,255,255,0.17);
@@ -706,7 +707,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 </header>
 
 <div id="card-container">
-  <article id="main-card" class="rounded-3xl overflow-hidden shadow-2xl relative">
+  <article id="main-card" hidden class="rounded-3xl overflow-hidden shadow-2xl relative">
     <div class="absolute inset-0 animate-mythic p-[2px] bg-[conic-gradient(from_0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed)]">
       <div class="w-full h-full bg-black rounded-3xl"></div>
     </div>
@@ -714,7 +715,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       
    
       <div class="relative h-[55%] swipe-card-media" id="discover-card-media" role="button" tabindex="0" aria-label="Show next profile photo">
-        <img src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=500" class="w-full h-full object-cover" alt="profile" />
+        <img src="" hidden class="w-full h-full object-cover" alt="Profile photo" />
         <div class="discover-photo-progress" id="discover-photo-progress" aria-hidden="true"></div>
         <button id="btn-rewind" type="button" class="discover-rewind-icon" aria-label="Rewind your most recent NOPE for 100 points" title="Rewind last NOPE · 100 points">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v6h6"/><path d="M3.05 13A9 9 0 1 0 5.64 5.64L3 8"/></svg>
