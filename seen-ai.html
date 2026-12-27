@@ -158,7 +158,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
           <div class="cost-note">Charged only after a successful result.</div>
         </div>
         <p class="status" id="status-message" role="status" aria-live="polite"></p>
-        <p class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg><span>SEEN does not save screenshots to your account or create an AI chat history. Your browser reads the screenshot and runs the AI model locally on your device; the image and conversation text are not uploaded to an AI provider. When you share from another app, your browser briefly holds the file to hand it into SEEN, then the page removes it. Hide personal details before uploading.</span></p>
+        <p class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg><span>Your screenshot is sent securely to SEEN’s configured AI service for temporary processing. It is kept only on this device for up to 24 hours so you can return to SEEN AI after browsing other tabs. The screenshot is not added to your profile or saved as a conversation. Hide personal details before uploading.</span></p>
       </section>
 
       <section class="results" id="results-section" hidden>
@@ -205,6 +205,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
       const signinNote=document.getElementById('signin-note');
       let imageData='';
       let previewUrl='';
+      let activePollId='';
+      let activePollPromise=null;
       let selectedTone='Smooth';
       let lastTone='';
       let mySide='unsure';
@@ -255,9 +257,12 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
         resultsSection.hidden=true;
         replyList.replaceChildren();
         styleButton.hidden=true;
+        try{localStorage.removeItem(aiResultKey());}catch(error){}
       }
       function removeScreenshot(){
+        if(busy){setStatus('Please let the current generation finish before removing the screenshot.',true);return;}
         imageData='';
+        void deleteAiScreenshot();
         if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl='';}
         previewImage.removeAttribute('src');
         previewWrap.classList.remove('visible');
@@ -279,7 +284,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
         setStatus('Preparing your screenshot…');
         const objectUrl=URL.createObjectURL(file);
         const image=new Image();
-        image.onload=function(){
+        image.onload=async function(){
           try{
             const maxDimension=1600;
             const scale=Math.min(1,maxDimension/Math.max(image.naturalWidth,image.naturalHeight));
@@ -297,6 +302,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
             if(previewUrl)URL.revokeObjectURL(previewUrl);
             previewUrl=objectUrl;
             imageData=data;
+            await saveAiScreenshot(data);
             previewImage.src=previewUrl;
             previewWrap.classList.add('visible');
             resetResults();
@@ -379,118 +385,199 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
           button.textContent=copied?'✓ Copied':'Copy manually';
         }
       }
-      // SEEN AI local inference: OCR screenshot text in-browser, then run Qwen2 1.5B via WebLLM/WebGPU.
-      let localEnginePromise=null;
-      let ocrWorkerPromise=null;
-      const LOCAL_MODEL_ID='Qwen2.5-1.5B-Instruct-q4f16_1-MLC';
-      async function getLocalEngine(){
-        if(!('gpu' in navigator)) throw new Error('This browser does not support WebGPU yet. Try a recent Chrome/Edge browser on a compatible device.');
-        if(!localEnginePromise){
-          localEnginePromise=(async()=>{
-            setStatus('Preparing SEEN AI…');
-            const webllm=await import('https://esm.run/@mlc-ai/web-llm');
-            return await webllm.CreateMLCEngine(LOCAL_MODEL_ID,{
-              initProgressCallback:progress=>{
-                const text=progress&&progress.text?progress.text:'Preparing local AI…';
-                setStatus(text);
-              }
-            });
-          })().catch(error=>{localEnginePromise=null;throw error;});
-        }
-        return localEnginePromise;
+      function aiUserKey(){
+        const user=window.SEEN_API&&SEEN_API.getUser();
+        return String(user&&user.id||'signed-out');
       }
-      async function readScreenshotText(dataUrl){
-        if(!window.Tesseract) await new Promise((resolve,reject)=>{
-          const script=document.createElement('script');
-          script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-          script.onload=resolve;script.onerror=()=>reject(new Error('Could not load the local screenshot text reader. Check your connection and try again.'));
-          document.head.appendChild(script);
+      function aiActiveJobKey(){return 'seen_ai_active_job_v1:'+aiUserKey();}
+      function aiResultKey(){return 'seen_ai_last_result_v1:'+aiUserKey();}
+      function openAiSessionDb(){
+        return new Promise((resolve,reject)=>{
+          const request=indexedDB.open('seen-ai-session-v1',1);
+          request.onupgradeneeded=()=>{
+            if(!request.result.objectStoreNames.contains('uploads'))request.result.createObjectStore('uploads');
+          };
+          request.onsuccess=()=>resolve(request.result);
+          request.onerror=()=>reject(request.error||new Error('Local screenshot storage is unavailable.'));
         });
-        if(!ocrWorkerPromise) ocrWorkerPromise=window.Tesseract.createWorker('eng');
-        setStatus('Reading screenshot text locally on your device…');
-        const result=await (await ocrWorkerPromise).recognize(dataUrl);
-        const text=String(result.data.text||'').trim();
-        if(text.length<8) throw new Error('I could not read enough conversation text from this screenshot. Try a clearer or cropped screenshot.');
-        return text.slice(0,12000);
       }
-      function parseLocalAIOutput(raw,action){
-        const source=String(raw||'').trim().replace(/^\u0060\u0060\u0060(?:json|text)?\s*/i,'').replace(/\s*\u0060\u0060\u0060$/,'').trim();
-        if(!source)throw new Error('Local AI returned an empty response. Please try again.');
-        const firstBrace=source.indexOf('{'),lastBrace=source.lastIndexOf('}');
-        if(firstBrace>=0&&lastBrace>firstBrace){
+      async function saveAiScreenshot(dataUrl){
+        const database=await openAiSessionDb();
+        await new Promise((resolve,reject)=>{
+          const transaction=database.transaction('uploads','readwrite');
+          transaction.objectStore('uploads').put({imageData:dataUrl,savedAt:Date.now()},aiUserKey());
+          transaction.oncomplete=resolve;
+          transaction.onerror=()=>reject(transaction.error);
+          transaction.onabort=()=>reject(transaction.error||new Error('Could not save the screenshot on this device.'));
+        });
+        database.close();
+      }
+      async function readAiScreenshot(){
+        const database=await openAiSessionDb();
+        const entry=await new Promise((resolve,reject)=>{
+          const transaction=database.transaction('uploads','readonly');
+          const request=transaction.objectStore('uploads').get(aiUserKey());
+          request.onsuccess=()=>resolve(request.result||null);
+          request.onerror=()=>reject(request.error);
+          transaction.oncomplete=()=>database.close();
+          transaction.onabort=()=>{database.close();reject(transaction.error||new Error('Could not restore the screenshot.'));};
+        });
+        if(!entry||!entry.imageData||Date.now()-Number(entry.savedAt||0)>24*60*60*1000)return '';
+        return entry.imageData;
+      }
+      async function deleteAiScreenshot(){
+        try{
+          const database=await openAiSessionDb();
+          await new Promise((resolve,reject)=>{
+            const transaction=database.transaction('uploads','readwrite');
+            transaction.objectStore('uploads').delete(aiUserKey());
+            transaction.oncomplete=resolve;
+            transaction.onerror=()=>reject(transaction.error);
+          });
+          database.close();
+        }catch(error){console.warn('Could not clear the saved SEEN AI screenshot:',error);}
+      }
+      function saveActiveAiJob(state){
+        try{localStorage.setItem(aiActiveJobKey(),JSON.stringify(state));}catch(error){console.warn('Could not save SEEN AI generation state.',error);}
+      }
+      function readActiveAiJob(){
+        try{return JSON.parse(localStorage.getItem(aiActiveJobKey())||'null');}catch(error){return null;}
+      }
+      function clearActiveAiJob(){
+        try{localStorage.removeItem(aiActiveJobKey());}catch(error){}
+      }
+      function saveLastAiResult(state){
+        try{localStorage.setItem(aiResultKey(),JSON.stringify(state));}catch(error){console.warn('Could not save SEEN AI results on this device.',error);}
+      }
+      function restoreLastAiResult(){
+        try{
+          const state=JSON.parse(localStorage.getItem(aiResultKey())||'null');
+          if(!state||!Array.isArray(state.replies)||!state.replies.length)return;
+          replies=state.replies;
+          lastTone=state.lastTone||'';
+          selectedTone=state.selectedTone||selectedTone;
+          renderReplies(state.summary||'Your previous SEEN AI suggestions are ready.');
+          setStatus('Your previous SEEN AI suggestions are saved on this device.');
+        }catch(error){console.warn('Could not restore saved SEEN AI results.',error);}
+      }
+      async function restoreAiScreenshot(){
+        try{
+          const saved=await readAiScreenshot();
+          if(!saved)return false;
+          imageData=saved;
+          const blob=await (await fetch(saved)).blob();
+          if(previewUrl)URL.revokeObjectURL(previewUrl);
+          previewUrl=URL.createObjectURL(blob);
+          previewImage.src=previewUrl;
+          previewWrap.classList.add('visible');
+          analyzeButton.disabled=false;
+          return true;
+        }catch(error){
+          console.warn('Could not restore the previous SEEN AI screenshot:',error);
+          return false;
+        }
+      }
+      function applyAiJobResult(result,state){
+        if(!result)throw new Error('SEEN AI completed without returning a result.');
+        if(actionIsRefine(state.action)){
+          const selectedIndex=Number.isInteger(state.selectedIndex)?state.selectedIndex:-1;
+          if(selectedIndex>=0&&replies[selectedIndex])replies[selectedIndex]={angle:'Refined',text:result.refinedResponse};
+          else replies=[{angle:'Refined',text:result.refinedResponse}];
+          lastTone=state.tone||selectedTone;
+          renderReplies(result.summary||'Here is a more natural version of that response.');
+          setStatus('Response refined. '+result.cost+' points used.');
+        }else{
+          replies=(Array.isArray(result.suggestions)?result.suggestions:[]).map(item=>({angle:item.angle,text:item.text}));
+          lastTone=state.tone||selectedTone;
+          renderReplies(result.summary);
+          setStatus('Your three responses are ready. '+result.cost+' points used.');
+        }
+        selectedTone=state.tone||selectedTone;
+        walletBalance.textContent=Number(result.balance).toLocaleString()+' PTS';
+        saveLastAiResult({replies,lastTone,selectedTone,summary:result.summary||''});
+        clearActiveAiJob();
+      }
+      function actionIsRefine(action){return action==='refine';}
+      function pause(ms){return new Promise(resolve=>window.setTimeout(resolve,ms));}
+      async function pollAiJob(state){
+        if(activePollId===state.jobId&&activePollPromise)return activePollPromise;
+        activePollId=state.jobId;
+        activePollPromise=(async()=>{
           try{
-            const parsed=JSON.parse(source.slice(firstBrace,lastBrace+1));
-            if(action==='refine'&&parsed.refinedResponse)return parsed;
-            if(action!=='refine'&&Array.isArray(parsed.suggestions)&&parsed.suggestions.length>=3)return {...parsed,suggestions:parsed.suggestions.slice(0,3)};
-          }catch(error){}
-        }
-        if(action==='refine'){
-          const match=source.match(/(?:REFINED RESPONSE|REFINEMENT)\s*:\s*([\s\S]*)/i);
-          return {summary:'Here is a more natural version of that response.',refinedResponse:(match?match[1]:source).trim().replace(/^["']|["']$/g,'')};
-        }
-        // Qwen sometimes returns a single paragraph with multiple replies. Try numbered,
-        // bullet, labeled, newline, and sentence boundaries without rejecting good text.
-        const splitReplyText=source
-          .replace(/\s+(?=(?:option|response|reply|suggestion)\s*[1-3]\s*[:.)\-])/gi,'\n')
-          .replace(/\s+(?=\d+[).]\s+)/g,'\n')
-          .replace(/\s+(?=[-*•]\s+)/g,'\n')
-          .replace(/\s*\|\s*/g,'\n')
-          .replace(/\s*\|\|\|\s*/g,'\n');
-        let chunks=splitReplyText.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
-        const clean=line=>line
-          .replace(/^\s*(?:[-*•]|\d+[).:]|(?:option|response|reply|suggestion)\s*[1-3][:.)\-]?)\s*/i,'')
-          .replace(/^(?:ANGLE|REPLY|TEXT)\s*:\s*/i,'')
-          .replace(/^["']|["']$/g,'').trim();
-        chunks=chunks.map(clean).filter(line=>line.length>5&&!/^(?:here are|summary|option|response|reply|suggestion)\b/i.test(line));
-        if(chunks.length<3){
-          const paragraphPieces=source.split(/(?:\n\s*\n|\s*\|\s*|\s*;\s*|(?<=[.!?])\s+(?=[A-Z“"']))/).map(clean).filter(line=>line.length>12);
-          if(paragraphPieces.length>=3)chunks=paragraphPieces;
-        }
-        if(chunks.length<3){
-          // If the model returned one usable reply, do not throw it away or charge.
-          // Build two alternate phrasings locally from that text as a fallback.
-          const base=clean(source.replace(/^(?:here are three.*?:|summary\s*:\s*)/i,'')).replace(/\s+/g,' ').trim();
-          if(base.length>8){
-            const short=base.replace(/^(?:1[).:]|option 1[:.)-])\s*/i,'');
-            return {summary:'Qwen returned one reply; SEEN created two variations locally.',suggestions:[
-              {angle:'Original',text:short},
-              {angle:'More playful',text:short.replace(/\.$/,'')+' 😉'},
-              {angle:'More confident',text:short.replace(/\.$/,'')+' — what do you think?'}
-            ]};
+            while(true){
+              if(document.visibilityState==='hidden'){await pause(900);continue;}
+              const response=await SEEN_API.getAIJob(state.jobId);
+              const job=response&&response.job;
+              if(!job)throw new Error('SEEN AI could not find your saved generation.');
+              if(job.status==='completed'){
+                applyAiJobResult(job.result,state);
+                return;
+              }
+              if(job.status==='failed'){
+                clearActiveAiJob();
+                throw new Error(job.error||'SEEN AI could not complete that request. No points were charged.');
+              }
+              setStatus('SEEN AI is still generating. You can keep browsing; your result is being saved automatically.');
+              await pause(1800);
+            }
+          }finally{
+            activePollId='';
+            activePollPromise=null;
+            setBusy(false);
+            updateStyleButton();
           }
-        }
-        if(chunks.length>=3){
-          return {summary:'Here are three ways to keep the conversation moving.',suggestions:chunks.slice(0,3).map((text,index)=>({angle:['Smooth','Playful','Confident'][index],text}))};
-        }
-        throw new Error('Qwen returned too little usable text. Please try again; no points were charged.');
+        })();
+        return activePollPromise;
       }
-      async function localSeenAIRespond(payload){
-        const text=await readScreenshotText(payload.imageData);
-        const engine=await getLocalEngine();
-        const side=payload.mySide==='left'?'Your messages are on the LEFT. Reply to the other person.':payload.mySide==='right'?'Your messages are on the RIGHT. Reply to the other person.':'Side is unknown; avoid assuming speaker identity.';
-        const task=payload.action==='refine'
-          ? 'Return only this format:\nREFINED RESPONSE: <one polished text message>'
-          : 'Return exactly three short texting replies, each on its own line, numbered 1), 2), 3). Do not include an intro, summary, explanations, markdown, or JSON. Each line should contain the complete reply text.';
-        const prompt='You are SEEN AI RIZZ WINGMAN. Help the user send a smooth, natural, charming, witty or engaging text. Read the conversation carefully, understand who says what, respond to the latest relevant message, never invent context, and respect boundaries. Selected style: '+payload.tone+'. '+side+' Conversation OCR:\n'+text+'\nPrevious suggestions to avoid repeating: '+(payload.previousResponses||[]).join(' | ')+'\nSelected response: '+(payload.selectedResponse||'')+'\n'+task;
-        setStatus('Generating replies with AI on your device…');
-        const result=await engine.chat.completions.create({
-          messages:[{role:'system',content:'You generate concise, authentic, context-aware texting replies. Follow the exact plain-text response format requested. Do not add introductions, explanations, or extra options.'},{role:'user',content:prompt}],
-          temperature:0.7,max_tokens:450
-        });
-        const raw=result&&result.choices&&result.choices[0]&&result.choices[0].message&&result.choices[0].message.content;
-        const parsed=parseLocalAIOutput(raw,payload.action);
-        if(payload.action==='refine'){
-          if(!parsed.refinedResponse)throw new Error('Local AI did not return a usable refinement.');
-        }else if(!Array.isArray(parsed.suggestions)||parsed.suggestions.length!==3||parsed.suggestions.some(item=>!item.text)){
-          throw new Error('Local AI did not return three usable suggestions. Try again.');
+      async function resumeSavedAiJob(){
+        const state=readActiveAiJob();
+        if(!state||!state.jobId)return;
+        const payload={
+          action:state.action,
+          tone:state.tone||'Smooth',
+          imageData:imageData,
+          requestId:state.jobId,
+          mySide:state.mySide||'unsure',
+          previousResponses:Array.isArray(state.previousResponses)?state.previousResponses:[],
+        };
+        if(state.selectedResponse)payload.selectedResponse=state.selectedResponse;
+        setBusy(true);
+        try{
+          if(!imageData)await restoreAiScreenshot();
+          payload.imageData=imageData;
+          if(!payload.imageData)throw new Error('Your saved screenshot could not be restored. Please upload it again.');
+          try{
+            const current=await SEEN_API.getAIJob(state.jobId);
+            if(current&&current.job){
+              if(current.job.status==='completed'){applyAiJobResult(current.job.result,state);setBusy(false);return;}
+              if(current.job.status==='failed'){clearActiveAiJob();throw new Error(current.job.error||'SEEN AI could not complete that request.');}
+            }
+          }catch(error){
+            if(error.status!==404)throw error;
+            // The user may have switched tabs while the screenshot was still uploading.
+            // Retry the same idempotent job with the locally saved screenshot.
+            await SEEN_API.startAIJob(payload);
+          }
+          await pollAiJob(state);
+        }catch(error){
+          setStatus(error.message||'Could not restore your SEEN AI generation.',true);
+          setBusy(false);
         }
-        const charged=await SEEN_API.chargeLocalAI(payload.action,payload.requestId);
-        return {...parsed,action:payload.action,cost:charged.cost,balance:charged.balance,localAI:true};
+      }
+      async function restoreAiPage(){
+        await restoreAiScreenshot();
+        restoreLastAiResult();
+        const active=readActiveAiJob();
+        if(active&&active.jobId)await resumeSavedAiJob();
+        else if(!imageData)analyzeButton.disabled=true;
       }
       async function runAction(action,options){
         if(busy)return;
         if(!imageData){setStatus('Upload a screenshot first.',true);return;}
-        if(!window.SEEN_API||!SEEN_API.isConfigured()){setStatus('SEEN AI API is not configured.',true);return;}
+        if(!window.SEEN_API||!SEEN_API.isConfigured()||!SEEN_API.getToken()){
+          setStatus('Sign in to use SEEN AI and save your generations across tabs.',true);
+          return;
+        }
         const settings=options||{};
         const payload={
           action:action,
@@ -501,27 +588,27 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
           previousResponses:replies.map(reply=>reply.text).slice(0,3)
         };
         if(settings.selectedResponse)payload.selectedResponse=settings.selectedResponse;
+        const state={
+          jobId:payload.requestId,
+          action,
+          tone:selectedTone,
+          mySide,
+          previousResponses:payload.previousResponses,
+          selectedResponse:payload.selectedResponse||'',
+          selectedIndex:Number.isInteger(settings.selectedIndex)?settings.selectedIndex:-1,
+          startedAt:Date.now()
+        };
+        saveActiveAiJob(state);
         setBusy(true);
-        setStatus(action==='refine'?'Refining your selected response…':'SEEN AI is reading the screenshot and writing your suggestions…');
+        setStatus('SEEN AI is starting your generation. You can move between tabs; your result will be saved automatically.');
         try{
-          const result=await localSeenAIRespond(payload);
-          walletBalance.textContent=Number(result.balance).toLocaleString()+' PTS';
-          if(action==='refine'){
-            if(typeof settings.selectedIndex==='number'&&replies[settings.selectedIndex]){
-              replies[settings.selectedIndex]={angle:'Refined',text:result.refinedResponse};
-            }
-            renderReplies(result.summary||'Here is a more natural version of that response.');
-            setStatus('Response refined. '+result.cost+' points used.');
-          }else{
-            replies=result.suggestions.map(item=>({angle:item.angle,text:item.text}));
-            lastTone=selectedTone;
-            renderReplies(result.summary);
-            setStatus('Your three responses are ready. '+result.cost+' points used.');
-          }
+          // The server owns the generation, so leaving this page no longer stops Qwen.
+          await SEEN_API.startAIJob(payload);
+          await pollAiJob(state);
         }catch(error){
-          setStatus(error.message||'SEEN AI could not complete that request.',true);
+          if(error.status&&error.status!==404)clearActiveAiJob();
+          setStatus(error.message||'SEEN AI could not start that request.',true);
           await refreshWallet();
-        }finally{
           setBusy(false);
           updateStyleButton();
         }
@@ -530,8 +617,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
       regenerateButton.addEventListener('click',()=>runAction('regenerate'));
       styleButton.addEventListener('click',()=>runAction('change_style'));
       document.addEventListener('visibilitychange',()=>{
-        if(document.visibilityState==='hidden'&&previewUrl){
-          // Keep the screenshot only in this page's memory so the user can refine or regenerate.
+        if(document.visibilityState==='visible'&&readActiveAiJob()&&!activePollPromise){
+          void resumeSavedAiJob();
         }
       });
       async function takeSharedScreenshot(){
@@ -579,7 +666,13 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
 
       refreshWallet();
       setBusy(false);
-      takeSharedScreenshot();
+      const sharedQuery=new URLSearchParams(window.location.search);
+      if(sharedQuery.get('shared')==='1'||sharedQuery.get('shareError')==='1'){
+        takeSharedScreenshot();
+        if(sharedQuery.get('shareError')==='1')restoreAiPage();
+      }else{
+        restoreAiPage();
+      }
     })();
   </script>
 <script src="nav-haptics.bundle.js" defer></script>
