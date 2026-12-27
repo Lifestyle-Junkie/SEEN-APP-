@@ -2138,45 +2138,31 @@
             console.warn('Could not load optional meetup review details:', error.message);
           });
         }
-        railwayRestoreStage = 'RESTORING_OR_CREATING_CONVERSATION';
+        railwayRestoreStage = 'OPENING_CONVERSATION';
         setChatSyncStatus('CONNECTING', { stage: railwayRestoreStage, botUserId: bot.id });
-        // Prefer the exact conversation ID carried by the Messages tile. The messages API
-        // validates that this guest is still a participant before we use it.
-        let exactThreadRestored = false;
-        if (requestedConversationId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedConversationId)) {
-          try {
-            await waitForChatRequest(SEEN_API.getChatMessages(requestedConversationId), 'Saved conversation check');
-            railwayConversationId = requestedConversationId;
-            exactThreadRestored = true;
-          } catch (error) {
-            console.warn('Saved conversation ID could not be restored; checking guest + bot thread:', error.message);
-          }
+        const opened = await waitForChatRequest(
+          SEEN_API.openChatConversation(bot.id, requestedConversationId || null),
+          'Open conversation and load history'
+        );
+        if (!opened || !opened.conversation || !opened.conversation.id || !Array.isArray(opened.messages)) {
+          throw new Error('SEEN did not return the conversation and its message history.');
         }
-        // Fallback: restore the existing Railway thread for this exact guest + bot pair.
-        if (!exactThreadRestored) {
-          railwayRestoreStage = 'CHECKING_EXISTING_CONVERSATIONS';
-          setChatSyncStatus('CONNECTING', { stage: railwayRestoreStage, botUserId: bot.id });
-          const conversations = await waitForChatRequest(SEEN_API.getChatConversations(), 'Conversation list lookup');
-          const existing = (conversations.conversations || []).find(conversation =>
-            String(conversation.other_user_id || '') === String(bot.id)
-          );
-          if (existing && existing.id) {
-            railwayConversationId = existing.id;
-          } else {
-          railwayRestoreStage = 'CREATING_CONVERSATION';
-          setChatSyncStatus('CONNECTING', { stage: railwayRestoreStage, botUserId: bot.id });
-          const created = await waitForChatRequest(SEEN_API.createChatConversation(bot.id), 'Conversation creation');
-          if (!created || !created.conversation || !created.conversation.id) {
-            throw new Error('Railway did not return a conversation ID.');
-          }
-          railwayConversationId = created.conversation.id;
-          }
-        }
-        console.info('[SEEN CHAT THREAD]', { guestUserId: activeGuest && activeGuest.id, botUserId: bot.id, conversationId: railwayConversationId });
-        railwayRestoreStage = 'LOADING_CONVERSATION_MESSAGES';
-        setChatSyncStatus('CONNECTING', { stage: railwayRestoreStage, botUserId: bot.id, conversationId: railwayConversationId });
-        const history = await waitForChatRequest(SEEN_API.getChatMessages(railwayConversationId), 'Message history load');
-        console.info('[SEEN CHAT HISTORY RESULT]', { conversationId: railwayConversationId, messageCount: (history.messages || []).length, messageIds: (history.messages || []).map(message => message.id) });
+        railwayConversationId = opened.conversation.id;
+        const history = { messages: opened.messages };
+        console.info('[SEEN CHAT OPEN RESULT]', {
+          guestUserId: activeGuest && activeGuest.id,
+          otherUserId: bot.id,
+          conversationId: railwayConversationId,
+          messageCount: history.messages.length
+        });
+        railwayRestoreStage = 'HISTORY_READY';
+        setChatSyncStatus('CONNECTING', {
+          stage: railwayRestoreStage,
+          botUserId: bot.id,
+          conversationId: railwayConversationId,
+          restoredMessageCount: history.messages.length
+        });
+
         // The live stream can deliver a message while history is loading.
         // Rebuild the de-duplication set together with the DOM so that clearing
         // the history view cannot cause those messages to be skipped forever.
