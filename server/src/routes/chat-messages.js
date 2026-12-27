@@ -97,36 +97,39 @@ router.get('/events', (req, res) => {
         if (change.type !== 'modified' || updatedAt <= previousUpdatedAt) return;
 
         void (async () => {
-          const latest = await messageCollection(conversationId)
-            .orderBy('created_at', 'desc')
-            .limit(1)
+          // Read every message after the last observed conversation update. This
+          // prevents rapid successive sends from collapsing into only the latest message.
+          const freshMessages = await messageCollection(conversationId)
+            .where('created_at', '>', new Date(previousUpdatedAt))
+            .orderBy('created_at', 'asc')
             .get();
-          if (latest.empty) return;
-          const rawMessage = latest.docs[0].data();
-          const otherUserId = (data.participants || []).find(id => id !== req.user.id) || null;
-          let senderName = 'SEEN member';
-          if (rawMessage.sender_id === req.user.id) {
-            senderName = req.user.display_name || req.user.username || 'You';
-          } else {
-            const sender = await pool.query(
-              'SELECT display_name,username FROM profiles WHERE user_id=$1',
-              [rawMessage.sender_id]
-            );
-            senderName = sender.rows[0]?.display_name || sender.rows[0]?.username || 'SEEN member';
+          for (const messageDoc of freshMessages.docs) {
+            const rawMessage = messageDoc.data();
+            const otherUserId = (data.participants || []).find(id => id !== req.user.id) || null;
+            let senderName = 'SEEN member';
+            if (rawMessage.sender_id === req.user.id) {
+              senderName = req.user.display_name || req.user.username || 'You';
+            } else {
+              const sender = await pool.query(
+                'SELECT display_name,username FROM profiles WHERE user_id=$1',
+                [rawMessage.sender_id]
+              );
+              senderName = sender.rows[0]?.display_name || sender.rows[0]?.username || 'SEEN member';
+            }
+            const message = {
+              ...rawMessage,
+              created_at: iso(rawMessage.created_at),
+              edited_at: rawMessage.edited_at ? iso(rawMessage.edited_at) : null
+            };
+            send('message', {
+              conversationId,
+              senderId: rawMessage.sender_id,
+              senderName,
+              otherUserId: rawMessage.sender_id === req.user.id ? otherUserId : rawMessage.sender_id,
+              unreadCount: Number((data.unread_counts || {})[req.user.id] || 0),
+              message
+            });
           }
-          const message = {
-            ...rawMessage,
-            created_at: iso(rawMessage.created_at),
-            edited_at: rawMessage.edited_at ? iso(rawMessage.edited_at) : null
-          };
-          send('message', {
-            conversationId,
-            senderId: rawMessage.sender_id,
-            senderName,
-            otherUserId: rawMessage.sender_id === req.user.id ? otherUserId : rawMessage.sender_id,
-            unreadCount: Number((data.unread_counts || {})[req.user.id] || 0),
-            message
-          });
         })().catch(error => {
           console.error('[SEEN_CHAT_STREAM] Could not forward a message update:', error?.message || error);
         });
