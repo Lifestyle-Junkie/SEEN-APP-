@@ -10,6 +10,20 @@ router.use(requireAuth);
 // interruption without immediately showing a member as offline.
 const ONLINE_WINDOW_SECONDS = 75;
 
+router.post('/offline', async (req, res) => {
+  // A best-effort foreground/background signal. Set this session's presence
+  // timestamp outside the online window; the user's auth session remains valid.
+  const result = await pool.query(
+    `UPDATE sessions
+        SET last_presence_at=NOW()-($2::int * INTERVAL '1 second')
+      WHERE token_hash=$1 AND expires_at>NOW()
+      RETURNING last_used_at`,
+    [req.sessionTokenHash, ONLINE_WINDOW_SECONDS + 1]
+  );
+  if (!result.rowCount) return res.status(401).json({ error: 'Your session expired. Please sign in again.' });
+  return res.json({ online: false });
+});
+
 router.post('/heartbeat', async (req, res) => {
   const result = await pool.query(
     `UPDATE sessions
