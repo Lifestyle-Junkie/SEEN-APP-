@@ -170,7 +170,7 @@
     .chat-settings-toggle:active { transform:scale(.94); }
     .chat-header-icons { gap:8px; }
     .chat-games-toggle {
-      width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center;
+      width:auto; min-width:76px; height:36px; padding:0 10px; gap:6px; display:inline-flex; align-items:center; justify-content:center;
       border:1px solid rgba(196,181,253,.28); border-radius:50%;
       color:#d8ccff; background:rgba(124,58,237,.16);
       box-shadow:0 0 10px rgba(124,58,237,.12); font-size:15px; cursor:pointer;
@@ -180,6 +180,12 @@
       background:rgba(124,58,237,.34); box-shadow:0 0 14px rgba(167,139,250,.34);
     }
     .chat-games-toggle:active { transform:scale(.94); }
+    .chat-games-label { font-size:9px; font-weight:900; letter-spacing:.25px; }
+    .message.mini-game-invite-bubble { white-space:normal; min-width:min(250px,78vw); }
+    .mini-game-invite-copy { font-size:12px; font-weight:800; line-height:1.45; }
+    .mini-game-invite-hint { margin-top:6px; color:rgba(255,255,255,.7); font-size:10px; line-height:1.45; }
+    .mini-game-invite-open { display:block; width:100%; min-height:36px; margin-top:10px; padding:8px 11px; border:1px solid rgba(221,214,254,.5); border-radius:11px; background:#ddd6fe; color:#24183e; font-size:10px; font-weight:900; cursor:pointer; }
+    .mini-game-invite-open:focus-visible { outline:2px solid #fff; outline-offset:3px; }
     .chat-games-toggle:focus-visible,.chat-settings-toggle:focus-visible,
     .settings-panel button:focus-visible,.settings-panel input:focus-visible {
       outline:2px solid rgba(167,139,250,.85); outline-offset:3px;
@@ -696,8 +702,8 @@
         <img src="https://i.pravatar.cc/150?u=default" alt="Contact" />
       </figure>
       <div class="chat-header-icons">
-        <button type="button" class="chat-games-toggle" id="open-mini-games" aria-label="Play mini games" title="SEEN Mini Games" aria-expanded="false">
-          <i class="fas fa-gamepad" aria-hidden="true"></i>
+        <button type="button" class="chat-games-toggle" id="open-mini-games" aria-label="Open games and invitations" title="Open games and invitations" aria-expanded="false">
+          <i class="fas fa-gamepad" aria-hidden="true"></i><span class="chat-games-label">GAMES</span>
         </button>
         <button type="button" class="chat-settings-toggle" id="open-chat-settings" aria-label="Chat appearance settings" title="Chat settings">
           <i class="fas fa-gear" aria-hidden="true"></i>
@@ -792,7 +798,7 @@
       <div class="meet-check-status" id="meet-check-status" aria-live="polite"></div>
       <div class="meet-review-box" id="meet-review-box" hidden>
         <h4>Meeting verified. Leave a review.</h4>
-        <p>Only verified meetups can receive reviews on SEEN. A server-verified review earns +25 points, up to 4 eligible reviews per month. Demo-mode meetup checks are still local and do not award points yet.</p>
+        <p>Only verified meetups can receive reviews on SEEN. A server-verified review earns +25 points, up to 4 eligible reviews per month.</p>
         <div id="meet-review-form">
           <select id="meet-review-rating" aria-label="Your rating">
             <option value="5">★★★★★ — 5 stars</option>
@@ -817,7 +823,6 @@
           <button type="button" class="meet-check-action" id="submit-meet-review">Submit review</button>
         </div>
         <div class="meet-review-result" id="meet-review-result" hidden></div>
-        <button type="button" class="meet-review-secondary" id="simulate-contact-review" hidden>TEST: Simulate their review</button>
         <div class="meet-review-result" id="contact-review-result" hidden></div>
       </div>
     </section>
@@ -1194,7 +1199,6 @@
     const meetReviewRating = document.getElementById('meet-review-rating');
     const meetReviewText = document.getElementById('meet-review-text');
     const submitMeetReview = document.getElementById('submit-meet-review');
-    const simulateContactReview = document.getElementById('simulate-contact-review');
     const MEETINGS_KEY = 'seen_demo_meeting_checks';
 
     function getMeetings() { return readStoredList(MEETINGS_KEY); }
@@ -1202,6 +1206,18 @@
     function currentMeeting() {
       return getMeetings().find(item => String(item.matchId) === String(matchId)) || null;
     }
+    function removeLegacySimulatedReviews() {
+      const meetings = getMeetings();
+      let changed = false;
+      meetings.forEach(item => {
+        if (item.otherReview && item.otherReview.demo === true) {
+          delete item.otherReview;
+          changed = true;
+        }
+      });
+      if (changed) saveMeetings(meetings);
+    }
+    removeLegacySimulatedReviews();
     async function refreshServerMeetPanel() {
       if (!serverMatchId || !meetPanel) return;
       meetPanel.hidden = false;
@@ -1241,21 +1257,44 @@
       if (serverMeeting.status === 'verified') {
         meetStatus.textContent = 'Both members confirmed that you met. Reviews are unlocked.';
         const currentUser = SEEN_API.getUser();
+        let theirReview = null;
         try {
-          const reviewResponse = await SEEN_API.getReviews(serverContactUserId);
-          const reviews = Array.isArray(reviewResponse.reviews) ? reviewResponse.reviews : [];
-          serverOwnReview = reviews.find(item => currentUser && String(item.reviewerId) === String(currentUser.id)) || null;
+          if (currentUser && serverContactUserId) {
+            const [reviewsAboutContact, reviewsAboutMe] = await Promise.all([
+              SEEN_API.getReviews(serverContactUserId),
+              SEEN_API.getReviews(currentUser.id)
+            ]);
+            const matchReview = item => String(item.matchId || '') === String(serverMatchId);
+            const myId = String(currentUser.id);
+            const contactId = String(serverContactUserId);
+            serverOwnReview = (Array.isArray(reviewsAboutContact.reviews) ? reviewsAboutContact.reviews : [])
+              .find(item => matchReview(item) && String(item.reviewerId) === myId) || null;
+            theirReview = (Array.isArray(reviewsAboutMe.reviews) ? reviewsAboutMe.reviews : [])
+              .find(item => matchReview(item) && String(item.reviewerId) === contactId) || null;
+          }
         } catch (error) {
-          console.warn('Could not check for an existing review:', error);
+          console.warn('Could not check both meetup reviews:', error);
         }
+
+        if (serverOwnReview && theirReview) {
+          meetStatus.textContent = 'You both shared your reviews. Thanks for helping keep SEEN authentic.';
+          meetPanel.hidden = true;
+          return;
+        }
+
+        meetPanel.hidden = false;
+        meetReviewBox.hidden = false;
         meetReviewForm.hidden = Boolean(serverOwnReview);
         const ownResult = document.getElementById('meet-review-result');
         ownResult.hidden = !serverOwnReview;
         ownResult.textContent = serverOwnReview
-          ? 'Your review: ' + serverOwnReview.rating + '/5 — ' + serverOwnReview.comment
+          ? 'Your review has been posted.'
           : '';
-        simulateContactReview.hidden = true;
-        document.getElementById('contact-review-result').hidden = true;
+        const otherResult = document.getElementById('contact-review-result');
+        otherResult.hidden = !theirReview;
+        otherResult.textContent = theirReview
+          ? contactName + ' has left their review. Add yours to complete the meetup feedback.'
+          : (serverOwnReview ? 'Your review is saved. Waiting for ' + contactName + ' to leave theirs.' : '');
         return;
       }
 
@@ -1311,12 +1350,12 @@
         const ownResult = document.getElementById('meet-review-result');
         ownResult.hidden = !ownReview;
         ownResult.textContent = ownReview ? 'Your review: ' + ownReview.rating + '/5 — ' + ownReview.comment : '';
-        simulateContactReview.hidden = !ownReview || Boolean(theirReview);
+        meetReviewBox.hidden = Boolean(ownReview && theirReview);
         const otherResult = document.getElementById('contact-review-result');
         otherResult.hidden = !theirReview;
         otherResult.textContent = theirReview
-          ? contactName + "'s review: " + theirReview.rating + '/5 — ' + theirReview.comment
-          : (ownReview ? 'Your review is saved. The other person can leave theirs independently.' : '');
+          ? contactName + ' has left their review. Add yours to complete the meetup feedback.'
+          : (ownReview ? 'Your review is saved. Waiting for ' + contactName + ' to leave theirs.' : '');
       }
     }
 
@@ -1787,19 +1826,6 @@
       }
     });
 
-    if (simulateContactReview) simulateContactReview.addEventListener('click', function () {
-      const meetings = getMeetings();
-      const index = meetings.findIndex(item => String(item.matchId) === String(matchId));
-      if (index < 0 || meetings[index].status !== 'verified' || !meetings[index].userReview) return;
-      meetings[index].otherReview = {
-        rating: 5,
-        comment: 'Had a great time meeting you. Great conversation and energy!',
-        createdAt: new Date().toISOString(),
-        demo: true
-      };
-      if (saveMeetings(meetings)) refreshMeetPanel();
-    });
-
     window.addEventListener('storage', event => {
       if (event.key === MEETINGS_KEY || event.key === 'seen_demo_matches') {
         refreshMeetPanel();
@@ -1837,7 +1863,22 @@
       if (messageId) renderedChatMessageIds.add(messageId);
       const user = window.SEEN_API && SEEN_API.getUser();
       const mine = user && String(message.sender_id) === String(user.id);
-      const $bubble = $('<div class="message' + (mine ? ' message-personal' : '') + ' new"></div>').text(message.body || '');
+      const messageBody = String(message.body || '');
+      const isGameInvitation = /^🎮\\s*Game invitation:/i.test(messageBody);
+      const $bubble = $('<div class="message' + (mine ? ' message-personal' : '') + ' new"></div>');
+      if (isGameInvitation) {
+        $bubble.addClass('mini-game-invite-bubble');
+        $('<div class="mini-game-invite-copy"></div>').text(messageBody).appendTo($bubble);
+        $('<div class="mini-game-invite-hint"></div>')
+          .text(mine ? 'Your invitation is waiting for a response.' : 'Tap below to open the invitation, then choose Accept to start playing.')
+          .appendTo($bubble);
+        $('<button type="button" class="mini-game-invite-open"></button>')
+          .text(mine ? 'View game status' : 'Open game invitation')
+          .on('click', openMiniGames)
+          .appendTo($bubble);
+      } else {
+        $bubble.text(messageBody);
+      }
       if (!mine) {
         const $avatar = $('<figure class="avatar"><img alt=""></figure>');
         $avatar.find('img').attr('src', contactAvatarUrl).attr('alt', contactName);
@@ -2151,7 +2192,7 @@
         card.appendChild(miniGameElement('h4', '', game.title + ' invitation'));
         const actions = miniGameElement('div', 'mini-game-actions');
         if (viewerId === String(game.invited_to)) {
-          card.appendChild(miniGameElement('p', 'mini-game-copy', 'Your match invited you to play. Accept to start, or decline the invitation.'));
+          card.appendChild(miniGameElement('p', 'mini-game-copy', 'Your match invited you to play. Tap Accept below to start the game, or Decline to pass.'));
           actions.appendChild(miniGameButton('Accept invitation', 'respond', { kind: 'primary', value: 'accept' }));
           actions.appendChild(miniGameButton('Decline', 'respond', { kind: 'secondary', value: 'decline' }));
         } else {
