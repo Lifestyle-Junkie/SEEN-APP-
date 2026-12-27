@@ -1025,6 +1025,39 @@ body{
   }
 }
 
+
+/* Keep the contact profile header visible in the actual iOS visual viewport
+   while the keyboard is open. Avoid fixed children inside a transformed parent. */
+@media(max-width:450px){
+  .chat-title{
+    position:fixed!important;
+    top:calc(env(safe-area-inset-top,0px) + 7px)!important;
+    left:10px!important;
+    right:10px!important;
+    width:auto!important;
+    height:76px!important;
+    min-height:76px!important;
+    max-height:76px!important;
+    margin:0!important;
+    z-index:100!important;
+    transform:none!important;
+    display:flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    background:rgba(18,20,29,.84)!important;
+    -webkit-backdrop-filter:blur(24px) saturate(160%)!important;
+    backdrop-filter:blur(24px) saturate(160%)!important;
+  }
+  .chat-title .avatar,.chat-title h1,.chat-title h2,.chat-header-icons{
+    display:block!important;
+    visibility:visible!important;
+    opacity:1!important;
+  }
+  .messages{
+    padding-top:calc(env(safe-area-inset-top,0px) + 96px)!important;
+  }
+}
+
 /* Bottom-anchor the thread like a modern messenger. The message viewport
    itself still owns scrolling, so long conversations remain scrollable. */
 .messages .messages-content{
@@ -1227,7 +1260,8 @@ body{
       return;
     }
 
-    const covered = layoutHeight - viewport.height - (viewport.offsetTop || 0);
+    const visibleViewportBottom = (viewport.offsetTop || 0) + viewport.height;
+    const covered = Math.max(0, layoutHeight - visibleViewportBottom);
     // Ignore small visual-viewport changes from browser chrome; only lift for a keyboard.
     const keyboardInset = covered > 110 ? Math.max(0, Math.round(covered)) : 0;
     root.style.setProperty('--seen-keyboard-inset', keyboardInset + 'px');
@@ -1308,7 +1342,7 @@ body{
       }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
-    const CHAT_BUILD_ID = '20261228-0215-bottom-anchored-chat';
+    const CHAT_BUILD_ID = '20261228-0310-viewport-fixed-header';
     const urlParams = new URLSearchParams(window.location.search);
     // Updated build parameter forces WKWebView to fetch fresh Texting.html instead of a cached copy.
     if (urlParams.get('chatBuild') !== CHAT_BUILD_ID) urlParams.set('chatBuild', CHAT_BUILD_ID);
