@@ -203,6 +203,11 @@
     createMeetingCheck: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/meeting-checks',{method:'POST'}),
     confirmMeeting: (matchId, confirmed) => request('/api/matches/' + encodeURIComponent(matchId) + '/meeting-confirmation',{method:'POST',body:JSON.stringify({confirmed})}),
     getMatchReviewStatus: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/reviews/status'),
+    getPresence: userIds => {
+      const ids = (Array.isArray(userIds) ? userIds : [userIds]).filter(Boolean).map(String);
+      return request('/api/presence?userIds=' + encodeURIComponent(ids.join(',')));
+    },
+    heartbeatPresence: () => request('/api/presence/heartbeat', { method: 'POST' }),
     acceptMatch: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/accept',{method:'POST'}),
     rejectMatch: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/reject',{method:'POST'}),
     getProfile: id => request('/api/profiles/' + encodeURIComponent(id)),
@@ -210,7 +215,29 @@
     revealProfileViewer: viewId => request('/api/profiles/me/views/' + encodeURIComponent(viewId) + '/reveal', { method: 'POST' }),
     getReviews: id => request('/api/profiles/' + encodeURIComponent(id) + '/reviews'),
     createReviewMediaUploadUrl: data => request('/api/reviews/media/upload-url', { method: 'POST', body: JSON.stringify(data) }),
-    uploadReviewMedia: (blob,mimeType) => request('/api/reviews/media/upload', { method: 'POST', headers: { 'Content-Type': mimeType }, body: blob }),
+    uploadReviewMedia: async (blob,mimeType,mediaType) => {
+      const signed = await request('/api/reviews/media/upload-url', {
+        method: 'POST',
+        body: JSON.stringify({ mimeType, mediaType, sizeBytes: blob.size })
+      });
+      if (!signed || !signed.uploadUrl || !signed.objectKey) {
+        throw new Error('SEEN could not prepare secure review media storage.');
+      }
+      let uploaded;
+      try {
+        uploaded = await fetch(signed.uploadUrl, {
+          method: 'PUT',
+          headers: signed.requiredHeaders || { 'Content-Type': mimeType },
+          body: blob
+        });
+      } catch (error) {
+        throw new Error('The review video could not reach secure storage. Check your connection and try again.');
+      }
+      if (!uploaded.ok) {
+        throw new Error('Secure review media upload failed (HTTP ' + uploaded.status + '). Try a smaller video or upload again.');
+      }
+      return { objectKey: signed.objectKey, mediaType, mimeType, sizeBytes: blob.size };
+    },
     createReview: data => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
     getWallet: () => isGuestMode() ? Promise.resolve(guestGetWallet()) : request('/api/points/wallet'),
     chargeLocalAI: async (action, requestId) => {
