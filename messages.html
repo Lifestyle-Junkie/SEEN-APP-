@@ -365,6 +365,14 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   <script src="api-client.js"></script>
   <script>
     const CHATS_KEY = 'seen_chats';
+    const CHAT_BUILD_ID = '20261227-1948';
+    function withChatBuild(href) {
+      try {
+        const url = new URL(href, window.location.href);
+        url.searchParams.set('chatBuild', CHAT_BUILD_ID);
+        return url.pathname + url.search + url.hash;
+      } catch (error) { return href; }
+    }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
 
     function readList(key) {
@@ -380,7 +388,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
     function chatHref(chat) {
       return 'Texting.html?id=' + encodeURIComponent(chat.id || chat.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')) +
-        '&name=' + encodeURIComponent(chat.name);
+        '&name=' + encodeURIComponent(chat.name) + '&chatBuild=' + encodeURIComponent(CHAT_BUILD_ID);
     }
 
     async function renderSavedChats() {
@@ -405,7 +413,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             const id = String(conversation.other_user_id || '');
             if (!id || !conversation.id) return;
             const name = conversation.display_name || conversation.username || 'SEEN member';
-            const href = 'Texting.html?id=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name) + '&conversationId=' + encodeURIComponent(conversation.id);
+            const href = withChatBuild('Texting.html?id=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name) + '&conversationId=' + encodeURIComponent(conversation.id));
             const tile = document.createElement('a');
             tile.className = 'chat-tile';
             tile.href = href;
@@ -474,7 +482,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       }
       savedChats.forEach(chat => {
         if (!chat || !chat.name) return;
-        const href = chat.href || chatHref(chat);
+        const href = withChatBuild(chat.href || chatHref(chat));
         const existing = Array.from(tileWrapper.querySelectorAll('.chat-tile')).some(tile => tile.dataset.href === href);
         if (existing) return;
         const tile = document.createElement('a');
