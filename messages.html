@@ -431,7 +431,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
 
     async function renderSavedChats() {
-      if (isEditing) { inboxRefreshPending = true; return; }
+      if (isEditing) { inboxRefreshPending = true; inboxRefreshGeneration++; return; }
+      const refreshGeneration = ++inboxRefreshGeneration;
       const tileWrapper = document.getElementById('tileWrapper');
       if (!tileWrapper) return;
 
@@ -439,6 +440,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       if (window.SEEN_API && window.SEEN_API.isConfigured() && window.SEEN_API.getToken()) {
         try {
           const result = await window.SEEN_API.getChatConversations();
+          if (isEditing || refreshGeneration !== inboxRefreshGeneration) {
+            if (isEditing) inboxRefreshPending = true;
+            return;
+          }
           const conversations = Array.isArray(result.conversations) ? result.conversations : [];
           tileWrapper.querySelectorAll('.chat-tile').forEach(tile => tile.remove());
           const syncStatus = document.getElementById('chatSyncStatus');
@@ -574,6 +579,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const requestList = document.getElementById('requestList');
     let isEditing = false;
     let inboxRefreshPending = false;
+    let inboxRefreshGeneration = 0;
 
     function updateBadge() {
       const count = getPendingRequests().length;
