@@ -143,11 +143,14 @@ router.get('/events', (req, res) => {
       res.end();
     });
 
-  req.on('close', () => {
+  const cleanup = () => {
+    if (closed) return;
     closed = true;
     clearInterval(keepAlive);
     unsubscribe();
-  });
+  };
+  res.on('close', cleanup);
+  req.on('aborted', cleanup);
 });
 
 router.get('/conversations', async (req,res) => {
