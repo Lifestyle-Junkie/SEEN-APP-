@@ -969,6 +969,61 @@ body{
     padding-top:calc(env(safe-area-inset-top,0px) + 96px)!important;
   }
 }
+
+/* Final contact-header anchoring: keep the profile card attached to the screen,
+   not to the shrinking chat flex layout. */
+@media(max-width:450px){
+  .chat{
+    position:fixed!important;
+    left:0!important;
+    top:0!important;
+    width:100vw!important;
+    max-width:none!important;
+    height:var(--seen-layout-height,100vh)!important;
+    max-height:var(--seen-layout-height,100vh)!important;
+    transform:none!important;
+    overflow:hidden!important;
+  }
+  .chat-title{
+    position:fixed!important;
+    display:flex!important;
+    top:calc(env(safe-area-inset-top,0px) + 8px)!important;
+    left:11px!important;
+    right:11px!important;
+    width:auto!important;
+    height:76px!important;
+    min-height:76px!important;
+    max-height:76px!important;
+    flex:none!important;
+    margin:0!important;
+    z-index:60!important;
+    transform:none!important;
+    visibility:visible!important;
+    opacity:1!important;
+    pointer-events:auto!important;
+    contain:none!important;
+  }
+  .chat-title .avatar,
+  .chat-title h1,
+  .chat-title h2,
+  .chat-header-icons{
+    visibility:visible!important;
+    opacity:1!important;
+  }
+  .messages{
+    position:relative!important;
+    flex:1 1 auto!important;
+    min-height:0!important;
+    padding-top:calc(env(safe-area-inset-top,0px) + 96px)!important;
+    margin-top:0!important;
+    margin-bottom:var(--seen-keyboard-inset,0px)!important;
+    scroll-padding-top:calc(env(safe-area-inset-top,0px) + 104px)!important;
+  }
+  .message-box{
+    position:relative!important;
+    z-index:20!important;
+  }
+}
 </style>
 </head>
 <body>
@@ -1202,7 +1257,7 @@ body{
       }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
-    const CHAT_BUILD_ID = '20261228-0015-sticky-contact-header';
+    const CHAT_BUILD_ID = '20261228-0115-fixed-contact-header';
     const urlParams = new URLSearchParams(window.location.search);
     // Updated build parameter forces WKWebView to fetch fresh Texting.html instead of a cached copy.
     if (urlParams.get('chatBuild') !== CHAT_BUILD_ID) urlParams.set('chatBuild', CHAT_BUILD_ID);
