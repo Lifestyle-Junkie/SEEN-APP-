@@ -659,12 +659,35 @@ router.get('/events', (req, res) => {
 // create/list -> fetch-history requests during chat startup.
 router.post('/open', async (req,res) => {
   const parsed=z.object({
-    otherUserId:z.string().uuid(),
+    otherUserId:z.string().uuid().optional(),
     conversationId:z.string().uuid().optional()
   }).strict().safeParse(req.body);
-  if(!parsed.success) return res.status(400).json({error:'Choose a valid conversation partner.'});
+  if(!parsed.success || (!parsed.data.otherUserId && !parsed.data.conversationId)) {
+    return res.status(400).json({error:'Choose a valid conversation or message partner.'});
+  }
 
-  const other=parsed.data.otherUserId;
+  let ref=null;
+  let conversationData=null;
+  let other=parsed.data.otherUserId || null;
+
+  // An existing, authenticated thread is the safest source of participant
+  // identity. This also repairs older iOS/WebView links that lost the name/id
+  // query parameters but retained the conversation ID.
+  if(parsed.data.conversationId) {
+    ref=chatCollection.doc(parsed.data.conversationId);
+    const requestedSnapshot=await ref.get();
+    if(!requestedSnapshot.exists) return res.status(404).json({error:'Conversation not found.'});
+    conversationData=requestedSnapshot.data() || {};
+    const participants=Array.isArray(conversationData.participants) ? conversationData.participants : [];
+    if(!participants.includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
+    const conversationOther=participants.find(id=>id!==req.user.id);
+    if(!conversationOther) return res.status(409).json({error:'This conversation has no other member.'});
+    // Never trust a stale URL id over the participants stored on a thread the
+    // current user is already authorized to open.
+    other=conversationOther;
+  }
+
+  if(!other) return res.status(400).json({error:'Choose a valid conversation partner.'});
   if(other===req.user.id) return res.status(400).json({error:'You cannot message yourself.'});
 
   const exists=await pool.query(
@@ -695,31 +718,24 @@ router.post('/open', async (req,res) => {
   }
 
   const participants=[req.user.id,other].sort();
-  let ref=null;
   let created=false;
-  if(parsed.data.conversationId) {
-    const requested=chatCollection.doc(parsed.data.conversationId);
-    const requestedSnapshot=await requested.get();
-    if(requestedSnapshot.exists &&
-       (requestedSnapshot.data().participants||[]).includes(req.user.id) &&
-       (requestedSnapshot.data().participants||[]).includes(other)) {
-      ref=requested;
-    }
-  }
-
   if(!ref) {
     const existing=await chatCollection.where('participants','==',participants).limit(1).get();
-    if(!existing.empty) ref=existing.docs[0].ref;
+    if(!existing.empty) {
+      ref=existing.docs[0].ref;
+      conversationData=existing.docs[0].data();
+    }
   }
 
   const now=new Date();
   if(!ref) {
     ref=chatCollection.doc(newId());
+    conversationData={
+      id:ref.id,participants,created_at:now,updated_at:now,
+      unread_counts:{[participants[0]]:0,[participants[1]]:0},hidden_for:[]
+    };
     try {
-      await ref.set({
-        id:ref.id,participants,created_at:now,updated_at:now,
-        unread_counts:{[participants[0]]:0,[participants[1]]:0},hidden_for:[]
-      });
+      await ref.set(conversationData);
       created=true;
     } catch(error) {
       logFirestoreFailure('open_conversation_create_failed',error,{uid:req.user.id,conversationId:ref.id});
@@ -730,17 +746,43 @@ router.post('/open', async (req,res) => {
   }
 
   try {
-    const snap=await messageCollection(ref.id).orderBy('created_at','asc').limit(2000).get();
+    const [snap,partnerResult]=await Promise.all([
+      messageCollection(ref.id).orderBy('created_at','asc').limit(2000).get(),
+      pool.query(
+        `SELECT u.id,u.account_type,p.username,p.display_name,p.bio,p.age,p.location,p.avatar_url
+           FROM users u LEFT JOIN profiles p ON p.user_id=u.id
+          WHERE u.id=$1 AND u.is_active=TRUE`,
+        [other]
+      )
+    ]);
     const messages=snap.docs.map(d=>({
       ...d.data(),
       created_at:iso(d.data().created_at),
       edited_at:d.data().edited_at?iso(d.data().edited_at):null
     }));
+    const partner=partnerResult.rows[0] || {};
+    const avatarUrl=await firstProfilePhotoUrl(other,partner.avatar_url || null);
+    const otherUser={
+      id:other,
+      accountType:partner.account_type || null,
+      username:partner.username || '',
+      displayName:partner.display_name || partner.username || 'SEEN member',
+      bio:partner.bio || '',
+      age:partner.age == null ? null : Number(partner.age),
+      location:partner.location || '',
+      avatarUrl:avatarUrl || ''
+    };
     chatLog('open_conversation_success',{
       uid:req.user.id,conversationId:ref.id,participants,messageCount:messages.length
     });
     return res.status(created?201:200).json({
-      conversation:{id:ref.id,user_one_id:participants[0],user_two_id:participants[1]},
+      conversation:{
+        id:ref.id,
+        user_one_id:participants[0],
+        user_two_id:participants[1],
+        other_user_id:other,
+        other_user:otherUser
+      },
       messages
     });
   } catch(error) {
