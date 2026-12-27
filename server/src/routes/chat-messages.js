@@ -506,12 +506,12 @@ router.get('/events', (req, res) => {
   const inFlightByConversation = new Map();
   const send = (event, payload) => {
     if (closed || res.destroyed || res.writableEnded) return;
-    res.write(`event: ${event}\\ndata: ${JSON.stringify(payload)}\\n\\n`);
+    res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
   };
   send('connected', { connected: true });
 
   const keepAlive = setInterval(() => {
-    if (!closed && !res.destroyed) res.write(': keep-alive\\n\\n');
+    if (!closed && !res.destroyed) res.write(': keep-alive\n\n');
   }, 25000);
 
   const deliverConversationMessages = async (conversationId, conversationData) => {
