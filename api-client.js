@@ -223,20 +223,26 @@
       if (!signed || !signed.uploadUrl || !signed.objectKey) {
         throw new Error('SEEN could not prepare secure review media storage.');
       }
-      let uploaded;
       try {
-        uploaded = await fetch(signed.uploadUrl, {
+        const uploaded = await fetch(signed.uploadUrl, {
           method: 'PUT',
           headers: signed.requiredHeaders || { 'Content-Type': mimeType },
           body: blob
         });
+        if (uploaded.ok) {
+          return { objectKey: signed.objectKey, mediaType, mimeType, sizeBytes: blob.size };
+        }
+        console.warn('Direct review-media upload returned HTTP ' + uploaded.status + '; retrying through the SEEN API.');
       } catch (error) {
-        throw new Error('The review video could not reach secure storage. Check your connection and try again.');
+        // Some native WebViews or bucket CORS configurations block cross-origin
+        // PUT responses. Retry through the authenticated API so reviews still post.
+        console.warn('Direct review-media upload was blocked; retrying through the SEEN API.', error.message);
       }
-      if (!uploaded.ok) {
-        throw new Error('Secure review media upload failed (HTTP ' + uploaded.status + '). Try a smaller video or upload again.');
-      }
-      return { objectKey: signed.objectKey, mediaType, mimeType, sizeBytes: blob.size };
+      return request('/api/reviews/media/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': mimeType },
+        body: blob
+      });
     },
     createReview: data => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
     getWallet: () => isGuestMode() ? Promise.resolve(guestGetWallet()) : request('/api/points/wallet'),
