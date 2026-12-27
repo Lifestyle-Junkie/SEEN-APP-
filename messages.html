@@ -365,7 +365,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   <script src="api-client.js"></script>
   <script>
     const CHATS_KEY = 'seen_chats';
-    const CHAT_BUILD_ID = '20261227-1948';
+    const CHAT_BUILD_ID = '20261227-2010-chat-context';
     function withChatBuild(href) {
       try {
         const url = new URL(href, window.location.href);
@@ -656,9 +656,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           alert('The request was accepted. Open Messages to start the conversation.');
           return;
         }
-        window.location.href = 'Texting.html?id=' + encodeURIComponent(match.member_id) +
+        window.location.href = withChatBuild('Texting.html?id=' + encodeURIComponent(match.member_id) +
           '&name=' + encodeURIComponent(match.display_name || match.username || 'SEEN member') +
-          '&conversationId=' + encodeURIComponent(conversationId);
+          '&conversationId=' + encodeURIComponent(conversationId));
       } catch (error) {
         console.error('Could not update connection request:', error);
         await refreshPendingRequests();
