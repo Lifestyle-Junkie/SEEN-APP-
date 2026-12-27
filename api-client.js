@@ -325,6 +325,7 @@
 (function initSeenMessagingRuntime() {
   let stopStream = null;
   let refreshing = false;
+  let refreshAgain = false;
 
   function setUnreadBadge(count) {
     const badge = document.getElementById('message-request-badge');
@@ -339,8 +340,9 @@
   }
 
   async function refreshUnreadCount() {
-    if (refreshing || !window.SEEN_API || !SEEN_API.getToken()) {
-      if (!SEEN_API?.getToken()) setUnreadBadge(0);
+    if (refreshing) { refreshAgain = true; return; }
+    if (!window.SEEN_API || !SEEN_API.getToken()) {
+      setUnreadBadge(0);
       return;
     }
     refreshing = true;
@@ -353,6 +355,10 @@
       console.warn('Could not refresh SEEN unread message count:', error.message);
     } finally {
       refreshing = false;
+      if (refreshAgain) {
+        refreshAgain = false;
+        void refreshUnreadCount();
+      }
     }
   }
 
