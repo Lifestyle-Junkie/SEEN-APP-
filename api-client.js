@@ -472,9 +472,13 @@
     if (stopStream) return;
     refreshUnreadCount();
     stopStream = SEEN_API.subscribeToChatEvents(event => {
-      if (event.type !== 'message' || !event.data) return;
+      if (!event || !event.data) return;
+      if (event.type === 'unread-count') {
+        setUnreadBadge(event.data.count);
+        return;
+      }
+      if (event.type !== 'message') return;
       window.dispatchEvent(new CustomEvent('seen:chat-message', { detail: event.data }));
-      refreshUnreadCount();
       showMessageToast(event.data);
     }, error => console.warn('SEEN live chat stream will reconnect:', error.message));
   }
