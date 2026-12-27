@@ -1372,19 +1372,20 @@
         }
       }
 
-      meetPanel.hidden = false;
       sendMeetCheckButton.hidden = Boolean(serverMeeting);
       confirmMeetCheckButton.hidden = true;
       notMetMeetCheckButton.hidden = true;
       meetReviewBox.hidden = !(serverMeeting && serverMeeting.status === 'verified');
 
       if (!serverMeeting) {
+        meetPanel.hidden = false;
         sendMeetCheckButton.hidden = false;
         sendMeetCheckButton.textContent = 'Ask if you met';
         meetStatus.textContent = 'Both members must independently confirm the meetup before a review can be submitted.';
         return;
       }
       if (serverMeeting.status === 'not_met') {
+        meetPanel.hidden = false;
         meetStatus.textContent = 'This meetup was marked as not yet happened. Reviews remain locked.';
         return;
       }
@@ -1399,6 +1400,10 @@
         await refreshServerReviewStatus();
         return;
       }
+
+      // For verified meetups, refreshServerReviewStatus decides whether the
+      // panel should be shown. For pending meetups, show it after status loads.
+      if (serverMeeting.status !== 'verified') meetPanel.hidden = false;
 
       if (ownConfirmed && otherConfirmed) {
         meetStatus.textContent = 'Both confirmations were received. Unlocking reviews…';
