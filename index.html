@@ -377,6 +377,9 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
 #dob-wrap label{position:absolute!important;top:7px!important;left:16px!important;z-index:2!important;pointer-events:none!important;}
 #dob-wrap input:focus+label span,#dob-wrap input:valid+label span{transform:none!important;}
 @media(max-width:760px){#dob-wrap.form-control{width:100%!important;max-width:100%!important;height:64px!important;}#dob-wrap input[type="date"]{width:100%!important;max-width:100%!important;height:64px!important;padding:26px 16px 4px!important;}}
+
+/* Keep DOB hidden in login mode despite fixed-layout CSS */
+#dob-wrap[hidden]{display:none!important;}
 </style>
 </head>
 
