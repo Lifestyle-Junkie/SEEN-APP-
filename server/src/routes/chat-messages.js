@@ -507,6 +507,8 @@ router.get('/events', (req, res) => {
   const lastDeliveredMessageByConversation = new Map();
   const pendingConversations = new Map();
   const drainingConversations = new Set();
+  // Cache sender-name lookups for this stream so every message does not hit PostgreSQL.
+  const senderNamePromises = new Map();
   const bufferedInitialChanges = new Map();
 
   const send = (event, payload) => {
@@ -544,11 +546,16 @@ router.get('/events', (req, res) => {
           if (rawMessage.sender_id === req.user.id) {
             senderName = req.user.display_name || req.user.username || 'You';
           } else {
-            const sender = await pool.query(
-              'SELECT display_name,username FROM profiles WHERE user_id=$1',
-              [rawMessage.sender_id]
-            );
-            senderName = sender.rows[0]?.display_name || sender.rows[0]?.username || 'SEEN member';
+            const senderId = String(rawMessage.sender_id || '');
+            if (!senderNamePromises.has(senderId)) {
+              senderNamePromises.set(senderId, pool.query(
+                'SELECT display_name,username FROM profiles WHERE user_id=$1',
+                [rawMessage.sender_id]
+              ).then(sender =>
+                sender.rows[0]?.display_name || sender.rows[0]?.username || 'SEEN member'
+              ));
+            }
+            senderName = await senderNamePromises.get(senderId);
           }
 
           const message = {
@@ -594,6 +601,14 @@ router.get('/events', (req, res) => {
   const unsubscribe = chatCollection
     .where('participants', 'array-contains', req.user.id)
     .onSnapshot(snapshot => {
+      // The live conversation snapshot already contains every unread counter.
+      // Send their total directly instead of making the client reload all conversations.
+      const unreadTotal = snapshot.docs.reduce((total, doc) => {
+        const count = Number((doc.data().unread_counts || {})[req.user.id] || 0);
+        return total + (Number.isFinite(count) ? Math.max(0, count) : 0);
+      }, 0);
+      send('unread-count', { count: unreadTotal });
+
       if (!cursorsReady) {
         // Do not replay a member's entire message history when a tab reconnects.
         // Establish each thread's cursor at the latest message that existed at
