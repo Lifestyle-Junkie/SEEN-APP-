@@ -18,11 +18,7 @@
       position: relative; width: 100%; max-width: 430px; height: 100dvh;
       margin: 0 auto; background: #000; display: flex; flex-direction: column;
     }
-    .dynamic-island {
-      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-      width: 120px; height: 35px; background: #000; border-radius: 20px; z-index: 3000;
-    }
-    .content { flex: 1; padding: 1.5rem; padding-top: 70px; overflow-y: auto; padding-bottom: 110px; }
+    .content { flex: 1; padding: 1.5rem; padding-top: 24px; overflow-y: auto; padding-bottom: 110px; }
     .content::-webkit-scrollbar { display: none; }
     .logo-text { font-weight: 900; font-size: 1.4rem; letter-spacing: 4px; background: linear-gradient(to right, #fff, #a78bfa, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-transform: uppercase; }
     .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
@@ -303,7 +299,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 <link rel="stylesheet" href="seen-theme.css"><script src="seen-theme.js" defer></script></head>
 <body>
   <div class="app-container" id="app">
-    <div class="dynamic-island"></div>
+    
     <div class="content" id="mainContent">
       <div class="header-row">
         <span class="logo-text" id="headerLogo">Seen</span>
