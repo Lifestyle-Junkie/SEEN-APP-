@@ -83,6 +83,30 @@ const QUESTION_PROMPTS = [
   'What question have you always wanted someone to ask you?'
 ];
 
+const SPICY_QUESTION_PROMPTS = [
+  'What is the first thing someone can do that makes you feel serious chemistry?',
+  'What is one thought about me you have had but have not said out loud?',
+  'What is your biggest turn-on that has nothing to do with physical appearance?',
+  'Do you prefer slow-burn tension or instant, can’t-ignore-it chemistry?',
+  'What is the boldest first move you wish someone would make on you?',
+  'What kind of kiss makes you forget what you were about to say?',
+  'What flirting move works on you almost every time?',
+  'Have you ever had undeniable chemistry with someone at the worst possible time?',
+  'What is something you wish a partner would initiate more often?',
+  'What outfit makes you feel dangerously confident?',
+  'What romantic fantasy would you actually love to experience one day?',
+  'Do you like being teased with anticipation or surprised in the moment?',
+  'Where would you choose for a kiss that feels straight out of a movie?',
+  'What is the most daring thing you have done because you were attracted to someone?',
+  'What kind of touch makes you feel closest to someone?',
+  'What is an instant mood-killer when someone is flirting with you?',
+  'What makes you feel genuinely wanted rather than just complimented?',
+  'What boundary do you think is important to talk about before things get heated?',
+  'What is one adventurous thing you are curious to try with a partner?',
+  'If we had an entire evening alone with no plans, what would you secretly hope happens?',
+  'What is the question you are hoping I ask you but haven’t yet?'
+];
+
 const NEVER_PROMPTS = [
   'Never have I ever gone on a date just for the food.',
   'Never have I ever had a crush on a friend.',
@@ -121,9 +145,10 @@ function makeInitialGameData(game) {
     };
   }
   if (game.type === 'questions') {
+    const prompts = game.questions_version === 'spicy' ? SPICY_QUESTION_PROMPTS : QUESTION_PROMPTS;
     return {
       question_index: 0,
-      current_prompt: QUESTION_PROMPTS[0],
+      current_prompt: prompts[0],
       answers: {},
       question_picker_id: game.invited_by
     };
@@ -225,8 +250,13 @@ router.get('/conversations/:id/game', async (req, res) => {
 router.post('/conversations/:id/game/invite', async (req, res) => {
   const context = await getGameConversation(req, res);
   if (!context) return;
-  const parsed = z.object({ type: z.enum(['questions', 'tic_tac_toe', 'never_have_i_ever', 'charades']) }).strict().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Choose one of the available SEEN mini games.' });
+  const parsed = z.object({
+    type: z.enum(['questions', 'tic_tac_toe', 'never_have_i_ever', 'charades']),
+    version: z.enum(['basic', 'spicy']).optional()
+  }).strict().safeParse(req.body);
+  if (!parsed.success || (parsed.data.type !== 'questions' && parsed.data.version)) {
+    return res.status(400).json({ error: 'Choose a valid SEEN mini game and version.' });
+  }
 
   const result = await context.ref.firestore.runTransaction(async transaction => {
     const snapshot = await transaction.get(context.ref);
@@ -244,7 +274,10 @@ router.post('/conversations/:id/game/invite', async (req, res) => {
     const game = {
       id: newId(),
       type: parsed.data.type,
-      title: GAME_CATALOG[parsed.data.type].title,
+      title: parsed.data.type === 'questions'
+        ? '21 Questions · ' + ((parsed.data.version || 'basic') === 'spicy' ? 'Spicy' : 'Basic')
+        : GAME_CATALOG[parsed.data.type].title,
+      ...(parsed.data.type === 'questions' ? { questions_version: parsed.data.version || 'basic' } : {}),
       status: 'invited',
       invited_by: req.user.id,
       invited_to: recipientId,
@@ -383,8 +416,9 @@ router.post('/conversations/:id/game/action', async (req, res) => {
           game.result = 'You completed all 21 questions!';
           activityText = '🏁 ' + game.title + ': both players completed all 21 questions!';
         } else {
+          const prompts = game.questions_version === 'spicy' ? SPICY_QUESTION_PROMPTS : QUESTION_PROMPTS;
           game.data.question_index = index + 1;
-          game.data.current_prompt = QUESTION_PROMPTS[index + 1];
+          game.data.current_prompt = prompts[index + 1];
           game.data.answers = {};
           game.data.question_picker_id = game.data.question_picker_id === game.invited_by ? game.invited_to : game.invited_by;
         }
