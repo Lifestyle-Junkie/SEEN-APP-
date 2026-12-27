@@ -589,6 +589,101 @@ router.get('/events', (req, res) => {
   req.on('aborted', cleanup);
 });
 
+// Atomically resolve the member pair to one Firestore thread and return its
+// history in the same request. The mobile WebView no longer has to chain
+// create/list -> fetch-history requests during chat startup.
+router.post('/open', async (req,res) => {
+  const parsed=z.object({
+    otherUserId:z.string().uuid(),
+    conversationId:z.string().uuid().optional()
+  }).strict().safeParse(req.body);
+  if(!parsed.success) return res.status(400).json({error:'Choose a valid conversation partner.'});
+
+  const other=parsed.data.otherUserId;
+  if(other===req.user.id) return res.status(400).json({error:'You cannot message yourself.'});
+
+  const exists=await pool.query(
+    'SELECT id,account_type,email_verified_at FROM users WHERE id=$1 AND is_active=TRUE',
+    [other]
+  );
+  if(!exists.rowCount) return res.status(404).json({error:'Member not found.'});
+
+  if(exists.rows[0].account_type==='registered') {
+    const current=await pool.query(
+      'SELECT account_type,email_verified_at FROM users WHERE id=$1 AND is_active=TRUE',
+      [req.user.id]
+    );
+    if(!current.rowCount || current.rows[0].account_type!=='registered' ||
+       !current.rows[0].email_verified_at || !exists.rows[0].email_verified_at) {
+      return res.status(403).json({error:'Only verified SEEN members can open a member conversation.'});
+    }
+    const mutualMatch=await pool.query(
+      `SELECT id FROM matches
+        WHERE status='accepted'
+          AND ((initiator_id=$1 AND recipient_id=$2) OR (initiator_id=$2 AND recipient_id=$1))
+        ORDER BY created_at DESC LIMIT 1`,
+      [req.user.id,other]
+    );
+    if(!mutualMatch.rowCount) {
+      return res.status(403).json({error:'You can message this member after you both like each other.'});
+    }
+  }
+
+  const participants=[req.user.id,other].sort();
+  let ref=null;
+  let created=false;
+  if(parsed.data.conversationId) {
+    const requested=chatCollection.doc(parsed.data.conversationId);
+    const requestedSnapshot=await requested.get();
+    if(requestedSnapshot.exists &&
+       (requestedSnapshot.data().participants||[]).includes(req.user.id) &&
+       (requestedSnapshot.data().participants||[]).includes(other)) {
+      ref=requested;
+    }
+  }
+
+  if(!ref) {
+    const existing=await chatCollection.where('participants','==',participants).limit(1).get();
+    if(!existing.empty) ref=existing.docs[0].ref;
+  }
+
+  const now=new Date();
+  if(!ref) {
+    ref=chatCollection.doc(newId());
+    try {
+      await ref.set({
+        id:ref.id,participants,created_at:now,updated_at:now,
+        unread_counts:{[participants[0]]:0,[participants[1]]:0},hidden_for:[]
+      });
+      created=true;
+    } catch(error) {
+      logFirestoreFailure('open_conversation_create_failed',error,{uid:req.user.id,conversationId:ref.id});
+      throw error;
+    }
+  } else {
+    await ref.update({hidden_for:FieldValue.arrayRemove(req.user.id)});
+  }
+
+  try {
+    const snap=await messageCollection(ref.id).orderBy('created_at','asc').limit(2000).get();
+    const messages=snap.docs.map(d=>({
+      ...d.data(),
+      created_at:iso(d.data().created_at),
+      edited_at:d.data().edited_at?iso(d.data().edited_at):null
+    }));
+    chatLog('open_conversation_success',{
+      uid:req.user.id,conversationId:ref.id,participants,messageCount:messages.length
+    });
+    return res.status(created?201:200).json({
+      conversation:{id:ref.id,user_one_id:participants[0],user_two_id:participants[1]},
+      messages
+    });
+  } catch(error) {
+    logFirestoreFailure('open_conversation_history_failed',error,{uid:req.user.id,conversationId:ref.id});
+    throw error;
+  }
+});
+
 router.get('/conversations', async (req,res) => {
   chatLog('list_conversations_start', {uid:req.user.id});
   const snap=await chatCollection.where('participants','array-contains',req.user.id).get();
