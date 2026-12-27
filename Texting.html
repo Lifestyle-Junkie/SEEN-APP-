@@ -804,6 +804,87 @@
   .message-box{padding-bottom:calc(11px + env(safe-area-inset-bottom,0px))!important}
 }
 @media(prefers-reduced-motion:reduce){.message.new,.message.message-personal.new{animation:none!important}}
+ 
+/* Composer refinement: keep only the floating glass pill, not a full-width footer tray. */
+.message-box{
+  flex:0 0 auto!important;
+  min-height:0!important;
+  width:100%!important;
+  padding:8px 13px calc(10px + env(safe-area-inset-bottom,0px))!important;
+  margin:0!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  position:relative!important;
+}
+.message-box .message-input{
+  height:56px!important;
+  min-height:56px!important;
+  max-height:104px!important;
+  padding:13px 155px 13px 19px!important;
+  border:1px solid rgba(255,255,255,.17)!important;
+  border-radius:999px!important;
+  background:linear-gradient(135deg,rgba(67,79,99,.62),rgba(30,39,54,.76))!important;
+  color:#f6f8fc!important;
+  font:500 16px/1.4 'Open Sans',sans-serif!important;
+  box-shadow:0 7px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.14)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(175%)!important;
+  backdrop-filter:blur(28px) saturate(175%)!important;
+  transition:border-color .16s ease,background .16s ease,box-shadow .16s ease!important;
+}
+.message-box .message-input::placeholder{color:rgba(230,236,247,.48)!important}
+.message-box .message-input:focus{
+  border-color:rgba(194,207,231,.34)!important;
+  background:linear-gradient(135deg,rgba(75,89,111,.72),rgba(35,45,62,.82))!important;
+  box-shadow:0 7px 24px rgba(0,0,0,.22),0 0 0 3px rgba(159,179,211,.08),inset 0 1px 0 rgba(255,255,255,.15)!important;
+}
+/* Message time is metadata below the bubble, not text inside it. */
+.message-time{
+  display:block!important;
+  position:relative!important;
+  clear:both!important;
+  width:fit-content!important;
+  max-width:calc(100% - 58px)!important;
+  margin:-7px 0 13px 51px!important;
+  padding:0 2px!important;
+  color:rgba(219,228,241,.48)!important;
+  font:500 9px/1.2 'Open Sans',sans-serif!important;
+  letter-spacing:.18px!important;
+  white-space:nowrap!important;
+}
+.message-time.message-time-personal{
+  margin-left:auto!important;
+  margin-right:14px!important;
+  text-align:right!important;
+}
+/* iOS keyboard: pin the chat to the visible viewport instead of vertically centering it. */
+html,body{width:100%;height:100%;min-height:0;overflow:hidden!important}
+body{display:block!important;position:fixed!important;inset:0!important}
+.chat{
+  position:fixed!important;
+  left:50%!important;
+  top:var(--seen-visible-top,0px)!important;
+  transform:translateX(-50%)!important;
+  width:min(100vw,430px)!important;
+  height:var(--seen-visible-height,100dvh)!important;
+  min-height:0!important;
+  max-height:var(--seen-visible-height,100dvh)!important;
+  margin:0!important;
+  overflow:hidden!important;
+  display:flex!important;
+  flex-direction:column!important;
+}
+.bg{position:fixed!important;inset:0!important;height:100%!important;pointer-events:none!important}
+.messages{flex:1 1 0!important;min-height:0!important;overscroll-behavior:contain!important}
+.message-box{flex-shrink:0!important}
+@media(max-width:450px){
+  .chat{width:100vw!important;border-radius:0!important}
+  .message-box{padding-left:12px!important;padding-right:12px!important}
+  .message-box .message-input{font-size:16px!important}
+}
+@media(prefers-reduced-motion:reduce){.message-box .message-input{transition:none!important}}
 </style>
 </head>
 <body>
@@ -950,6 +1031,31 @@
   <div class="bg"></div>
 
   <script>
+(function(){
+  const root=document.documentElement;
+  let raf=0;
+  function syncSeenChatViewport(){
+    raf=0;
+    const viewport=window.visualViewport;
+    const height=viewport&&viewport.height>0?viewport.height:window.innerHeight;
+    const top=viewport&&Number.isFinite(viewport.offsetTop)?viewport.offsetTop:0;
+    root.style.setProperty('--seen-visible-height',Math.max(240,Math.round(height))+'px');
+    root.style.setProperty('--seen-visible-top',Math.round(top)+'px');
+  }
+  function scheduleSync(){
+    if(raf)return;
+    raf=requestAnimationFrame(syncSeenChatViewport);
+  }
+  syncSeenChatViewport();
+  window.addEventListener('resize',scheduleSync,{passive:true});
+  window.addEventListener('orientationchange',()=>setTimeout(scheduleSync,80),{passive:true});
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',scheduleSync,{passive:true});
+    window.visualViewport.addEventListener('scroll',scheduleSync,{passive:true});
+  }
+})();
+</script>
+<script>
     // Block native form navigation before the chat application finishes booting.
     // A normal GET submit would remove the conversation query string and reopen
     // the thread as an unknown contact.
@@ -978,7 +1084,7 @@
       }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
-    const CHAT_BUILD_ID = '20261227-2245-liquid-glass-chat';
+    const CHAT_BUILD_ID = '20261227-2315-glass-composer-viewport';
     const urlParams = new URLSearchParams(window.location.search);
     // Updated build parameter forces WKWebView to fetch fresh Texting.html instead of a cached copy.
     if (urlParams.get('chatBuild') !== CHAT_BUILD_ID) urlParams.set('chatBuild', CHAT_BUILD_ID);
@@ -2149,17 +2255,19 @@
         $bubble.prepend($avatar);
       }
       const sentAt = message.created_at || message.createdAt || null;
+      let $time = null;
       if (sentAt) {
         const sentDate = new Date(sentAt);
         if (Number.isFinite(sentDate.getTime())) {
-          $('<time class="timestamp"></time>')
+          $time = $('<time class="message-time"></time>')
             .attr('datetime', sentDate.toISOString())
-            .text(formatChatTime(sentDate))
-            .appendTo($bubble);
+            .text(formatChatTime(sentDate));
+          if (mine) $time.addClass('message-time-personal');
         }
       }
       if (messageId) $bubble.attr('data-message-id', messageId);
       $bubble.appendTo($messages);
+      if ($time) $time.appendTo($messages);
       return true;
     }
     async function ensureServerSession() {
