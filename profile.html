@@ -1279,14 +1279,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
   }
 
-  async function awardOnce(id) {
-    if (!window.SEEN_API || !SEEN_API.getToken() || claimedRewards().includes(id)) return false;
-    const kind = id === 'bio' ? 'bio' : id === 'interests' ? 'interests' : null;
-    if (!kind) return false;
-    try { await SEEN_API.claimPoints(kind); await refreshPointsWallet(); updateDashboard(); return true; }
-    catch (error) { if (!/already claimed/i.test(error.message || '')) console.warn('Profile points reward could not be claimed.', error); return false; }
-  }
-
   async function loadProfileViewers() {
     const root=byId('profile-viewers-list');
     const count=byId('profile-viewers-count');
@@ -2016,7 +2008,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     });
   }
 
-  renderPoints();
   hydrateProfileFromApi();
   if (photoGrid) {
     loadPhotos().then(async function (savedPhotos) {
