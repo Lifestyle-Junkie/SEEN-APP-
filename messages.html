@@ -41,6 +41,11 @@
     .search-bar { display: flex; align-items: center; background: rgba(255,255,255,0.08); padding: 0.8rem 1.2rem; border-radius: 18px; margin-bottom: 1.5rem; border: 1px solid rgba(255,255,255,0.05); }
     .search-bar input { flex: 1; background: transparent; border: none; color: #fff; outline: none; font-size: 1rem; }
     .chat-tile {
+      display:block;
+      color:inherit;
+      text-decoration:none;
+      cursor:pointer;
+      -webkit-tap-highlight-color:transparent;
       position: relative;
       padding: 1.5px;
       border-radius: 24px;
@@ -400,9 +405,11 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             if (!id || !conversation.id) return;
             const name = conversation.display_name || conversation.username || 'SEEN member';
             const href = 'Texting.html?id=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name) + '&conversationId=' + encodeURIComponent(conversation.id);
-            const tile = document.createElement('div');
+            const tile = document.createElement('a');
             tile.className = 'chat-tile';
+            tile.href = href;
             tile.dataset.href = href;
+            tile.setAttribute('aria-label', 'Open conversation with ' + name);
             tile.dataset.railway = 'true';
             tile.dataset.conversationId = String(conversation.id);
             tile.dataset.otherUserId = id;
@@ -467,9 +474,11 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         const href = chat.href || chatHref(chat);
         const existing = Array.from(tileWrapper.querySelectorAll('.chat-tile')).some(tile => tile.dataset.href === href);
         if (existing) return;
-        const tile = document.createElement('div');
+        const tile = document.createElement('a');
         tile.className = 'chat-tile';
+        tile.href = href;
         tile.dataset.href = href;
+        tile.setAttribute('aria-label', 'Open conversation with ' + chat.name);
         const inner = document.createElement('div');
         inner.className = 'chat-tile-inner';
         const selection = document.createElement('div');
@@ -718,11 +727,18 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       const tile = event.target.closest('.chat-tile');
       if (!tile) return;
       if (isEditing) {
+        event.preventDefault();
         const selected=tile.classList.toggle('selected');
         tile.setAttribute('aria-selected',String(selected));
         return;
       }
-      window.location.href = tile.getAttribute('data-href');
+      // Current server-backed and legacy chat tiles are real anchors, so the
+      // browser performs navigation even if a delegated click listener fails.
+      // Retain the old div fallback for any already-rendered legacy tile.
+      if (tile.tagName !== 'A') {
+        const href = tile.dataset.href || tile.getAttribute('data-href');
+        if (href) window.location.assign(href);
+      }
     });
 
     if (deleteBtn) deleteBtn.addEventListener('click', async () => {
