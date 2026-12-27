@@ -842,13 +842,13 @@
         <div class="meet-review-result" id="contact-review-result" hidden></div>
       </div>
     </section>
-    <div class="message-box">
-      <textarea type="text" class="message-input" placeholder="Type message..."></textarea>
+    <form class="message-box" id="chat-compose-form" action="#" novalidate>
+      <textarea type="text" class="message-input" placeholder="Type message..." aria-label="Write a message"></textarea>
       <button type="button" class="message-games-toggle" id="open-mini-games" aria-label="Open games" title="Games and invitations" aria-expanded="false">
         <i class="fas fa-plus" aria-hidden="true"></i>
       </button>
       <button type="submit" class="message-submit">Send</button>
-    </div>
+    </form>
   </div>
   <div class="bg"></div>
 
@@ -2105,7 +2105,11 @@
         setChatSyncStatus('CONNECTING', { stage: railwayRestoreStage, botUserId: bot.id, conversationId: railwayConversationId });
         const history = await SEEN_API.getChatMessages(railwayConversationId);
         console.info('[SEEN CHAT HISTORY RESULT]', { conversationId: railwayConversationId, messageCount: (history.messages || []).length, messageIds: (history.messages || []).map(message => message.id) });
+        // The live stream can deliver a message while history is loading.
+        // Rebuild the de-duplication set together with the DOM so that clearing
+        // the history view cannot cause those messages to be skipped forever.
         $messages.empty();
+        renderedChatMessageIds.clear();
         (history.messages || []).forEach(renderStoredMessage);
         railwayChatReady = true;
         railwayRestoreStage = 'CONNECTED';
@@ -2135,8 +2139,13 @@
           apiPath: error.apiPath || 'unknown'
         });
         console.error('[SEEN CHAT RESTORE FAILED]', { error: error.message, guestUserId: SEEN_API.getUser() && SEEN_API.getUser().id, requestedConversationId: urlParams.get('conversationId') || null }, error);
-        $messages.empty();
-        $('<div class="message new chat-sync-error"></div>').text('Messages are not synced to Railway: ' + (error.message || 'please retry.')).appendTo($messages);
+        // Keep any already-rendered messages on screen when a reconnect fails.
+        const $error = $('<div class="message new chat-sync-error" role="alert"></div>')
+          .text('Chat could not reconnect: ' + (error.message || 'please retry.'));
+        const $retry = $('<button type="button" class="chat-sync-retry">Reconnect chat</button>')
+          .on('click', () => { $retry.prop('disabled', true).text('Reconnecting…'); void initializeRailwayChat(); });
+        $messages.append($error, $retry);
+        updateScrollbar();
       }
     }
     initializeRailwayChat();
@@ -2633,7 +2642,9 @@
         $('<div class="timestamp">' + d.getHours() + ':' + (m < 10 ? '0'+m : m) + '</div>').appendTo($('.message:last'));
       }
     }
+    let chatSendInProgress = false;
     async function insertMessage() {
+      if (chatSendInProgress) return false;
       const msg = String($('.message-input').val() || '').trim();
       if (!msg) return false;
       if (!railwayChatReady || !railwayConversationId) {
@@ -2650,6 +2661,7 @@
         return false;
       }
       const submit = document.querySelector('.message-submit');
+      chatSendInProgress = true;
       if (submit) submit.disabled = true;
       try {
         if (!window.SEEN_API || !SEEN_API.getToken()) {
@@ -2690,18 +2702,29 @@
           conversationId: railwayConversationId || 'not assigned'
         });
         alert(error.message || 'Message could not be saved. Please try again.');
-      } finally { if (submit) submit.disabled = !railwayChatReady || !railwayConversationId; }
+      } finally {
+        chatSendInProgress = false;
+        if (submit) submit.disabled = !railwayChatReady || !railwayConversationId;
+      }
       return false;
     }
-    $('.message-submit').click(insertMessage);
-    $(window).on('keydown', function(e) {
-      if (e.which == 13 && !e.shiftKey &&
-          !settingsBackdrop.classList.contains('is-open') &&
-          !['INPUT', 'BUTTON'].includes(document.activeElement.tagName)) {
-        insertMessage();
-        return false;
-      }
-    });
+    const chatComposeForm = document.getElementById('chat-compose-form');
+    const chatComposeInput = chatComposeForm?.querySelector('.message-input');
+    if (chatComposeForm) {
+      chatComposeForm.addEventListener('submit', event => {
+        event.preventDefault();
+        void insertMessage();
+      });
+    }
+    if (chatComposeInput) {
+      chatComposeInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey &&
+            !settingsBackdrop.classList.contains('is-open')) {
+          event.preventDefault();
+          chatComposeForm?.requestSubmit();
+        }
+      });
+    }
     var Fake = [
       "Hey you 😊 how's your day going?",
       "Okay, I have to say… you're kinda cute 😉",
