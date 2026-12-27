@@ -217,6 +217,7 @@
     .mini-game-choice:active,.mini-game-button:active { transform:scale(.98); }
     .mini-game-emoji { font-size:22px; line-height:1.2; }
     .mini-game-choice strong { font-size:11px; }
+    .mini-game-choice.spicy { border-color:rgba(236,72,153,.38); background:linear-gradient(145deg,rgba(190,24,93,.22),rgba(255,255,255,.045)); }
     .mini-game-choice span:last-child { color:rgba(255,255,255,.55); font-size:9px; line-height:1.45; }
     .mini-game-card { padding:15px; border:1px solid rgba(196,181,253,.2); border-radius:17px; background:rgba(255,255,255,.045); }
     .mini-game-card h4 { margin:0 0 8px; color:#fff; font-size:14px; font-weight:800; }
@@ -2084,7 +2085,7 @@
     let miniGamesSignature = '';
 
     const MINI_GAME_CHOICES = [
-      { type: 'questions', icon: '❓', title: '21 Questions', description: 'Answer 21 prompts and take turns choosing what comes next.' },
+      { type: 'questions', icon: '❓', title: '21 Questions', description: 'Choose Basic or Spicy before you invite your match.' },
       { type: 'tic_tac_toe', icon: '⭕', title: 'Tic Tac Toe', description: 'A quick one-on-one game. Get three in a row to win.' },
       { type: 'never_have_i_ever', icon: '🙈', title: 'Never Have I Ever', description: 'React to statements and reveal your answers together.' },
       { type: 'charades', icon: '🎭', title: 'Charades', description: 'Act out a secret word while your match guesses.' }
@@ -2149,14 +2150,39 @@
       MINI_GAME_CHOICES.forEach(choice => {
         const button = miniGameElement('button', 'mini-game-choice');
         button.type = 'button';
-        button.dataset.miniGameAction = 'invite';
-        button.dataset.value = choice.type;
+        button.dataset.miniGameAction = choice.type === 'questions' ? 'choose_questions_version' : 'invite';
+        if (choice.type !== 'questions') button.dataset.value = choice.type;
         button.appendChild(miniGameElement('span', 'mini-game-emoji', choice.icon));
         button.appendChild(miniGameElement('strong', '', choice.title));
         button.appendChild(miniGameElement('span', '', choice.description));
         list.appendChild(button);
       });
       miniGamesBody.appendChild(list);
+    }
+
+    function renderQuestionVersionChoices() {
+      miniGamesBody.replaceChildren();
+      miniGamesBody.appendChild(miniGameElement('p', 'mini-games-intro', 'Pick the vibe for your 21 Questions invite. Both players will get the same 21 questions.'));
+      const list = miniGameElement('div', 'mini-game-list');
+      const versions = [
+        { value: 'basic', icon: '💬', title: 'Basic', description: 'Getting-to-know-you questions, dating preferences and meaningful conversation.' },
+        { value: 'spicy', icon: '🔥', title: 'Spicy · 18+', description: 'Bold flirting, chemistry, turn-ons, kissing and intimate-but-respectful questions.' }
+      ];
+      versions.forEach(version => {
+        const button = miniGameElement('button', 'mini-game-choice' + (version.value === 'spicy' ? ' spicy' : ''));
+        button.type = 'button';
+        button.dataset.miniGameAction = 'invite_questions_version';
+        button.dataset.value = version.value;
+        button.appendChild(miniGameElement('span', 'mini-game-emoji', version.icon));
+        button.appendChild(miniGameElement('strong', '', version.title));
+        button.appendChild(miniGameElement('span', '', version.description));
+        list.appendChild(button);
+      });
+      miniGamesBody.appendChild(list);
+      const note = miniGameElement('p', 'mini-game-note', 'Spicy is intended for adults 18+. Either player can skip a question they do not want to answer.');
+      note.style.marginTop = '12px';
+      miniGamesBody.appendChild(note);
+      miniGamesBody.appendChild(miniGameButton('Back to games', 'choose', { kind: 'secondary' }));
     }
 
     function renderMiniGameResult(game) {
@@ -2234,7 +2260,8 @@
         card.appendChild(board);
         card.appendChild(miniGameElement('p', 'mini-game-status', 'You are ' + (mySymbol || 'a player') + '. Three in a row wins.'));
       } else if (game.type === 'questions') {
-        card.appendChild(miniGameElement('p', 'mini-game-copy', 'Question ' + (Number(data.question_index || 0) + 1) + ' of 21'));
+        const questionVersion = game.questions_version === 'spicy' ? 'SPICY · 18+' : 'BASIC';
+        card.appendChild(miniGameElement('p', 'mini-game-copy', questionVersion + ' · Question ' + (Number(data.question_index || 0) + 1) + ' of 21'));
         card.appendChild(miniGameElement('div', 'mini-game-prompt', data.current_prompt || 'Question loading…'));
         const answers = data.answers || {};
         const ids = [String(game.invited_by), String(game.invited_to)];
@@ -2321,11 +2348,11 @@
       }
     }
 
-    async function inviteMiniGame(type) {
+    async function inviteMiniGame(type, version = null) {
       if (miniGamesBusy || !railwayChatReady || !railwayConversationId) return;
       miniGamesBusy = true;
       try {
-        const result = await SEEN_API.inviteChatGame(railwayConversationId, type);
+        const result = await SEEN_API.inviteChatGame(railwayConversationId, type, version);
         if (result.activityMessage && renderStoredMessage(result.activityMessage)) updateScrollbar();
         setMiniGameView(result);
       } catch (error) {
@@ -2381,7 +2408,13 @@
       if (!button || button.disabled || miniGamesBusy) return;
       const action = button.dataset.miniGameAction;
       const value = button.dataset.value;
-      if (action === 'invite' || action === 'rematch') return inviteMiniGame(value);
+      if (action === 'invite') return inviteMiniGame(value);
+      if (action === 'rematch') {
+        if (value === 'questions') return renderQuestionVersionChoices();
+        return inviteMiniGame(value);
+      }
+      if (action === 'choose_questions_version') return renderQuestionVersionChoices();
+      if (action === 'invite_questions_version') return inviteMiniGame('questions', value);
       if (action === 'choose') return renderMiniGameChoices();
       if (action === 'respond') return respondMiniGame(value);
       if (action === 'end') return sendMiniGameAction('end');
