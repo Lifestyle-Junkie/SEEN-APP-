@@ -1213,6 +1213,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       }
       resultCount.textContent = cards.length + (cards.length === 1 ? ' member found' : ' members found');
       applyFilters();
+      void refreshExplorePresence();
     } catch (error) {
       grid.innerHTML = '';
       grid.classList.add('is-empty');
@@ -1233,6 +1234,51 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if (!profileModal.hidden && event.key === 'Escape') closeDummyProfile();
   });
 
+
+  let explorePresenceRequest = null;
+
+  async function refreshExplorePresence() {
+    if (explorePresenceRequest || !cards.length || !window.SEEN_API ||
+        !SEEN_API.isConfigured() || !SEEN_API.getToken()) return explorePresenceRequest;
+    const memberIds = cards.map(card => card._seenProfile && card._seenProfile.id).filter(Boolean);
+    if (!memberIds.length) return;
+    explorePresenceRequest = (async () => {
+      try {
+        const response = await SEEN_API.getPresence(memberIds);
+        const records = new Map((Array.isArray(response.presence) ? response.presence : [])
+          .map(item => [String(item.userId), item]));
+        const now = Date.now();
+        cards.forEach(card => {
+          const memberId = String(card._seenProfile && card._seenProfile.id || '');
+          const record = records.get(memberId);
+          const lastSeen = record && record.lastSeenAt ? new Date(record.lastSeenAt).getTime() : 0;
+          const recentlySeen = Number.isFinite(lastSeen) && lastSeen > 0 && now - lastSeen <= 24 * 60 * 60 * 1000;
+          const status = record && record.online ? 'online' : recentlySeen ? 'recent' : 'offline';
+          card.dataset.presenceStatus = status;
+          const badge = card.querySelector('.presence-badge');
+          if (badge) {
+            badge.dataset.status = status;
+            badge.textContent = status === 'online' ? 'Online now' : status === 'recent' ? 'Recently online' : 'SEEN member';
+            badge.title = status === 'online' ? 'Active on SEEN now' : status === 'recent' ? 'Active on SEEN within the last 24 hours' : 'Currently offline';
+          }
+        });
+        applyFilters();
+      } catch (error) {
+        console.warn('Could not refresh Explore member presence:', error.message);
+      } finally {
+        explorePresenceRequest = null;
+      }
+    })();
+    return explorePresenceRequest;
+  }
+
+  window.setInterval(() => {
+    if (!document.hidden) void refreshExplorePresence();
+  }, 30000);
+  window.addEventListener('focus', () => { void refreshExplorePresence(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void refreshExplorePresence();
+  });
 
   function cardData(card) {
     const nameLine = card.querySelector('h2')?.textContent || '';
