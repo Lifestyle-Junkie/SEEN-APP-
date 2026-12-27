@@ -689,20 +689,20 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 </head>
 <body>
 <header class="app-header">
-  <button class="top-icon-btn" id="home-notifications-button" onclick="window.location.href='notification.html'" aria-label="Notifications, 2 unread">
+  <button class="top-icon-btn" id="home-notifications-button" onclick="window.location.href='notification.html'" aria-label="Notifications">
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
       <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
     </svg>
-    <span class="activity-notification-badge" id="activity-notification-badge" aria-hidden="true">2</span>
+    <span class="activity-notification-badge" id="activity-notification-badge" aria-hidden="true" hidden></span>
   </button>
   <span class="logo-text">SEEN</span>
   <button class="guest-points-pill" id="guest-points-pill" type="button" aria-label="Guest test points wallet"><span>✦</span> <b id="guest-points-balance">0</b> TEST POINTS</button>
-  <button class="top-icon-btn" id="home-messages-button" onclick="window.location.href='messages.html'" aria-label="Messages, 2 pending requests">
+  <button class="top-icon-btn" id="home-messages-button" onclick="window.location.href='messages.html'" aria-label="Messages">
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
     </svg>
-    <span class="message-request-badge" id="message-request-badge" aria-hidden="true">2</span>
+    <span class="message-request-badge" id="message-request-badge" aria-hidden="true" hidden></span>
   </button>
 </header>
 
@@ -805,45 +805,49 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   (function () {
     const badge=document.getElementById('activity-notification-badge');
     const notificationsButton=document.getElementById('home-notifications-button');
-    const messagesBadge=document.getElementById('message-request-badge');
-    const messagesButton=document.getElementById('home-messages-button');
     let busy=false;
+
+    function getLocalActivityUnreadCount() {
+      try {
+        const value=JSON.parse(localStorage.getItem('seen_activity_unread')||'[]');
+        return Array.isArray(value) ? new Set(value.map(String)).size : 0;
+      } catch(error) {
+        return 0;
+      }
+    }
 
     async function refreshLiveNotificationBadge() {
       if(busy)return;
       busy=true;
       try {
-        if(!window.SEEN_API||!SEEN_API.getToken()) {
-          badge.hidden=true;
-          badge.textContent='0';
-          notificationsButton?.setAttribute('aria-label','Notifications');
-          return;
+        let pendingRequestCount=0;
+        if(window.SEEN_API && SEEN_API.getToken()) {
+          const result=await SEEN_API.getMatches();
+          pendingRequestCount=(Array.isArray(result.matches)?result.matches:[])
+            .filter(item=>item.status==='pending'&&item.direction==='incoming').length;
         }
-        const result=await SEEN_API.getMatches();
-        const count=(Array.isArray(result.matches)?result.matches:[])
-          .filter(item=>item.status==='pending'&&item.direction==='incoming').length;
+        const count=pendingRequestCount+getLocalActivityUnreadCount();
         badge.textContent=count>9?'9+':String(count);
         badge.hidden=count===0;
         notificationsButton?.setAttribute('aria-label',
-          count===1?'Notifications, 1 connection request':'Notifications, '+count+' connection requests');
+          count===1?'Notifications, 1 unread item':'Notifications, '+count+' unread items');
       } catch(error) {
+        // Keep the last known badge visible if the API is temporarily unavailable.
         console.warn('Could not refresh the live notification badge:',error);
       } finally {
         busy=false;
       }
     }
 
-    if(messagesBadge) {
-      messagesBadge.hidden=true;
-      messagesBadge.textContent='0';
-    }
-    messagesButton?.setAttribute('aria-label','Messages');
     refreshLiveNotificationBadge();
     window.setInterval(refreshLiveNotificationBadge,10000);
     window.addEventListener('focus',refreshLiveNotificationBadge);
     window.addEventListener('storage',event=>{
-      if(event.key==='seen_api_token'||event.key==='seen_api_user')refreshLiveNotificationBadge();
+      if(event.key==='seen_api_token'||event.key==='seen_api_user'||event.key==='seen_activity_unread'||event.key===null) {
+        refreshLiveNotificationBadge();
+      }
     });
+    window.addEventListener('seen:activity-unread-changed',refreshLiveNotificationBadge);
   })();
 
   const card = document.getElementById('main-card');
