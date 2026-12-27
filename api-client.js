@@ -385,7 +385,7 @@
     const user = SEEN_API.getUser();
     if (user?.id && String(user.id) === String(detail.senderId)) return;
     const currentConversation = new URLSearchParams(window.location.search).get('conversationId');
-    const isCurrentChat = /Texting\\.html$/i.test(window.location.pathname) &&
+    const isCurrentChat = /Texting\.html$/i.test(window.location.pathname) &&
       String(currentConversation || '') === String(detail.conversationId);
     if (isCurrentChat) return;
 
