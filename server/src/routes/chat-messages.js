@@ -212,7 +212,8 @@ async function getGameConversation(req, res) {
 router.get('/conversations/:id/game', async (req, res) => {
   const context = await getGameConversation(req, res);
   if (!context) return;
-  return res.json({ ...gamePublicView(context.data.active_game || null, req.user.id) && { ...gamePublicView(context.data.active_game || null, req.user.id) } });
+  const view = gamePublicView(context.data.active_game || null, req.user.id);
+  return res.json(view || { game: null, privatePrompt: null, viewerId: req.user.id });
 });
 
 router.post('/conversations/:id/game/invite', async (req, res) => {
