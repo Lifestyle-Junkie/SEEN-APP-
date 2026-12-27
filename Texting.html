@@ -894,7 +894,6 @@
     let serverMatchDirection = null;
     let serverContactUserId = null;
     let serverMeeting = null;
-    let serverOwnReview = null;
     const savedChat = readStoredList('seen_chats').find(item =>
       String(item.id) === String(matchId) || String(item.name || '').toLowerCase() === contactName.toLowerCase()
     ) || null;
@@ -1218,6 +1217,33 @@
       if (changed) saveMeetings(meetings);
     }
     removeLegacySimulatedReviews();
+    async function refreshServerReviewStatus() {
+      if (!serverMatchId || !meetPanel) return;
+      try {
+        const status = await SEEN_API.getMatchReviewStatus(serverMatchId);
+        const ownReviewSubmitted = Boolean(status && status.ownReviewSubmitted);
+        const otherReviewSubmitted = Boolean(status && status.otherReviewSubmitted);
+        if (ownReviewSubmitted && otherReviewSubmitted) {
+          meetPanel.hidden = true;
+          return;
+        }
+
+        meetPanel.hidden = false;
+        meetReviewBox.hidden = false;
+        meetReviewForm.hidden = ownReviewSubmitted;
+        const ownResult = document.getElementById('meet-review-result');
+        ownResult.hidden = !ownReviewSubmitted;
+        ownResult.textContent = ownReviewSubmitted ? 'Your review has been posted.' : '';
+        const otherResult = document.getElementById('contact-review-result');
+        otherResult.hidden = !otherReviewSubmitted;
+        otherResult.textContent = otherReviewSubmitted
+          ? contactName + ' has left their review. Add yours to complete the meetup feedback.'
+          : (ownReviewSubmitted ? 'Your review is saved. Waiting for ' + contactName + ' to leave theirs.' : '');
+      } catch (error) {
+        console.warn('Could not check meetup review completion:', error);
+      }
+    }
+
     async function refreshServerMeetPanel() {
       if (!serverMatchId || !meetPanel) return;
       meetPanel.hidden = false;
@@ -1256,45 +1282,7 @@
 
       if (serverMeeting.status === 'verified') {
         meetStatus.textContent = 'Both members confirmed that you met. Reviews are unlocked.';
-        const currentUser = SEEN_API.getUser();
-        let theirReview = null;
-        try {
-          if (currentUser && serverContactUserId) {
-            const [reviewsAboutContact, reviewsAboutMe] = await Promise.all([
-              SEEN_API.getReviews(serverContactUserId),
-              SEEN_API.getReviews(currentUser.id)
-            ]);
-            const matchReview = item => String(item.matchId || '') === String(serverMatchId);
-            const myId = String(currentUser.id);
-            const contactId = String(serverContactUserId);
-            serverOwnReview = (Array.isArray(reviewsAboutContact.reviews) ? reviewsAboutContact.reviews : [])
-              .find(item => matchReview(item) && String(item.reviewerId) === myId) || null;
-            theirReview = (Array.isArray(reviewsAboutMe.reviews) ? reviewsAboutMe.reviews : [])
-              .find(item => matchReview(item) && String(item.reviewerId) === contactId) || null;
-          }
-        } catch (error) {
-          console.warn('Could not check both meetup reviews:', error);
-        }
-
-        if (serverOwnReview && theirReview) {
-          meetStatus.textContent = 'You both shared your reviews. Thanks for helping keep SEEN authentic.';
-          meetPanel.hidden = true;
-          return;
-        }
-
-        meetPanel.hidden = false;
-        meetReviewBox.hidden = false;
-        meetReviewForm.hidden = Boolean(serverOwnReview);
-        const ownResult = document.getElementById('meet-review-result');
-        ownResult.hidden = !serverOwnReview;
-        ownResult.textContent = serverOwnReview
-          ? 'Your review has been posted.'
-          : '';
-        const otherResult = document.getElementById('contact-review-result');
-        otherResult.hidden = !theirReview;
-        otherResult.textContent = theirReview
-          ? contactName + ' has left their review. Add yours to complete the meetup feedback.'
-          : (serverOwnReview ? 'Your review is saved. Waiting for ' + contactName + ' to leave theirs.' : '');
+        await refreshServerReviewStatus();
         return;
       }
 
@@ -1412,6 +1400,16 @@
     }
     if (confirmMeetCheckButton) confirmMeetCheckButton.addEventListener('click', () => confirmLiveMeeting(true));
     if (notMetMeetCheckButton) notMetMeetCheckButton.addEventListener('click', () => confirmLiveMeeting(false));
+    window.setInterval(() => {
+      if (serverMatchId && serverMeeting && serverMeeting.status === 'verified' && !document.hidden && meetPanel && !meetPanel.hidden) {
+        refreshServerReviewStatus();
+      }
+    }, 20000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && serverMatchId && serverMeeting && serverMeeting.status === 'verified' && meetPanel && !meetPanel.hidden) {
+        refreshServerReviewStatus();
+      }
+    });
 
     // Review attachments are stored in IndexedDB, separate from compact meeting metadata.
     const REVIEW_DB_NAME = 'seen-demo-community';
@@ -1762,11 +1760,10 @@
             comment,
             media
           });
-          serverOwnReview = created.review || null;
           meetReviewForm.hidden = true;
           const result = document.getElementById('meet-review-result');
           result.hidden = false;
-          const points = Number(serverOwnReview && serverOwnReview.pointsAwarded) || 0;
+          const points = Number(created.review && created.review.pointsAwarded) || 0;
           result.textContent = 'Your review has been posted.' + (points ? ' You earned +' + points + ' SEEN points.' : '');
           reviewRecordStatus.textContent = 'Your review and attachments are saved to SEEN.';
           reviewPhotoData = [];
