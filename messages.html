@@ -365,6 +365,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   <script src="api-client.js"></script>
   <script>
     const CHATS_KEY = 'seen_chats';
+    const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
 
     function readList(key) {
       try {
@@ -413,6 +414,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             tile.dataset.railway = 'true';
             tile.dataset.conversationId = String(conversation.id);
             tile.dataset.otherUserId = id;
+            tile.dataset.contactId = id;
+            tile.dataset.contactName = name;
             tile.dataset.unreadCount = String(Number(conversation.unread_count) || 0);
             const inner = document.createElement('div');
             inner.className = 'chat-tile-inner';
@@ -478,6 +481,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         tile.className = 'chat-tile';
         tile.href = href;
         tile.dataset.href = href;
+        tile.dataset.contactId = String(chat.id || chat.name.toLowerCase().replace(/[^a-z0-9]+/g,'-'));
+        tile.dataset.contactName = String(chat.name);
         tile.setAttribute('aria-label', 'Open conversation with ' + chat.name);
         const inner = document.createElement('div');
         inner.className = 'chat-tile-inner';
@@ -722,6 +727,35 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         writeList(key,remaining);
       });
     }
+
+    // Persist the selected contact/thread before the iOS WebView follows the
+    // anchor. Some embedded navigation paths reopen Texting.html without its
+    // query string, which otherwise produces an "Unknown Contact" blank chat.
+    function persistChatLaunchContext(tile) {
+      if (!tile || isEditing) return;
+      const href = tile.getAttribute('href') || tile.dataset.href || '';
+      let params = new URLSearchParams();
+      try { params = new URL(href, window.location.href).searchParams; } catch (error) {}
+      const name = String(tile.dataset.contactName || tile.querySelector('.chat-name')?.textContent || params.get('name') || '').trim();
+      const id = String(tile.dataset.contactId || tile.dataset.otherUserId || params.get('id') || '').trim();
+      const conversationId = String(tile.dataset.conversationId || params.get('conversationId') || '').trim();
+      if (!name && !id) return;
+      const context = { id, name, conversationId, href, createdAt: Date.now() };
+      const serialized = JSON.stringify(context);
+      try { window.sessionStorage.setItem(CHAT_LAUNCH_CONTEXT_KEY, serialized); } catch (error) {}
+      try { window.localStorage.setItem(CHAT_LAUNCH_CONTEXT_KEY, serialized); } catch (error) {}
+      console.info('[SEEN CHAT NAVIGATION]', {
+        contactId: id || null, contactName: name || null,
+        conversationId: conversationId || null, href
+      });
+    }
+
+    // Capture phase runs before the browser's default anchor navigation.
+    document.addEventListener('click', event => {
+      const tile = event.target.closest && event.target.closest('.chat-tile');
+      if (!tile || isEditing) return;
+      persistChatLaunchContext(tile);
+    }, true);
 
     document.addEventListener('click', event => {
       const tile = event.target.closest('.chat-tile');
