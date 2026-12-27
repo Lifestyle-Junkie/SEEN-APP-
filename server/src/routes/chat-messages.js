@@ -607,6 +607,12 @@ router.get('/conversations', async (req,res) => {
       unread_count:Number((data.unread_counts||{})[req.user.id]||0)};
   }))).filter(Boolean);
   conversations.sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
+  chatLog('list_conversations_visible', {
+    uid:req.user.id,
+    storedConversationCount:snap.size,
+    visibleConversationCount:conversations.length,
+    hiddenConversationCount:snap.size-conversations.length
+  });
   return res.json({conversations});
 });
 
@@ -659,12 +665,14 @@ router.post('/conversations', async (req,res) => {
 });
 
 router.get('/conversations/:id/messages', async (req,res) => {
+  chatLog('load_messages_start', {uid:req.user.id,conversationId:req.params.id});
   const parsed=z.string().uuid().safeParse(req.params.id);
   if(!parsed.success) return res.status(400).json({error:'Conversation ID is invalid.'});
   const ref=chatCollection.doc(parsed.data), conversation=await ref.get();
   if(!conversation.exists||!(conversation.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
   const snap=await messageCollection(parsed.data).orderBy('created_at','asc').limit(2000).get();
   const messages=snap.docs.map(d=>({...d.data(),created_at:iso(d.data().created_at),edited_at:d.data().edited_at?iso(d.data().edited_at):null}));
+  chatLog('load_messages_success', {uid:req.user.id,conversationId:parsed.data,messageCount:messages.length});
   return res.json({messages});
 });
 
@@ -695,6 +703,7 @@ router.delete('/conversations/:id', hideConversationForUser);
 router.post('/conversations/:id/delete', hideConversationForUser);
 
 router.post('/conversations/:id/messages', async (req,res) => {
+  chatLog('message_send_received', {uid:req.user.id,conversationId:req.params.id});
   const params=z.string().uuid().safeParse(req.params.id), body=z.object({body:z.string().trim().min(1).max(10000)}).strict().safeParse(req.body);
   if(!params.success||!body.success) return res.status(400).json({error:'Conversation ID and message text are required.'});
   const ref=chatCollection.doc(params.data), doc=await ref.get();
