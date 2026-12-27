@@ -876,18 +876,23 @@
     const contactName = urlParams.get('name') || 'Unknown Contact';
     document.getElementById('contact-name').textContent = contactName;
 
-    // Static prototype presence: use ?status=online to preview the online state.
-    // Real cross-device presence requires a shared backend/heartbeat service.
-    const requestedStatus = (urlParams.get('status') || (urlParams.get('online') === 'true' ? 'online' : 'offline')).toLowerCase();
-    const presenceIsOnline = requestedStatus === 'online';
     const contactStatus = document.getElementById('contact-status');
     const contactStatusText = document.getElementById('contact-status-text');
     function renderContactStatus(isOnline) {
-      contactStatus.classList.toggle('status-online', isOnline);
-      contactStatus.classList.toggle('status-offline', !isOnline);
-      contactStatusText.textContent = isOnline ? 'Online' : 'Offline';
+      const online = Boolean(isOnline);
+      contactStatus.classList.toggle('status-online', online);
+      contactStatus.classList.toggle('status-offline', !online);
+      contactStatusText.textContent = online ? 'Online' : 'Offline';
+
+      const profileStatusElement = document.getElementById('contact-profile-status');
+      const profileStatusLabel = document.getElementById('contact-profile-status-text');
+      if (profileStatusElement) {
+        profileStatusElement.classList.toggle('status-online', online);
+        profileStatusElement.classList.toggle('status-offline', !online);
+      }
+      if (profileStatusLabel) profileStatusLabel.textContent = online ? 'Online' : 'Offline';
     }
-    renderContactStatus(presenceIsOnline);
+    renderContactStatus(false);
     const headerAvatar = document.querySelector('.chat-title .avatar img');
     if (headerAvatar) {
       headerAvatar.removeAttribute('src');
@@ -913,6 +918,40 @@
     let serverMatchDirection = null;
     let serverContactUserId = null;
     let serverMeeting = null;
+    let contactPresencePollTimer = null;
+    let contactPresenceInFlight = false;
+
+    async function refreshContactPresence() {
+      if (!serverContactUserId || contactIsDemoBot || !window.SEEN_API || !SEEN_API.getToken()) {
+        renderContactStatus(false);
+        return;
+      }
+      if (contactPresenceInFlight) return;
+      contactPresenceInFlight = true;
+      try {
+        const response = await SEEN_API.getPresence([serverContactUserId]);
+        const record = (Array.isArray(response.presence) ? response.presence : [])
+          .find(item => String(item.userId) === String(serverContactUserId));
+        renderContactStatus(Boolean(record && record.online));
+      } catch (error) {
+        console.warn('Could not refresh member online status:', error.message);
+      } finally {
+        contactPresenceInFlight = false;
+      }
+    }
+
+    function startContactPresencePolling() {
+      if (contactPresencePollTimer) clearInterval(contactPresencePollTimer);
+      void refreshContactPresence();
+      contactPresencePollTimer = window.setInterval(() => {
+        if (!document.hidden) void refreshContactPresence();
+      }, 20000);
+    }
+
+    window.addEventListener('focus', () => { void refreshContactPresence(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) void refreshContactPresence();
+    });
     const savedChat = readStoredList('seen_chats').find(item =>
       String(item.id) === String(matchId) || String(item.name || '').toLowerCase() === contactName.toLowerCase()
     ) || null;
@@ -2008,6 +2047,7 @@
         contactIsDemoBot = bot.accountType === 'bot';
         if (!contactIsDemoBot) {
           serverContactUserId = bot.id;
+          startContactPresencePolling();
           try {
             const matchResponse = await SEEN_API.getMatches();
             const liveMatch = (matchResponse.matches || []).find(item =>
