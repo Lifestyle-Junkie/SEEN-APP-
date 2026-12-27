@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Chat UI Concept</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -859,325 +859,101 @@
   margin-right:14px!important;
   text-align:right!important;
 }
-/* iOS keyboard: pin the chat to the visible viewport instead of vertically centering it. */
-html,body{width:100%;height:100%;min-height:0;overflow:hidden!important}
-body{display:block!important;position:fixed!important;inset:0!important}
-.chat{
-  position:fixed!important;
-  left:50%!important;
-  top:var(--seen-visible-top,0px)!important;
-  transform:translateX(-50%)!important;
-  width:min(100vw,430px)!important;
-  height:var(--seen-visible-height,100dvh)!important;
-  min-height:0!important;
-  max-height:var(--seen-visible-height,100dvh)!important;
-  margin:0!important;
-  overflow:hidden!important;
-  display:flex!important;
-  flex-direction:column!important;
-}
-.bg{position:fixed!important;inset:0!important;height:100%!important;pointer-events:none!important}
-.messages{flex:1 1 0!important;min-height:0!important;overscroll-behavior:contain!important}
-.message-box{flex-shrink:0!important}
-@media(max-width:450px){
-  .chat{width:100vw!important;border-radius:0!important}
-  .message-box{padding-left:12px!important;padding-right:12px!important}
-  .message-box .message-input{font-size:16px!important}
-}
-@media(prefers-reduced-motion:reduce){.message-box .message-input{transition:none!important}}
 
-/* Keyboard behavior v2: keep the full chat frame at its original size.
-   Only the message viewport and composer move above the iOS keyboard. */
-html,body{
-  width:100%!important;height:100%!important;min-height:0!important;
-  margin:0!important;padding:0!important;overflow:hidden!important;
-  overscroll-behavior:none!important;
+/* Message timestamps sit outside their bubbles. */
+.message-time{
+  display:block!important;position:relative!important;clear:both!important;
+  width:fit-content!important;max-width:calc(100% - 58px)!important;
+  margin:-7px 0 13px 51px!important;padding:0 2px!important;
+  color:rgba(219,228,241,.48)!important;font:500 9px/1.2 'Open Sans',sans-serif!important;
+  letter-spacing:.18px!important;white-space:nowrap!important;
 }
-body{
-  display:block!important;position:fixed!important;inset:0!important;
-  justify-content:initial!important;align-items:initial!important;
-}
-.chat{
-  position:fixed!important;left:50%!important;top:0!important;
-  transform:translateX(-50%)!important;
-  width:min(100vw,430px)!important;
-  height:var(--seen-layout-height,100vh)!important;
-  min-height:0!important;max-height:var(--seen-layout-height,100vh)!important;
-  margin:0!important;overflow:hidden!important;
-  display:flex!important;flex-direction:column!important;
-}
-.chat-title{flex:0 0 76px!important;min-height:76px!important}
-.messages{
-  flex:1 1 0!important;min-height:0!important;
-  margin:0 0 var(--seen-keyboard-inset,0px)!important;
-  overflow-y:auto!important;overscroll-behavior-y:contain!important;
-}
-.message-box{
-  flex:0 0 auto!important;flex-shrink:0!important;
-  transform:translate3d(0,calc(-1 * var(--seen-keyboard-inset,0px)),0)!important;
-  will-change:transform;
-  transition:none!important;
-}
-.message-box .message-input{
-  font-size:16px!important;
-  touch-action:manipulation!important;
-  scroll-margin-bottom:12px!important;
-}
-.bg{position:fixed!important;inset:0!important;height:100%!important;pointer-events:none!important}
-@media(max-width:450px){
-  .chat{width:100vw!important;border-radius:0!important}
-  .chat-title{flex:0 0 76px!important}
-  .message-box .message-input{font-size:16px!important}
-}
+.message-time.message-time-personal{margin-left:auto!important;margin-right:14px!important;text-align:right!important}
 
-/* Keep the contact identity visible when the iOS keyboard is open. */
-.chat{position:fixed!important;overflow:hidden!important}
-.chat-title{
-  position:absolute!important;
-  top:calc(env(safe-area-inset-top,0px) + 8px)!important;
-  left:11px!important;
-  right:11px!important;
-  width:auto!important;
-  height:76px!important;
-  min-height:76px!important;
-  max-height:76px!important;
-  margin:0!important;
-  flex:none!important;
-  z-index:15!important;
-  transform:none!important;
-  visibility:visible!important;
-  opacity:1!important;
-  pointer-events:auto!important;
-}
-.messages{
-  position:relative!important;
-  flex:1 1 0!important;
-  min-height:0!important;
-  padding-top:calc(env(safe-area-inset-top,0px) + 96px)!important;
-  margin-top:0!important;
-  margin-bottom:var(--seen-keyboard-inset,0px)!important;
-  box-sizing:border-box!important;
-  scroll-padding-top:calc(env(safe-area-inset-top,0px) + 100px)!important;
-}
-.message-box{position:relative!important;z-index:12!important}
-@media(max-width:450px){
-  .chat-title{
-    left:11px!important;right:11px!important;
-    top:calc(env(safe-area-inset-top,0px) + 8px)!important;
-  }
-  .messages{
-    padding-top:calc(env(safe-area-inset-top,0px) + 96px)!important;
-  }
-}
-
-/* Final contact-header anchoring: keep the profile card attached to the screen,
-   not to the shrinking chat flex layout. */
-@media(max-width:450px){
-  .chat{
-    position:fixed!important;
-    left:0!important;
-    top:0!important;
-    width:100vw!important;
-    max-width:none!important;
-    height:var(--seen-layout-height,100vh)!important;
-    max-height:var(--seen-layout-height,100vh)!important;
-    transform:none!important;
-    overflow:hidden!important;
-  }
-  .chat-title{
-    position:fixed!important;
-    display:flex!important;
-    top:calc(env(safe-area-inset-top,0px) + 8px)!important;
-    left:11px!important;
-    right:11px!important;
-    width:auto!important;
-    height:76px!important;
-    min-height:76px!important;
-    max-height:76px!important;
-    flex:none!important;
-    margin:0!important;
-    z-index:60!important;
-    transform:none!important;
-    visibility:visible!important;
-    opacity:1!important;
-    pointer-events:auto!important;
-    contain:none!important;
-  }
-  .chat-title .avatar,
-  .chat-title h1,
-  .chat-title h2,
-  .chat-header-icons{
-    visibility:visible!important;
-    opacity:1!important;
-  }
-  .messages{
-    position:relative!important;
-    flex:1 1 auto!important;
-    min-height:0!important;
-    padding-top:calc(env(safe-area-inset-top,0px) + 96px)!important;
-    margin-top:0!important;
-    margin-bottom:var(--seen-keyboard-inset,0px)!important;
-    scroll-padding-top:calc(env(safe-area-inset-top,0px) + 104px)!important;
-  }
-  .message-box{
-    position:relative!important;
-    z-index:20!important;
-  }
-}
-
-
-/* Keep the contact profile header visible in the actual iOS visual viewport
-   while the keyboard is open. Avoid fixed children inside a transformed parent. */
-@media(max-width:450px){
-  .chat-title{
-    position:fixed!important;
-    top:calc(env(safe-area-inset-top,0px) + 7px)!important;
-    left:10px!important;
-    right:10px!important;
-    width:auto!important;
-    height:76px!important;
-    min-height:76px!important;
-    max-height:76px!important;
-    margin:0!important;
-    z-index:100!important;
-    transform:none!important;
-    display:flex!important;
-    visibility:visible!important;
-    opacity:1!important;
-    background:rgba(18,20,29,.84)!important;
-    -webkit-backdrop-filter:blur(24px) saturate(160%)!important;
-    backdrop-filter:blur(24px) saturate(160%)!important;
-  }
-  .chat-title .avatar,.chat-title h1,.chat-title h2,.chat-header-icons{
-    display:block!important;
-    visibility:visible!important;
-    opacity:1!important;
-  }
-  .messages{
-    padding-top:calc(env(safe-area-inset-top,0px) + 96px)!important;
-  }
-}
-
-/* Bottom-anchor the thread like a modern messenger. The message viewport
-   itself still owns scrolling, so long conversations remain scrollable. */
-.messages .messages-content{
-  display:flex!important;
-  flex-direction:column!important;
-  justify-content:flex-end!important;
-  align-items:stretch!important;
-  min-height:100%!important;
-  width:100%!important;
-  box-sizing:border-box!important;
-}
-.messages .messages-content > .message{
-  float:none!important;
-  clear:none!important;
-  align-self:flex-start!important;
-  flex:0 0 auto!important;
-}
-.messages .messages-content > .message.message-personal{
-  align-self:flex-end!important;
-}
-.messages .messages-content > .message-time{
-  align-self:flex-start!important;
-  flex:0 0 auto!important;
-}
-.messages .messages-content > .message-time.message-time-personal{
-  align-self:flex-end!important;
-}
-.messages .messages-content > .chat-match-divider{
-  align-self:center!important;
-  flex:0 0 auto!important;
-}
-
-
-/* iOS keyboard layout: reserve the header in the stable app frame, then
-   resize the scrollable thread/composer to the visual viewport above keyboard.
-   Do not rely on fixed positioning inside the chat's clipped parent. */
+/* Keep the actual conversation structure simple: header is outside the clipped
+   chat panel, and the message view/composer share the remaining screen space. */
 @media(max-width:450px){
   html,body{
-    height:100%!important;
-    min-height:0!important;
-    overflow:hidden!important;
+    width:100%!important;height:100%!important;min-height:0!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;
+    overscroll-behavior:none!important;
   }
   body{
-    display:block!important;
-    position:fixed!important;
-    inset:0!important;
-    width:100vw!important;
-    height:var(--seen-layout-height,100vh)!important;
-    min-height:0!important;
-    max-height:var(--seen-layout-height,100vh)!important;
-    padding:0!important;
-    margin:0!important;
+    display:block!important;position:fixed!important;inset:0!important;
+    width:100vw!important;height:var(--seen-layout-height,100vh)!important;
+    min-height:0!important;max-height:var(--seen-layout-height,100vh)!important;
+  }
+  body > .seen-viewport-header{
+    position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 8px)!important;
+    left:11px!important;right:11px!important;width:auto!important;
+    height:76px!important;min-height:76px!important;max-height:76px!important;
+    margin:0!important;flex:none!important;display:flex!important;
+    z-index:2147483000!important;transform:none!important;contain:none!important;
+    visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+    border:1px solid rgba(255,255,255,.17)!important;border-radius:23px!important;
+    background:linear-gradient(135deg,rgba(95,111,135,.46),rgba(38,48,64,.58))!important;
+    -webkit-backdrop-filter:blur(24px) saturate(165%)!important;
+    backdrop-filter:blur(24px) saturate(165%)!important;
+    box-shadow:0 8px 28px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.14)!important;
+  }
+  body > .seen-viewport-header .avatar,
+  body > .seen-viewport-header h1,
+  body > .seen-viewport-header h2,
+  body > .seen-viewport-header .chat-header-icons{
+    display:block!important;visibility:visible!important;opacity:1!important;
   }
   .chat{
-    position:absolute!important;
-    inset:0!important;
-    width:100vw!important;
-    height:var(--seen-layout-height,100vh)!important;
-    min-height:0!important;
-    max-height:var(--seen-layout-height,100vh)!important;
-    max-width:none!important;
-    overflow:hidden!important;
-    display:flex!important;
-    flex-direction:column!important;
-    transform:none!important;
-  }
-  .chat-title{
-    position:absolute!important;
-    top:calc(env(safe-area-inset-top,0px) + 7px)!important;
-    left:10px!important;
-    right:10px!important;
-    width:auto!important;
-    height:76px!important;
-    min-height:76px!important;
-    max-height:76px!important;
-    flex:0 0 76px!important;
-    margin:0!important;
-    z-index:30!important;
-    transform:none!important;
-    display:flex!important;
-    visibility:visible!important;
-    opacity:1!important;
-    pointer-events:auto!important;
+    position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:0!important;
+    width:100vw!important;height:var(--seen-layout-height,100vh)!important;
+    min-height:0!important;max-height:var(--seen-layout-height,100vh)!important;
+    max-width:none!important;margin:0!important;overflow:hidden!important;
+    display:block!important;transform:none!important;
   }
   .messages{
-    position:absolute!important;
-    top:calc(env(safe-area-inset-top,0px) + 92px)!important;
-    left:0!important;
-    right:0!important;
-    bottom:calc(var(--seen-keyboard-inset,0px) + var(--seen-composer-height,76px) + env(safe-area-inset-bottom,0px) + 8px)!important;
-    width:100%!important;
-    height:auto!important;
-    min-height:0!important;
-    max-height:none!important;
-    flex:none!important;
-    margin:0!important;
-    padding:12px 12px 8px!important;
-    box-sizing:border-box!important;
-    overflow-y:auto!important;
-    -webkit-overflow-scrolling:touch!important;
-    scroll-padding-top:8px!important;
-    scroll-padding-bottom:8px!important;
+    position:absolute!important;left:0!important;right:0!important;
+    top:calc(env(safe-area-inset-top,0px) + 96px)!important;
+    bottom:calc(var(--seen-keyboard-inset,0px) + 84px + env(safe-area-inset-bottom,0px))!important;
+    width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+    margin:0!important;padding:8px 12px 8px!important;box-sizing:border-box!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
+    scroll-padding-top:8px!important;scroll-padding-bottom:8px!important;
   }
+  .messages .messages-content{
+    display:flex!important;flex-direction:column!important;justify-content:flex-end!important;
+    align-items:stretch!important;min-height:100%!important;width:100%!important;
+    box-sizing:border-box!important;padding:12px 0 14px!important;
+  }
+  .messages .messages-content > .message{
+    float:none!important;clear:none!important;align-self:flex-start!important;flex:0 0 auto!important;
+  }
+  .messages .messages-content > .message.message-personal{align-self:flex-end!important}
+  .messages .messages-content > .message-time{align-self:flex-start!important;flex:0 0 auto!important}
+  .messages .messages-content > .message-time.message-time-personal{align-self:flex-end!important}
+  .messages .messages-content > .chat-match-divider{align-self:center!important;flex:0 0 auto!important}
   .message-box{
-    position:absolute!important;
-    left:12px!important;
-    right:12px!important;
+    position:absolute!important;left:12px!important;right:12px!important;
     bottom:calc(var(--seen-keyboard-inset,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
-    width:auto!important;
-    z-index:25!important;
-    margin:0!important;
-    transform:none!important;
+    width:auto!important;margin:0!important;padding:8px 8px 10px!important;
+    z-index:25!important;transform:none!important;flex:none!important;
+    border:0!important;background:transparent!important;box-shadow:none!important;
+  }
+  .message-box .message-input{font-size:16px!important;min-height:56px!important}
+  .meet-check-panel{
+    position:absolute!important;left:0!important;right:0!important;
+    bottom:calc(var(--seen-keyboard-inset,0px) + 84px + env(safe-area-inset-bottom,0px))!important;
+    z-index:28!important;max-height:42vh!important;
+  }
+  .chat:has(.meet-check-panel:not([hidden])) .messages{
+    bottom:calc(var(--seen-keyboard-inset,0px) + 84px + 42vh + env(safe-area-inset-bottom,0px))!important;
   }
 }
+@media(prefers-reduced-motion:reduce){.message-box .message-input{transition:none!important}}
 
 </style>
 </head>
 <body>
-  <div class="chat">
-    <div class="chat-title">
+  <div class="chat-title seen-viewport-header">
       <a href="messages.html" class="back-btn"><i class="fas fa-chevron-left"></i></a>
       <h1><button type="button" id="contact-name" aria-haspopup="dialog" aria-controls="contact-profile-backdrop">Loading...</button></h1>
       <h2 class="contact-status status-offline" id="contact-status" aria-live="polite">
@@ -1192,6 +968,7 @@ body{
         </button>
       </div>
     </div>
+  <div class="chat">
     <div class="contact-profile-backdrop" id="contact-profile-backdrop" aria-hidden="true">
       <section class="contact-profile-card" role="dialog" aria-modal="true" aria-labelledby="contact-profile-name">
         <div class="contact-profile-photo">
@@ -1429,7 +1206,7 @@ body{
       }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
-    const CHAT_BUILD_ID = '20261228-0415-ios-keyboard-viewport-layout';
+    const CHAT_BUILD_ID = '20261228-0515-header-portal';
     const urlParams = new URLSearchParams(window.location.search);
     // Updated build parameter forces WKWebView to fetch fresh Texting.html instead of a cached copy.
     if (urlParams.get('chatBuild') !== CHAT_BUILD_ID) urlParams.set('chatBuild', CHAT_BUILD_ID);
