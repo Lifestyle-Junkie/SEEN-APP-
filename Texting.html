@@ -2268,7 +2268,7 @@
       miniGamesBusy = true;
       try {
         const result = await SEEN_API.actOnChatGame(railwayConversationId, miniGamesView.game.id, action, data);
-        if (result.activityMessage) renderStoredMessage(result.activityMessage);
+        if (result.activityMessage && renderStoredMessage(result.activityMessage)) updateScrollbar();
         setMiniGameView(result);
       } catch (error) {
         alert(error.message || 'That game action could not be saved.');
@@ -2284,7 +2284,7 @@
       miniGamesBusy = true;
       try {
         const result = await SEEN_API.inviteChatGame(railwayConversationId, type);
-        if (result.activityMessage) renderStoredMessage(result.activityMessage);
+        if (result.activityMessage && renderStoredMessage(result.activityMessage)) updateScrollbar();
         setMiniGameView(result);
       } catch (error) {
         alert(error.message || 'The game invitation could not be sent.');
@@ -2300,7 +2300,7 @@
       miniGamesBusy = true;
       try {
         const result = await SEEN_API.respondToChatGame(railwayConversationId, miniGamesView.game.id, response);
-        if (result.activityMessage) renderStoredMessage(result.activityMessage);
+        if (result.activityMessage && renderStoredMessage(result.activityMessage)) updateScrollbar();
         setMiniGameView(result);
       } catch (error) {
         alert(error.message || 'Your response could not be saved.');
