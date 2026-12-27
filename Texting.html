@@ -110,6 +110,8 @@
       background:#777; box-shadow:0 0 0 2px rgba(255,255,255,.06);
     }
     .contact-status.status-online { color:#86efac; }
+    .contact-status.status-connecting { color:rgba(255,255,255,.58); }
+    .contact-status.status-connecting .status-dot { background:#a78bfa; box-shadow:0 0 7px rgba(167,139,250,.45); }
     .contact-status.status-online .status-dot {
       background:#22c55e; box-shadow:0 0 8px rgba(34,197,94,.72);
     }
@@ -872,17 +874,59 @@
         goBack();
       }
     }
+    const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
     const urlParams = new URLSearchParams(window.location.search);
-    const contactName = urlParams.get('name') || 'Unknown Contact';
+    function readChatLaunchHandoff() {
+      const candidates = [];
+      ['sessionStorage', 'localStorage'].forEach(storageName => {
+        try {
+          const storage = window[storageName];
+          const raw = storage && storage.getItem(CHAT_LAUNCH_CONTEXT_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          const age = Date.now() - Number(parsed.createdAt || 0);
+          if (parsed && typeof parsed === 'object' && age >= 0 && age <= 30 * 60 * 1000) candidates.push(parsed);
+        } catch (error) {}
+      });
+      candidates.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      return candidates[0] || null;
+    }
+    const chatLaunchHandoff = readChatLaunchHandoff();
+    ['id', 'name', 'conversationId'].forEach(key => {
+      if (!urlParams.get(key) && chatLaunchHandoff && chatLaunchHandoff[key]) {
+        urlParams.set(key, String(chatLaunchHandoff[key]));
+      }
+    });
+    const contactName = (urlParams.get('name') || '').trim() || 'Unknown Contact';
+    const matchId = (urlParams.get('id') || '').trim() || (contactName !== 'Unknown Contact'
+      ? contactName.toLowerCase().replace(/[^a-z0-9]+/g, '-') : '');
+    const requestedConversationId = (urlParams.get('conversationId') || '').trim();
+
+    // Keep recovered context in the address so refreshes retain the right thread.
+    if (contactName !== 'Unknown Contact' || matchId || requestedConversationId) {
+      try {
+        const canonicalUrl = new URL(window.location.href);
+        if (contactName !== 'Unknown Contact') canonicalUrl.searchParams.set('name', contactName);
+        if (matchId) canonicalUrl.searchParams.set('id', matchId);
+        if (requestedConversationId) canonicalUrl.searchParams.set('conversationId', requestedConversationId);
+        window.history.replaceState(window.history.state, '', canonicalUrl.pathname + canonicalUrl.search + canonicalUrl.hash);
+      } catch (error) {
+        console.warn('[SEEN CHAT NAVIGATION] Could not canonicalize the chat URL:', error.message);
+      }
+    }
+    try { window.sessionStorage.removeItem(CHAT_LAUNCH_CONTEXT_KEY); } catch (error) {}
+    try { window.localStorage.removeItem(CHAT_LAUNCH_CONTEXT_KEY); } catch (error) {}
     document.getElementById('contact-name').textContent = contactName;
 
     const contactStatus = document.getElementById('contact-status');
     const contactStatusText = document.getElementById('contact-status-text');
-    function renderContactStatus(isOnline) {
-      const online = Boolean(isOnline);
+    function renderContactStatus(isOnline, fallbackLabel) {
+      const known = typeof isOnline === 'boolean';
+      const online = isOnline === true;
       contactStatus.classList.toggle('status-online', online);
-      contactStatus.classList.toggle('status-offline', !online);
-      contactStatusText.textContent = online ? 'Online' : 'Offline';
+      contactStatus.classList.toggle('status-offline', known && !online);
+      contactStatus.classList.toggle('status-connecting', !known);
+      contactStatusText.textContent = online ? 'Online' : (known ? 'Offline' : (fallbackLabel || 'Connecting…'));
 
       const profileStatusElement = document.getElementById('contact-profile-status');
       const profileStatusLabel = document.getElementById('contact-profile-status-text');
@@ -892,13 +936,12 @@
       }
       if (profileStatusLabel) profileStatusLabel.textContent = online ? 'Online' : 'Offline';
     }
-    renderContactStatus(false);
+    renderContactStatus(null, 'Connecting…');
     const headerAvatar = document.querySelector('.chat-title .avatar img');
     if (headerAvatar) {
       headerAvatar.removeAttribute('src');
       headerAvatar.alt = contactName;
     }
-    const matchId = urlParams.get('id') || contactName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const isServerProfileId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(matchId));
     function readStoredList(key) {
       try {
@@ -922,10 +965,11 @@
     let contactPresenceInFlight = false;
 
     async function refreshContactPresence() {
-      if (!serverContactUserId || contactIsDemoBot || !window.SEEN_API || !SEEN_API.getToken()) {
+      if (contactIsDemoBot) {
         renderContactStatus(false);
         return;
       }
+      if (!serverContactUserId || !window.SEEN_API || !SEEN_API.getToken()) return;
       if (contactPresenceInFlight) return;
       contactPresenceInFlight = true;
       try {
@@ -2008,17 +2052,18 @@
       if (chatSendButton) chatSendButton.disabled = true;
       setChatSyncStatus('CONNECTING', { stage: railwayRestoreStage });
       try {
+        if (!matchId || contactName === 'Unknown Contact') {
+          throw new Error('This chat opened without its contact details. Go back to Messages and tap the conversation again.');
+        }
         await ensureServerSession();
         const activeGuest = SEEN_API.getUser();
-        console.info('[SEEN CHAT RESTORE]', { guestUserId: activeGuest && activeGuest.id, guestBrowserId: SEEN_API.getGuestId(), contact: contactName, requestedConversationId: urlParams.get('conversationId') || null });
+        console.info('[SEEN CHAT RESTORE]', { guestUserId: activeGuest && activeGuest.id, guestBrowserId: SEEN_API.getGuestId(), contact: contactName, matchId, requestedConversationId: requestedConversationId || null });
         railwayRestoreStage = 'LOOKING_UP_BOT_PROFILE';
         setChatSyncStatus('CONNECTING', { stage: railwayRestoreStage });
         const name = contactName.trim().toLowerCase();
         const normalizedName = name.replace(/[^a-z0-9]+/g,'');
         const slug = String(matchId || '').trim().toLowerCase();
         let bot = null;
-        const requestedConversationId = urlParams.get('conversationId');
-
         // Messages tiles pass the exact Railway user UUID. Resolve that directly
         // instead of searching only the first 100 profiles (which can miss a bot
         // and accidentally leave the chat unable to restore its saved thread).
@@ -2045,6 +2090,7 @@
         }
         if (!bot) throw new Error('Could not match this chat contact to a SEEN profile.');
         contactIsDemoBot = bot.accountType === 'bot';
+        if (contactIsDemoBot) renderContactStatus(false);
         if (!contactIsDemoBot) {
           serverContactUserId = bot.id;
           startContactPresencePolling();
@@ -2122,6 +2168,7 @@
         }
         setChatSyncStatus('CONNECTED', { restoredMessageCount: (history.messages || []).length });
         if (typeof startMiniGamesPolling === 'function') startMiniGamesPolling();
+        if (miniGamesBackdrop && miniGamesBackdrop.classList.contains('is-open')) renderMiniGamesPanel();
         i = Math.min((history.messages || []).filter(message => String(message.sender_id) !== String(SEEN_API.getUser()?.id)).length, Fake.length);
         updateScrollbar();
         if (!(history.messages || []).length) {
@@ -2131,6 +2178,7 @@
         railwayChatReady = false;
         railwayConversationId = null;
         railwayRestoreError = error;
+        renderContactStatus(null, 'Unavailable');
         if (chatSendButton) chatSendButton.disabled = true;
         setChatSyncStatus('RESTORE FAILED', {
           stage: railwayRestoreStage,
@@ -2477,6 +2525,11 @@
       miniGamesBackdrop.classList.add('is-open');
       miniGamesBackdrop.setAttribute('aria-hidden', 'false');
       miniGamesToggle?.setAttribute('aria-expanded', 'true');
+      if (!railwayChatReady || !railwayConversationId) {
+        miniGamesBody.replaceChildren(miniGameElement('p', 'mini-games-intro', 'Games need an active chat connection. Reconnect the conversation first.'));
+        miniGamesBody.appendChild(miniGameButton('Reconnect chat', 'reconnect', { kind: 'primary' }));
+        return;
+      }
       renderMiniGamesPanel();
       refreshMiniGameState(true);
     }
@@ -2501,6 +2554,7 @@
       if (!button || button.disabled || miniGamesBusy) return;
       const action = button.dataset.miniGameAction;
       const value = button.dataset.value;
+      if (action === 'reconnect') return void initializeRailwayChat();
       if (action === 'invite') return inviteMiniGame(value);
       if (action === 'rematch') {
         if (value === 'questions') return renderQuestionVersionChoices();
