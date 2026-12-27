@@ -1,67 +1,336 @@
-body.seen-light{background:#f4f5fa!important;color:#171824!important;color-scheme:light!important}
-body.seen-light .card,body.seen-light .profile-card,body.seen-light .settings-card,body.seen-light .panel,body.seen-light .modal-content,body.seen-light .chat-container,body.seen-light .message-list,body.seen-light .review-card,body.seen-light .photo-card{background:#fff!important;color:#202130!important;border-color:#d9dbe7!important;box-shadow:0 8px 28px rgba(25,25,45,.07)!important}
-body.seen-light input,body.seen-light textarea,body.seen-light select{background:#fff!important;color:#202130!important;border-color:#d3d5e1!important}
-body.seen-light p,body.seen-light .sub,body.seen-light .desc span,body.seen-light .muted,body.seen-light .secondary-text{color:#666879!important}
-body.seen-light .nav-bar{background:rgba(255,255,255,.96)!important;border-color:#ddd!important}
-body.seen-light .menu,body.seen-light .hamburger-menu,body.seen-light .dropdown-menu{background:#fff!important;color:#202130!important;border-color:#d9dbe7!important}
-body.seen-light .btn:not(.btn-danger),body.seen-light button:not(.btn-danger){color:#252238}
-body.seen-light .modal{background:rgba(30,30,45,.35)!important}
-body.seen-light .dialog{background:#fff!important;color:#202130!important;border-color:#d9dbe7!important}
-
-/* Unified Light Mode palette — soft whites, slate accents, no harsh purple-on-white */
-body.seen-light{--seen-accent:#536783!important;--seen-accent-soft:#e8edf4!important;--seen-accent-ink:#34465f!important;--seen-surface:#fff!important;--seen-surface-2:#f7f8fb!important;--seen-border:#dce1e9!important;--seen-text:#222936!important;--seen-muted:#687282!important;background:#f3f5f8!important;color:#222936!important}
-body.seen-light :is(*):not(svg):not(path){text-shadow:none!important}
-body.seen-light :is(.card,.profile-card,.settings-card,.panel,.modal-content,.chat-container,.message-list,.review-card,.photo-card,.dialog,.sheet,.drawer,.menu,.hamburger-menu,.dropdown-menu,.profile-section,.settings-section,.conversation,.message-bubble,.review-item,.form-card,.content-card){background:#fff!important;color:#222936!important;border-color:#dce1e9!important;box-shadow:0 5px 18px rgba(30,42,60,.06)!important}
-body.seen-light :is(button,.btn,[role=button],.tab,.chip,.pill,.badge,.nav-item,.menu-item,.action-button){border-color:#d5dce6!important;box-shadow:none!important;text-shadow:none!important}
-body.seen-light :is(button,.btn,.primary-btn,.submit-btn,.action-button,.cta,.tab.active,.nav-item.active){background:#536783!important;color:#fff!important;border-color:#536783!important}
-body.seen-light :is(.secondary-btn,.btn-secondary,.back,.toggle-button,.tab:not(.active),.chip,.pill){background:#e8edf4!important;color:#34465f!important;border-color:#d5dce6!important}
-body.seen-light :is(a,.link,.accent,.logo,.eyebrow,.section-label,.icon-accent,.active-link){color:#536783!important}
-body.seen-light :is(.gradient,.gradient-bg,.purple-bg,.accent-bg,.glow,.purple-glow){background-image:none!important;box-shadow:none!important}
-body.seen-light :is(.gradient-button,.purple-button,.violet-button,.btn-purple){background:#536783!important;color:#fff!important;border-color:#536783!important}
-body.seen-light :is(.icon-box,.ico,.avatar-ring,.active-indicator,.accent-border){background:#e8edf4!important;color:#536783!important;border-color:#d5dce6!important}
-body.seen-light :is(input,textarea,select,[contenteditable=true]){background:#fff!important;color:#222936!important;border-color:#d5dce6!important;box-shadow:none!important}
-body.seen-light input::placeholder,body.seen-light textarea::placeholder{color:#8993a1!important}
-body.seen-light :is(p,.sub,.desc span,.muted,.secondary-text,.hint,.foot,.meta,.description){color:#687282!important}
-body.seen-light :is(h1,h2,h3,h4,strong,label,.title,.heading){color:#222936!important}
-body.seen-light :is(.nav-bar,.bottom-nav,.tab-bar,.top-nav){background:rgba(255,255,255,.97)!important;border-color:#dce1e9!important;box-shadow:0 -3px 16px rgba(30,42,60,.05)!important}
-body.seen-light :is(.modal,.overlay){background:rgba(30,40,55,.32)!important}
-body.seen-light :is(.selected,.checked,.success-state){background:#e8edf4!important;color:#34465f!important;border-color:#aebdce!important}
-body.seen-light :is(.danger,.btn-danger,.delete-button){background:#fff0f0!important;color:#a23d4b!important;border-color:#f0c9ce!important}
-
-/* SEEN Light Mode v2 — fully coherent light surfaces and navigation */
+/* SEEN Appearance System
+   Dark mode keeps each page's original look.
+   Light mode is a separately art-directed white + rose design system. */
 body.seen-light{
- --bg:#f3f5f8!important;--surface:#fff!important;--surface-alt:#edf1f6!important;
- --text:#202938!important;--muted:#697587!important;--border:#d8e0e9!important;
- --accent:#637b99!important;--accent-strong:#4e6684!important;--accent-soft:#e4eaf1!important;
- background:#f3f5f8!important;color:#202938!important;color-scheme:light!important;
+  color-scheme:light!important;
+  --seen-bg:#fff7fa!important;
+  --seen-surface:#ffffff!important;
+  --seen-surface-soft:#fff0f5!important;
+  --seen-surface-tint:#ffe5ee!important;
+  --seen-border:#f4c8d7!important;
+  --seen-text:#33232b!important;
+  --seen-muted:#806c75!important;
+  --seen-pink:#e65d91!important;
+  --seen-pink-deep:#cc477c!important;
+  --seen-pink-light:#f9a9c5!important;
+  --seen-pink-wash:#ffe8f0!important;
+  --seen-shadow:0 10px 30px rgba(190,92,132,.10)!important;
+  --mythic-gradient:linear-gradient(120deg,#ffd4e2 0%,#f59bbb 28%,#e65d91 55%,#ffc6d8 82%,#ffd4e2 100%)!important;
+  --clr-purple:#e65d91!important;
+  --mythic-purple:#e65d91!important;
+  --mythic-pink:#d94e86!important;
+  --settings-border-color:#f0b7cb!important;
+  background:#fff7fa!important;
+  color:#33232b!important;
+  accent-color:#e65d91!important;
 }
-body.seen-light html,body.seen-light .app-container,body.seen-light main,body.seen-light .page,
-body.seen-light .content,body.seen-light .main-content,body.seen-light .page-content,
-body.seen-light .screen,body.seen-light .wrapper{background:#f3f5f8!important;color:#202938!important}
-body.seen-light :is(.discover-card,.swipe-card,.profile-preview-card,.profile-main-card,.profile-info-card,.profile-details,.bio-card,.review-panel,.reviews-panel,.profile-overlay,.card-content,.card-inner,.card-info,.profile-card-body,.user-card,.member-card,.meet-card,.chat-panel,.conversation-panel,.settings-panel,.filter-panel,.explore-filter-menu,.sheet-content,.modal-card,.popup-card,.menu-panel,.drawer-content){background:#fff!important;color:#202938!important;border-color:#d8e0e9!important;box-shadow:0 8px 24px rgba(40,55,75,.09)!important}
-body.seen-light :is(.card-info h2,.profile-name,.display-name,.user-name,.member-name,.card-title,.bio,.bio-text,.profile-bio,.review-text,.message-text,.chat-title,.panel-title,.filter-panel-title,.settings-title){color:#202938!important;text-shadow:none!important}
-body.seen-light :is(.card-info .stats,.profile-stats,.age-label,.tag,.section-subtitle,.muted-text){color:#697587!important}
-body.seen-light :is(.nav-bar,.bottom-nav,.tab-bar,.top-nav,.header-bar){background:#fff!important;border-color:#d8e0e9!important;box-shadow:0 -3px 18px rgba(40,55,75,.07)!important}
-body.seen-light .nav-bar :is(button,a,.nav-btn,.nav-button){background:#e8edf3!important;color:#5c718d!important;border:1px solid #d8e0e9!important;border-radius:18px!important}
-body.seen-light .nav-bar :is(button,a,.nav-btn,.nav-button).active,
-body.seen-light .nav-bar :is(button,a,.nav-btn,.nav-button[aria-current="page"]){background:#d9e2ed!important;color:#425a78!important}
-body.seen-light .nav-bar svg,body.seen-light .nav-bar .icon{color:#5c718d!important;stroke:#5c718d!important;fill:currentColor!important}
-body.seen-light :is(.logo-text,.seen-logo,.brand-logo){background:linear-gradient(90deg,#425a78,#7189a7)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
-body.seen-light :is(button,.btn,[role=button],.action-btn,.primary-btn,.submit-btn,.cta-button,.like-button,.pass-button,.reviews-button,.filter-button,.icon-button){background:#e5ebf2!important;color:#4e6684!important;border:1px solid #d5dee8!important;box-shadow:none!important;text-shadow:none!important}
-body.seen-light :is(.primary-btn,.submit-btn,.cta-button,.like-button,.pass-button,.match-button,.send-button,.save-button){background:#5e7694!important;color:#fff!important;border-color:#5e7694!important}
-body.seen-light :is(.secondary-btn,.back-button,.cancel-button,.reset-button){background:#f0f3f7!important;color:#4e6684!important;border-color:#d5dee8!important}
-body.seen-light :is(.purple,.purple-text,.violet,.violet-text,.accent-text,.gradient-text,.highlight-text,.text-purple-300,.text-purple-400,.text-violet-300,.text-violet-400){color:#5e7694!important}
-body.seen-light :is(.purple-bg,.violet-bg,.accent-bg,.gradient-bg,.purple-button,.violet-button,.btn-purple){background:#5e7694!important;color:#fff!important;background-image:none!important}
-body.seen-light :is(.glow,.purple-glow,.neon-glow){box-shadow:none!important;text-shadow:none!important}
-body.seen-light :is(.badge,.chip,.pill,.tag,.filter-chip,.interest-tag){background:#e8edf3!important;color:#506783!important;border-color:#d8e0e9!important}
-body.seen-light :is(input,textarea,select,[contenteditable=true]){background:#fff!important;color:#202938!important;border-color:#d5dee8!important}
-body.seen-light :is(input,textarea,select) option{background:#fff!important;color:#202938!important}
-body.seen-light :is(label,h1,h2,h3,h4,h5,strong,b,.heading,.title){color:#202938!important}
-body.seen-light :is(p,small,.hint,.caption,.description,.sub,.muted,.secondary-text,.empty-state){color:#697587!important}
-body.seen-light :is(.divider,hr){border-color:#d8e0e9!important;background:#d8e0e9!important}
-body.seen-light :is(.overlay,.modal-backdrop){background:rgba(32,41,56,.30)!important}
-body.seen-light :is(.modal,.dialog,.popover,.dropdown,.menu,.hamburger-menu){background:#fff!important;color:#202938!important;border-color:#d8e0e9!important}
-body.seen-light :is(.danger,.danger-button,.btn-danger,.delete-button){background:#fff0f1!important;color:#a34d5b!important;border-color:#edcbd0!important}
-body.seen-light :is(.success,.success-button){background:#e7f4ec!important;color:#2f7652!important;border-color:#c9e5d4!important}
-/* prevent light theme from painting over photo media */
-body.seen-light img,body.seen-light video,body.seen-light canvas{background:transparent!important}
+body.seen-light,
+body.seen-light html{
+  background:#fff7fa!important;
+  color:#33232b!important;
+}
+/* Replace the dark page canvases on every screen. */
+body.seen-light :is(.app-container,.fullscreen-lock,.page,.page-shell,.content,.main-content,.scroll-container,.screen,.wrapper,.wrap,.settings-page,.store-page,.explore-page,.profile-page,.chat,.login-form,.auth-container){
+  background-color:#fff7fa!important;
+  color:#33232b!important;
+}
+/* Main surfaces, cards, sheets, menus, and dialogs. */
+body.seen-light :is(.card,.panel,.section-box,.profile-card-inner,.profile-identity-card,.profile-rating-summary,.profile-views-panel,.profile-editor-section,.profile-preview-details,.profile-preview-bio-panel,.profile-preview-surface,.swipe-card-surface,.swipe-card-details,.swipe-bio-panel,.contact-profile-card,.contact-profile-info,.settings-panel,.mini-games-panel,.meet-check-panel,.meet-review-box,.explore-filter-menu,.profile-modal,.profile-sheet,.modal-card,.dialog,.sheet,.drawer,.dropdown-menu,.menu-panel,.profile-gallery,.upload-zone,.reply-card,.form-control,.card-item,.card-inner,.card-info,.content-card,.settings-card,.store-card,.boost-card,.transaction-list,.agreement-panel,.auth-card){
+  background-color:#fff!important;
+  color:#33232b!important;
+  border-color:#f1c8d7!important;
+  box-shadow:var(--seen-shadow)!important;
+}
+/* Soft blush surfaces used for secondary information blocks. */
+body.seen-light :is(.swipe-bio-panel,.profile-preview-bio-panel,.section-box,.profile-rating-summary,.profile-views-panel,.profile-editor-section,.reply-card,.upload-zone,.meet-check-panel,.meet-review-box,.settings-panel,.filter-panel,.filter-group,.search-bar,.review-bubble,.review-item,.review-card,.profile-community-review,.review-row,.bio-card,.empty-state,.notice,.status-card){
+  background:linear-gradient(145deg,#fffafd 0%,#fff0f5 100%)!important;
+  border:1px solid #f3c7d8!important;
+  color:#4a3540!important;
+}
+/* App typography. Override legacy hard-coded white and lilac text. */
+body.seen-light :is(h1,h2,h3,h4,h5,h6,strong,b,label,.title,.heading,.section-title,.section-heading,.profile-name,.display-name,.user-name,.member-name,.card-title,.panel-title,.chat-title,.meet-check-title,.profile-main h1,.profile-main p,.card-info h2,.bio-text,.swipe-card-details,.profile-preview-details){
+  color:#33232b!important;
+  text-shadow:none!important;
+}
+body.seen-light :is(p,small,.sub,.muted,.muted-text,.secondary-text,.description,.hint,.caption,.foot,.meta,.subcopy,.upload-note,.empty-note,.section-sub,.card-info .stats,.profile-stats,.meet-check-copy,.chat-subtitle,.timestamp,.review-meta){
+  color:#806c75!important;
+  text-shadow:none!important;
+}
+body.seen-light :is(a,.link,.eyebrow,.section-label,.section-title,.card-kicker,.reply-number,.meet-check-kicker,.profile-rating-label,.profile-rating-stars,.active-link,.accent-text,.logo-text){
+  color:#d65389!important;
+}
+/* Brand marks become a rose / blush gradient instead of violet. */
+body.seen-light :is(.logo-text,.seen-logo,.brand-logo,.login-form:before,.logo){
+  background:linear-gradient(100deg,#d94e86 0%,#f18db2 52%,#e65d91 100%)!important;
+  background-clip:text!important;
+  -webkit-background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  color:#d94e86!important;
+  text-shadow:none!important;
+}
+/* Buttons: rose primary, pale blush secondary. Never slate blue or violet. */
+body.seen-light :is(button,.btn,[role=button],.action-btn,.primary-btn,.submit-btn,.cta,.cta-button,.primary-button,.message-submit,.message-games-toggle,.meet-check-action,.meet-review-action,.crop-apply-action,.profile-name-save,.name-save,.save-button,.like-action,.pass-action,.reviews-button,.filter-button,.icon-button){
+  border-color:#efb6cb!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+}
+body.seen-light :is(.btn,.primary,.primary-button,.primary-btn,.submit-btn,.cta,.cta-button,.message-submit,.meet-check-action,.crop-apply-action,.profile-name-save,.save-button,.like-action,.active-tab,.tab.active){
+  background:linear-gradient(115deg,#ed83a9 0%,#df5c91 100%)!important;
+  color:#fff!important;
+  border:1px solid #df5c91!important;
+  box-shadow:0 5px 14px rgba(217,78,134,.18)!important;
+}
+body.seen-light :is(.secondary-button,.secondary-btn,.back,.back-btn,.cancel-button,.reset-button,.text-button,.wallpaper-button,.pass-action,.filter,.filter-btn,.tab:not(.active),.nav-bar .button,.nav-bar .nav-btn,.nav-bar .nav-button){
+  background:#fff0f5!important;
+  color:#c64d80!important;
+  border:1px solid #f1c5d5!important;
+}
+body.seen-light :is(button,.btn,[role=button]):hover{
+  filter:brightness(.985)!important;
+}
+body.seen-light :is(button,.btn,[role=button]):disabled{
+  opacity:.5!important;
+}
+/* Inputs and editable fields. */
+body.seen-light :is(input,textarea,select,[contenteditable=true]){
+  background:#fff!important;
+  color:#33232b!important;
+  border-color:#efc4d3!important;
+  box-shadow:none!important;
+  caret-color:#d65389!important;
+}
+body.seen-light :is(input,textarea,select)::placeholder{color:#a58e98!important;opacity:1!important}
+body.seen-light select option{background:#fff!important;color:#33232b!important}
+body.seen-light input:focus,body.seen-light textarea:focus,body.seen-light select:focus{
+  border-color:#e477a1!important;
+  box-shadow:0 0 0 3px rgba(230,93,145,.12)!important;
+  outline:none!important;
+}
+/* Navigation across every tab: white dock, blush buttons, rose active icons. */
+body.seen-light :is(.nav-bar,.bottom-nav,.tab-bar,.top-nav,.header-bar){
+  background:rgba(255,255,255,.97)!important;
+  border-color:#f2d2de!important;
+  box-shadow:0 -5px 22px rgba(194,100,139,.08)!important;
+  -webkit-backdrop-filter:blur(20px)!important;
+  backdrop-filter:blur(20px)!important;
+}
+body.seen-light .nav-bar :is(button,a,.button,.nav-btn,.nav-button){
+  background:#fff0f5!important;
+  border:1px solid #f4d0de!important;
+  border-radius:18px!important;
+  color:#d65389!important;
+  box-shadow:none!important;
+}
+body.seen-light .nav-bar :is(.active-nav,.active,.active-nav a,.active-nav button){
+  background:#f9d9e5!important;
+  color:#c7447b!important;
+  box-shadow:inset 0 0 0 1px #f0b4ca!important;
+}
+body.seen-light .nav-bar svg,
+body.seen-light .nav-bar .icon,
+body.seen-light .nav-bar .nav-icon{
+  color:#d65389!important;
+  stroke:currentColor!important;
+  filter:none!important;
+}
+body.seen-light .nav-bar .active-nav svg,
+body.seen-light .nav-bar .active svg{
+  color:#c7447b!important;
+  filter:drop-shadow(0 2px 4px rgba(214,83,137,.18))!important;
+}
+/* Header controls and icon tiles. */
+body.seen-light :is(.app-header button,.header-actions button,.header-button,.icon-box,.ico,.notification-button,.messages-button,.burger-menu,.chat-settings-toggle){
+  background:#fff0f5!important;
+  color:#d65389!important;
+  border-color:#f0bfd1!important;
+  box-shadow:none!important;
+}
+body.seen-light :is(.app-header svg,.header-actions svg,.burger-menu svg,.chat-settings-toggle svg){color:#d65389!important;stroke:currentColor!important}
+/* Discover: the complete lower half of each swipe profile becomes white/blush. */
+body.seen-light #main-card{
+  border:2px solid #f2bfd2!important;
+  border-radius:28px!important;
+  box-shadow:0 18px 45px rgba(197,91,136,.16),0 0 0 1px rgba(255,255,255,.9) inset!important;
+}
+body.seen-light .swipe-card-surface{
+  background:#fff!important;
+  border:1px solid #f1c5d6!important;
+  box-shadow:0 8px 24px rgba(197,91,136,.12)!important;
+}
+body.seen-light .swipe-card-details{
+  background:linear-gradient(180deg,#fff 0%,#fff8fb 100%)!important;
+  border-top:1px solid #f2c5d6!important;
+  box-shadow:0 -8px 20px rgba(195,96,139,.07)!important;
+}
+body.seen-light .swipe-bio-panel{
+  background:linear-gradient(145deg,#fffafd 0%,#fff0f5 100%)!important;
+  border:1px solid #f1c5d6!important;
+  box-shadow:inset 0 1px 0 #fff!important;
+}
+body.seen-light #bio-content,body.seen-light #reviews-content,
+body.seen-light .swipe-card-details :is(p,span,strong,div){
+  color:#49343f!important;
+  text-shadow:none!important;
+}
+body.seen-light .swipe-rating-pill,
+body.seen-light .review-bubble{
+  background:#ffe8f0!important;
+  color:#c64d80!important;
+  border-color:#f1c0d2!important;
+}
+body.seen-light .swipe-actions .swipe-action{
+  background:#fff0f5!important;
+  border:1px solid #f0bfd1!important;
+  color:#d65389!important;
+  box-shadow:0 5px 13px rgba(207,83,137,.12)!important;
+}
+body.seen-light .swipe-actions .like-action{
+  background:linear-gradient(120deg,#ef87aa,#df5d92)!important;
+  color:#fff!important;
+  border-color:#df5d92!important;
+}
+body.seen-light .swipe-actions .pass-action{
+  background:#fff0f5!important;
+  color:#c64d80!important;
+}
+/* Profile page: animated pink profile border and luminous blush inner card. */
+@keyframes seenPinkProfileBorder{
+  0%{background-position:0% 50%;filter:saturate(1)}
+  50%{background-position:100% 50%;filter:saturate(1.08)}
+  100%{background-position:0% 50%;filter:saturate(1)}
+}
+body.seen-light .mythic-profile-card{
+  --mythic-gradient:linear-gradient(115deg,#ffe0eb,#f5a9c4,#e65d91,#f9c5d8,#ffe0eb)!important;
+  background:linear-gradient(115deg,#ffe0eb,#f5a9c4,#e65d91,#f9c5d8,#ffe0eb)!important;
+  background-size:260% 260%!important;
+  animation:seenPinkProfileBorder 7s ease-in-out infinite!important;
+  box-shadow:0 0 18px rgba(230,93,145,.23),0 0 38px rgba(245,169,196,.16)!important;
+  border-radius:28px!important;
+}
+body.seen-light .profile-card-inner{
+  background:linear-gradient(145deg,#fff 0%,#fff7fa 100%)!important;
+  color:#33232b!important;
+  border:1px solid #f7d4e0!important;
+}
+body.seen-light .profile-main h1,body.seen-light .profile-main p{color:#33232b!important}
+body.seen-light .profile-main img{border-color:#e65d91!important;box-shadow:0 0 0 3px #ffe2ec!important}
+body.seen-light .profile-identity-card{
+  background:linear-gradient(145deg,#fff 0%,#fff0f5 100%)!important;
+  border-color:#efbfd1!important;
+  box-shadow:0 10px 26px rgba(197,91,136,.10)!important;
+}
+body.seen-light .profile-identity-card:after{background:rgba(230,93,145,.11)!important}
+body.seen-light .profile-preview-surface{
+  background:#fff!important;border:2px solid #f0bfd1!important;
+  box-shadow:0 18px 42px rgba(197,91,136,.16)!important;
+}
+body.seen-light .profile-preview-details{
+  background:linear-gradient(180deg,#fff 0%,#fff7fa 100%)!important;
+  border-top:1px solid #f1c5d6!important;
+}
+body.seen-light .profile-preview-bio-panel{
+  background:#fff0f5!important;border:1px solid #f1c5d6!important;
+}
+/* Explore profile tiles: replace purple/cyan animation with moving blush/rose borders. */
+@keyframes seenPinkCardBorder{
+  0%{background-position:0% 50%;box-shadow:0 8px 22px rgba(230,93,145,.10)}
+  50%{background-position:100% 50%;box-shadow:0 12px 28px rgba(230,93,145,.20)}
+  100%{background-position:0% 50%;box-shadow:0 8px 22px rgba(230,93,145,.10)}
+}
+body.seen-light .card-item{
+  padding:2px!important;
+  background:linear-gradient(120deg,#ffe4ed,#ee8fb0,#d9578d,#f7bfd1,#ffe4ed)!important;
+  background-size:260% 260%!important;
+  animation:seenPinkCardBorder 8s ease-in-out infinite!important;
+  box-shadow:0 9px 24px rgba(210,91,139,.15)!important;
+}
+body.seen-light .card-inner{
+  background:#fff!important;
+  border:1px solid #fff!important;
+  box-shadow:inset 0 1px 0 #fff!important;
+}
+body.seen-light .card-fade{
+  background:linear-gradient(to top,rgba(54,24,39,.72) 0%,rgba(54,24,39,.18) 36%,transparent 76%)!important;
+}
+body.seen-light .card-info{
+  background:rgba(255,248,251,.94)!important;
+  border:1px solid rgba(255,220,233,.95)!important;
+  box-shadow:0 5px 16px rgba(80,36,55,.14)!important;
+}
+body.seen-light .card-info h2{color:#33232b!important;text-shadow:none!important}
+body.seen-light .card-info .stats{color:#c64d80!important}
+/* Chat: bright canvas, white incoming bubbles, rose outgoing bubbles, blush tool panels. */
+body.seen-light .chat{background:#fff7fa!important;color:#33232b!important}
+body.seen-light .chat-title{
+  background:linear-gradient(100deg,#ffe5ee,#f9d0df)!important;
+  color:#5d3546!important;border-bottom:1px solid #f0c4d5!important;
+}
+body.seen-light .chat-title :is(h1,h2,span),body.seen-light .back-btn{color:#5d3546!important}
+body.seen-light .messages{background-color:#fff7fa!important;color:#5a414c!important;scrollbar-color:#efb6cb transparent!important}
+body.seen-light .message{
+  background:#fff!important;color:#45323b!important;
+  border:1px solid #f0d3de!important;
+  box-shadow:0 3px 10px rgba(120,64,87,.06)!important;
+}
+body.seen-light .message.message-personal{
+  background:linear-gradient(120deg,#ef8eaf,#df5d92)!important;
+  color:#fff!important;border-color:#df5d92!important;
+  box-shadow:0 4px 12px rgba(217,78,134,.16)!important;
+}
+body.seen-light .message .timestamp{color:#987c88!important}
+body.seen-light .message.message-personal .timestamp{color:rgba(255,255,255,.78)!important}
+body.seen-light .message-box{
+  background:linear-gradient(180deg,#fff7fa,#ffeaf1)!important;
+  border-top:1px solid #f0c7d6!important;box-shadow:0 -4px 18px rgba(197,91,136,.08)!important;
+}
+body.seen-light .message-box .message-input{
+  background:#fff!important;color:#33232b!important;border:1px solid #edbfd0!important;
+}
+body.seen-light .message-box .message-submit{
+  background:#df5d92!important;color:#fff!important;border:1px solid #df5d92!important;
+}
+body.seen-light .contact-profile-card,body.seen-light .mini-games-panel{
+  background:#fff!important;border:1px solid #f0bfd1!important;
+  box-shadow:0 18px 45px rgba(175,77,120,.16)!important;
+}
+body.seen-light .meet-check-panel{
+  background:linear-gradient(145deg,#fff,#fff0f5)!important;border-top:1px solid #f1c5d6!important;
+}
+body.seen-light .meet-check-kicker{color:#d65389!important}
+body.seen-light .meet-check-title{color:#33232b!important}
+body.seen-light .meet-check-copy{color:#806c75!important}
+/* Seen AI and store: match the same blush surfaces and rose action hierarchy. */
+body.seen-light .panel,body.seen-light .reply-card,body.seen-light .upload-zone{
+  background:linear-gradient(145deg,#fff 0%,#fff4f8 100%)!important;
+  border-color:#f0c4d5!important;color:#33232b!important;
+}
+body.seen-light .step{background:#ffe4ed!important;color:#c64d80!important}
+body.seen-light .reply-text,body.seen-light .upload-title{color:#49343e!important}
+body.seen-light .reply-number,body.seen-light .mini-games-eyebrow{color:#d65389!important}
+body.seen-light .store .card,body.seen-light .card.featured{
+  background:#fff0f5!important;border-color:#edb9cd!important;
+}
+body.seen-light .tab.active{background:linear-gradient(115deg,#ef87aa,#df5d92)!important;color:#fff!important}
+/* Login, onboarding, legal and account settings. */
+body.seen-light .login-form{
+  background:rgba(255,255,255,.96)!important;
+  border:1px solid #f1cada!important;
+  box-shadow:0 18px 50px rgba(197,91,136,.10)!important;
+}
+body.seen-light .form-control input{background:#fff!important;border-color:#edd0dc!important;color:#33232b!important}
+body.seen-light .age-check{color:#69545e!important}
+body.seen-light .auth-mode-note,body.seen-light .auth-message{color:#806c75!important}
+body.seen-light .seen-launch-splash{background:#fff7fa!important}
+body.seen-light .seen-splash-word{color:#d65389!important;text-shadow:none!important}
+body.seen-light .seen-splash-orbit{border-color:rgba(230,93,145,.45)!important}
+body.seen-light .seen-splash-caption{color:#a55b78!important}
+body.seen-light .card,body.seen-light .panel,body.seen-light .dialog{color:#33232b!important}
+body.seen-light .modal,body.seen-light .overlay,body.seen-light .modal-backdrop{background:rgba(69,35,51,.26)!important}
+body.seen-light .dialog{background:#fff!important;border-color:#efbfd1!important}
+body.seen-light .btn-danger,body.seen-light .danger-button{background:#fff0f2!important;color:#a8485d!important;border-color:#f0c4cd!important}
+body.seen-light hr,body.seen-light .divider{border-color:#f0d4df!important}
+/* Preserve the content and natural color of photos, videos, avatars and uploaded media. */
+body.seen-light img,body.seen-light video,body.seen-light canvas{filter:none!important}
+@media(prefers-reduced-motion:reduce){
+ body.seen-light .mythic-profile-card,body.seen-light .card-item{animation:none!important}
+}
