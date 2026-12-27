@@ -830,7 +830,7 @@
               <input type="file" id="meet-review-photos" accept="image/*" multiple>
             </label>
             <button type="button" class="meet-review-upload" id="record-review-voice">● Record voice memo</button>
-            <label class="meet-review-upload"><span>＋ Add review video</span><input type="file" id="meet-review-video" accept="video/mp4,video/webm,video/quicktime" /></label>
+            <label class="meet-review-upload"><span>＋ Add review video</span><input type="file" id="meet-review-video" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.mov,.webm" /></label>
           </div>
           <div class="review-record-status" id="review-record-status" aria-live="polite">Add photos or record a voice note to make your review more personal.</div>
           <div class="review-attachment-grid" id="review-photo-previews"></div>
@@ -1618,12 +1618,28 @@
       }
     });
 
+    function reviewVideoMimeType(file) {
+      const declared = String(file && file.type || '').split(';')[0].trim().toLowerCase();
+      const supported = new Set(['video/mp4','video/webm','video/quicktime']);
+      if (supported.has(declared)) return declared;
+      const name = String(file && file.name || '').toLowerCase();
+      const extension = name.includes('.') ? name.split('.').pop() : '';
+      const byExtension = { mp4:'video/mp4', m4v:'video/mp4', mov:'video/quicktime', webm:'video/webm' };
+      return byExtension[extension] || '';
+    }
+
     if (reviewVideoInput) reviewVideoInput.addEventListener('change', event => {
       const file = (event.target.files || [])[0]; if (!file) return;
-      if (!file.type || !['video/mp4','video/webm','video/quicktime'].includes(file.type)) { alert('Choose an MP4, WebM, or MOV video.'); reviewVideoInput.value=''; return; }
-      if (file.size > 30 * 1024 * 1024) { alert('Review videos must be 30 MB or smaller.'); reviewVideoInput.value=''; return; }
-      if (reviewVideoUrl) URL.revokeObjectURL(reviewVideoUrl); reviewVideoBlob = file; reviewVideoUrl = URL.createObjectURL(file);
-      reviewVideoPreview.src = reviewVideoUrl; reviewVideoPreview.hidden = false; reviewRecordStatus.textContent = 'Video ready to attach to your review.'; reviewVideoInput.value='';
+      const mimeType = reviewVideoMimeType(file);
+      if (!mimeType) { alert('Choose an MP4, M4V, WebM, or MOV video.'); reviewVideoInput.value=''; return; }
+      if (file.size > 30_000_000) { alert('Review videos must be 30 MB or smaller.'); reviewVideoInput.value=''; return; }
+      if (reviewVideoUrl) URL.revokeObjectURL(reviewVideoUrl);
+      reviewVideoBlob = file;
+      reviewVideoUrl = URL.createObjectURL(file);
+      reviewVideoPreview.src = reviewVideoUrl;
+      reviewVideoPreview.hidden = false;
+      reviewRecordStatus.textContent = 'Video ready to attach (' + (file.size / 1_000_000).toFixed(1) + ' MB).';
+      reviewVideoInput.value='';
     });
 
     function releaseReviewMicrophone() {
@@ -1730,12 +1746,16 @@
     });
 
     async function uploadLiveReviewMedia(blob, mediaType) {
-      const mimeType = String(blob.type || '').split(';')[0].toLowerCase();
+      let mimeType = String(blob.type || '').split(';')[0].trim().toLowerCase();
+      if (mediaType === 'video') mimeType = reviewVideoMimeType(blob);
       if (!mimeType) throw new Error('A review attachment is missing its file type.');
       if (mediaType === 'voice' && blob.size < 512) {
         throw new Error('The voice memo contains no usable audio. Please record it again before submitting.');
       }
-      const uploaded = await SEEN_API.uploadReviewMedia(blob, mimeType);
+      if (mediaType === 'video' && blob.size > 30_000_000) {
+        throw new Error('Review videos must be 30 MB or smaller.');
+      }
+      const uploaded = await SEEN_API.uploadReviewMedia(blob, mimeType, mediaType);
       if (!uploaded || uploaded.mediaType !== mediaType || !uploaded.objectKey) {
         throw new Error('SEEN could not verify the uploaded review attachment. Please try again.');
       }
@@ -1790,6 +1810,12 @@
           reviewVoiceBlob = null;
           reviewVideoBlob = null;
           reviewVoicePreview.hidden = true;
+          reviewVoicePreview.removeAttribute('src');
+          if (reviewVideoUrl) URL.revokeObjectURL(reviewVideoUrl);
+          reviewVideoUrl = null;
+          reviewVideoPreview.pause();
+          reviewVideoPreview.removeAttribute('src');
+          reviewVideoPreview.load();
           reviewVideoPreview.hidden = true;
           await refreshServerMeetPanel();
         } catch (error) {
