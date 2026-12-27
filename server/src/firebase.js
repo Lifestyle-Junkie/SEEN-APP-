@@ -30,3 +30,5 @@ if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(
 export const firestore = admin.firestore();
 export const chatCollection = firestore.collection('seen_chat_conversations');
 export const FieldValue = admin.firestore.FieldValue;
+
+export const aiGenerationCollection = firestore.collection('seen_ai_generation_jobs');
