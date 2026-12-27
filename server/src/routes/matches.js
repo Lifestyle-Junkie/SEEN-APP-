@@ -113,6 +113,39 @@ router.post('/:matchId/reject', async (req,res) => {
   return res.json({match:result});
 });
 
+router.get('/:matchId/reviews/status', async (req, res) => {
+  const parsed = z.string().uuid().safeParse(req.params.matchId);
+  if (!parsed.success) return res.status(400).json({ error: 'Match ID is invalid.' });
+  const result = await pool.query(
+    `SELECT
+       EXISTS (
+         SELECT 1 FROM reviews r
+          WHERE r.match_id=m.id AND r.reviewer_id=$2
+       ) AS own_review_submitted,
+       EXISTS (
+         SELECT 1 FROM reviews r
+          WHERE r.match_id=m.id
+            AND r.reviewer_id=CASE
+              WHEN m.initiator_id=$2 THEN m.recipient_id
+              ELSE m.initiator_id
+            END
+       ) AS other_review_submitted
+       FROM matches m
+       JOIN meeting_checks mc ON mc.match_id=m.id AND mc.status='verified'
+      WHERE m.id=$1 AND m.status='accepted'
+        AND (m.initiator_id=$2 OR m.recipient_id=$2)`,
+    [parsed.data, req.user.id]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: 'Verified meetup not found.' });
+  const ownReviewSubmitted = Boolean(result.rows[0].own_review_submitted);
+  const otherReviewSubmitted = Boolean(result.rows[0].other_review_submitted);
+  return res.json({
+    ownReviewSubmitted,
+    otherReviewSubmitted,
+    complete: ownReviewSubmitted && otherReviewSubmitted
+  });
+});
+
 router.post('/:matchId/meeting-checks', async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.matchId);
   if (!parsed.success) return res.status(400).json({ error: 'Match ID is invalid.' });
