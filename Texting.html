@@ -168,9 +168,78 @@
       box-shadow:0 0 14px color-mix(in srgb, var(--settings-border-color, #ffffff) 36%, transparent);
     }
     .chat-settings-toggle:active { transform:scale(.94); }
-    .chat-settings-toggle:focus-visible,.settings-panel button:focus-visible,.settings-panel input:focus-visible {
+    .chat-header-icons { gap:8px; }
+    .chat-games-toggle {
+      width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center;
+      border:1px solid rgba(196,181,253,.28); border-radius:50%;
+      color:#d8ccff; background:rgba(124,58,237,.16);
+      box-shadow:0 0 10px rgba(124,58,237,.12); font-size:15px; cursor:pointer;
+      transition:background 160ms ease,box-shadow 160ms ease,transform 160ms ease;
+    }
+    .chat-games-toggle:hover,.chat-games-toggle[aria-expanded="true"] {
+      background:rgba(124,58,237,.34); box-shadow:0 0 14px rgba(167,139,250,.34);
+    }
+    .chat-games-toggle:active { transform:scale(.94); }
+    .chat-games-toggle:focus-visible,.chat-settings-toggle:focus-visible,
+    .settings-panel button:focus-visible,.settings-panel input:focus-visible {
       outline:2px solid rgba(167,139,250,.85); outline-offset:3px;
     }
+    .mini-games-backdrop {
+      display:none; position:absolute; inset:0; z-index:40; align-items:flex-end; justify-content:center;
+      padding:12px; padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));
+      background:rgba(0,0,0,.72); -webkit-backdrop-filter:blur(9px); backdrop-filter:blur(9px);
+    }
+    .mini-games-backdrop.is-open { display:flex; }
+    .mini-games-panel {
+      width:100%; max-width:390px; max-height:min(82%,680px); overflow-y:auto; overscroll-behavior:contain;
+      padding:19px; border:1px solid rgba(196,181,253,.24); border-radius:25px;
+      background:linear-gradient(155deg,rgba(35,29,54,.99),rgba(8,8,14,.99));
+      box-shadow:0 20px 56px rgba(0,0,0,.58),0 0 30px rgba(124,58,237,.2);
+      -webkit-overflow-scrolling:touch;
+    }
+    .mini-games-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; }
+    .mini-games-eyebrow { color:#c4b5fd; font-size:8px; font-weight:900; letter-spacing:1.4px; }
+    .mini-games-heading h3 { margin:3px 0 0; color:#fff; font-size:17px; font-weight:800; }
+    .mini-games-close { width:32px; height:32px; border:0; border-radius:50%; color:#ddd6fe; background:rgba(255,255,255,.09); font-size:15px; cursor:pointer; }
+    .mini-games-intro,.mini-game-note { color:rgba(255,255,255,.58); font-size:10px; line-height:1.55; margin:0 0 13px; }
+    .mini-game-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .mini-game-choice {
+      min-height:118px; padding:13px 11px; display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:6px;
+      border:1px solid rgba(196,181,253,.2); border-radius:16px; color:#fff;
+      background:linear-gradient(145deg,rgba(124,58,237,.2),rgba(255,255,255,.045)); cursor:pointer;
+    }
+    .mini-game-choice:active,.mini-game-button:active { transform:scale(.98); }
+    .mini-game-emoji { font-size:22px; line-height:1.2; }
+    .mini-game-choice strong { font-size:11px; }
+    .mini-game-choice span:last-child { color:rgba(255,255,255,.55); font-size:9px; line-height:1.45; }
+    .mini-game-card { padding:15px; border:1px solid rgba(196,181,253,.2); border-radius:17px; background:rgba(255,255,255,.045); }
+    .mini-game-card h4 { margin:0 0 8px; color:#fff; font-size:14px; font-weight:800; }
+    .mini-game-copy { margin:0 0 12px; color:rgba(255,255,255,.72); font-size:11px; line-height:1.6; }
+    .mini-game-prompt { padding:14px; margin:10px 0; border-radius:14px; color:#fff; background:rgba(124,58,237,.18); border:1px solid rgba(196,181,253,.18); font-size:13px; font-weight:700; line-height:1.55; text-align:center; }
+    .mini-game-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:13px; }
+    .mini-game-button {
+      min-height:37px; padding:8px 13px; border:1px solid rgba(196,181,253,.28); border-radius:12px;
+      color:#f6f1ff; background:rgba(124,58,237,.25); font-size:10px; font-weight:800; cursor:pointer;
+    }
+    .mini-game-button.primary { color:#171226; background:#c4b5fd; border-color:#c4b5fd; }
+    .mini-game-button.secondary { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.12); }
+    .mini-game-button.danger { color:#ffb4bd; background:rgba(255,69,94,.09); border-color:rgba(255,69,94,.24); }
+    .mini-game-button:disabled { opacity:.45; cursor:not-allowed; }
+    .mini-game-status { color:#c4b5fd; font-size:10px; font-weight:700; margin:9px 0 0; line-height:1.5; }
+    .mini-game-field {
+      width:100%; min-height:40px; padding:10px 12px; border:1px solid rgba(196,181,253,.25); border-radius:12px;
+      outline:none; color:#fff; background:rgba(0,0,0,.32); font:11px 'Open Sans',sans-serif;
+    }
+    .mini-game-field:focus { border-color:#a78bfa; }
+    .mini-game-answers { display:grid; gap:8px; margin-top:12px; }
+    .mini-game-answer { padding:10px 11px; border-radius:12px; background:rgba(255,255,255,.06); color:#eee8ff; font-size:10px; line-height:1.5; }
+    .mini-game-board { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:13px auto; width:min(100%,260px); }
+    .mini-game-cell {
+      aspect-ratio:1; border:1px solid rgba(196,181,253,.2); border-radius:13px; color:#fff;
+      background:rgba(255,255,255,.06); font-size:29px; font-weight:800; cursor:pointer;
+    }
+    .mini-game-cell:disabled { cursor:default; opacity:.8; }
+    .mini-games-footer { margin:13px 0 0; color:rgba(255,255,255,.42); font-size:9px; line-height:1.5; text-align:center; }
     .chat-settings-backdrop {
       display:none; position:absolute; inset:0; z-index:20; align-items:flex-end; justify-content:center;
       padding:14px; background:rgba(0,0,0,.68); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
@@ -627,6 +696,9 @@
         <img src="https://i.pravatar.cc/150?u=default" alt="Contact" />
       </figure>
       <div class="chat-header-icons">
+        <button type="button" class="chat-games-toggle" id="open-mini-games" aria-label="Play mini games" title="SEEN Mini Games" aria-expanded="false">
+          <i class="fas fa-gamepad" aria-hidden="true"></i>
+        </button>
         <button type="button" class="chat-settings-toggle" id="open-chat-settings" aria-label="Chat appearance settings" title="Chat settings">
           <i class="fas fa-gear" aria-hidden="true"></i>
         </button>
@@ -693,6 +765,18 @@
           </div>
           <p class="settings-note">Appearance changes are saved on this device for this contact.</p>
         </div>
+      </section>
+    </div>
+    <div class="mini-games-backdrop" id="mini-games-backdrop" aria-hidden="true">
+      <section class="mini-games-panel" role="dialog" aria-modal="true" aria-labelledby="mini-games-title">
+        <div class="mini-games-heading">
+          <div><div class="mini-games-eyebrow">PLAY TOGETHER</div><h3 id="mini-games-title">SEEN Mini Games</h3></div>
+          <button type="button" class="mini-games-close" id="close-mini-games" aria-label="Close games">×</button>
+        </div>
+        <div id="mini-games-body" aria-live="polite">
+          <p class="mini-games-intro">Small games, right inside your conversation.</p>
+        </div>
+        <p class="mini-games-footer">Close this panel anytime. Your game progress is saved in this conversation.</p>
       </section>
     </div>
     <div class="messages" id="chat-messages">
@@ -1906,6 +1990,7 @@
           console.warn('Could not clear this conversation unread count:', readError.message);
         }
         setChatSyncStatus('CONNECTED', { restoredMessageCount: (history.messages || []).length });
+        if (typeof startMiniGamesPolling === 'function') startMiniGamesPolling();
         i = Math.min((history.messages || []).filter(message => String(message.sender_id) !== String(SEEN_API.getUser()?.id)).length, Fake.length);
         updateScrollbar();
         if (!(history.messages || []).length) {
@@ -1946,6 +2031,331 @@
         }
       }
     });
+
+    // SEEN Mini Games: invites and game state are saved on the conversation.
+    const miniGamesBackdrop = document.getElementById('mini-games-backdrop');
+    const miniGamesBody = document.getElementById('mini-games-body');
+    const miniGamesToggle = document.getElementById('open-mini-games');
+    let miniGamesPollTimer = null;
+    let miniGamesBusy = false;
+    let miniGamesView = { game: null, privatePrompt: null, viewerId: null };
+    let miniGamesSignature = '';
+
+    const MINI_GAME_CHOICES = [
+      { type: 'questions', icon: '❓', title: '21 Questions', description: 'Answer 21 prompts and take turns choosing what comes next.' },
+      { type: 'tic_tac_toe', icon: '⭕', title: 'Tic Tac Toe', description: 'A quick one-on-one game. Get three in a row to win.' },
+      { type: 'never_have_i_ever', icon: '🙈', title: 'Never Have I Ever', description: 'React to statements and reveal your answers together.' },
+      { type: 'charades', icon: '🎭', title: 'Charades', description: 'Act out a secret word while your match guesses.' }
+    ];
+
+    function miniGameElement(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined && text !== null) element.textContent = String(text);
+      return element;
+    }
+
+    function miniGameButton(label, action, options = {}) {
+      const button = miniGameElement('button', 'mini-game-button' + (options.kind ? ' ' + options.kind : ''), label);
+      button.type = 'button';
+      button.dataset.miniGameAction = action;
+      if (options.value !== undefined) button.dataset.value = String(options.value);
+      if (options.disabled) button.disabled = true;
+      return button;
+    }
+
+    function setMiniGameView(payload) {
+      const safePayload = payload || {};
+      miniGamesView = {
+        game: safePayload.game || null,
+        privatePrompt: safePayload.privatePrompt || null,
+        viewerId: safePayload.viewerId || (window.SEEN_API && SEEN_API.getUser() && SEEN_API.getUser().id) || null
+      };
+      miniGamesSignature = JSON.stringify(miniGamesView);
+      if (miniGamesBackdrop && miniGamesBackdrop.classList.contains('is-open')) renderMiniGamesPanel();
+    }
+
+    async function refreshMiniGameState(forceRender = false) {
+      if (!railwayChatReady || !railwayConversationId || !window.SEEN_API) return;
+      try {
+        const payload = await SEEN_API.getChatGame(railwayConversationId);
+        const signature = JSON.stringify({
+          game: payload.game || null,
+          privatePrompt: payload.privatePrompt || null,
+          viewerId: payload.viewerId || null
+        });
+        if (signature !== miniGamesSignature || forceRender) setMiniGameView(payload);
+      } catch (error) {
+        if (miniGamesBackdrop && miniGamesBackdrop.classList.contains('is-open')) {
+          miniGamesBody.replaceChildren(miniGameElement('p', 'mini-games-intro', error.message || 'Games are unavailable right now.'));
+        }
+      }
+    }
+
+    function startMiniGamesPolling() {
+      if (miniGamesPollTimer) clearInterval(miniGamesPollTimer);
+      miniGamesPollTimer = setInterval(() => {
+        if (railwayChatReady && railwayConversationId) refreshMiniGameState(false);
+      }, 3000);
+      refreshMiniGameState(true);
+    }
+
+    function renderMiniGameChoices() {
+      miniGamesBody.replaceChildren();
+      miniGamesBody.appendChild(miniGameElement('p', 'mini-games-intro', 'Send a game invitation to ' + contactName + '. They can accept or decline right here.'));
+      const list = miniGameElement('div', 'mini-game-list');
+      MINI_GAME_CHOICES.forEach(choice => {
+        const button = miniGameElement('button', 'mini-game-choice');
+        button.type = 'button';
+        button.dataset.miniGameAction = 'invite';
+        button.dataset.value = choice.type;
+        button.appendChild(miniGameElement('span', 'mini-game-emoji', choice.icon));
+        button.appendChild(miniGameElement('strong', '', choice.title));
+        button.appendChild(miniGameElement('span', '', choice.description));
+        list.appendChild(button);
+      });
+      miniGamesBody.appendChild(list);
+    }
+
+    function renderMiniGameResult(game) {
+      miniGamesBody.replaceChildren();
+      const card = miniGameElement('div', 'mini-game-card');
+      card.appendChild(miniGameElement('h4', '', game.status === 'declined' ? 'Invitation declined' : 'Game complete'));
+      card.appendChild(miniGameElement('p', 'mini-game-copy', game.result || 'This game has ended.'));
+      const actions = miniGameElement('div', 'mini-game-actions');
+      if (game.status !== 'declined') actions.appendChild(miniGameButton('Play again', 'rematch', { kind: 'primary', value: game.type }));
+      actions.appendChild(miniGameButton('Choose another game', 'choose', { kind: 'secondary' }));
+      card.appendChild(actions);
+      miniGamesBody.appendChild(card);
+    }
+
+    function renderMiniGamesPanel() {
+      if (!miniGamesBody) return;
+      const game = miniGamesView.game;
+      const viewerId = String(miniGamesView.viewerId || '');
+      if (contactIsDemoBot) {
+        miniGamesBody.replaceChildren(miniGameElement('p', 'mini-games-intro', 'Mini games are available when you are chatting with another live SEEN member.'));
+        return;
+      }
+      if (!railwayChatReady || !railwayConversationId) {
+        miniGamesBody.replaceChildren(miniGameElement('p', 'mini-games-intro', 'Your conversation is still connecting. Games will be available once chat is ready.'));
+        return;
+      }
+      if (!game) {
+        renderMiniGameChoices();
+        return;
+      }
+      if (game.status === 'invited') {
+        miniGamesBody.replaceChildren();
+        const card = miniGameElement('div', 'mini-game-card');
+        card.appendChild(miniGameElement('h4', '', game.title + ' invitation'));
+        const actions = miniGameElement('div', 'mini-game-actions');
+        if (viewerId === String(game.invited_to)) {
+          card.appendChild(miniGameElement('p', 'mini-game-copy', 'Your match invited you to play. Accept to start, or decline the invitation.'));
+          actions.appendChild(miniGameButton('Accept invitation', 'respond', { kind: 'primary', value: 'accept' }));
+          actions.appendChild(miniGameButton('Decline', 'respond', { kind: 'secondary', value: 'decline' }));
+        } else {
+          card.appendChild(miniGameElement('p', 'mini-game-copy', 'Invitation sent. You can close this panel; the invitation will stay in the conversation until ' + contactName + ' responds.'));
+          actions.appendChild(miniGameButton('Cancel invitation', 'end', { kind: 'danger' }));
+        }
+        card.appendChild(actions);
+        miniGamesBody.appendChild(card);
+        return;
+      }
+      if (['finished', 'ended', 'declined'].includes(game.status)) {
+        renderMiniGameResult(game);
+        return;
+      }
+      renderActiveMiniGame(game, viewerId);
+    }
+
+    function renderActiveMiniGame(game, viewerId) {
+      miniGamesBody.replaceChildren();
+      const card = miniGameElement('div', 'mini-game-card');
+      card.appendChild(miniGameElement('h4', '', game.title));
+      const actions = miniGameElement('div', 'mini-game-actions');
+      const data = game.data || {};
+      if (game.type === 'tic_tac_toe') {
+        const current = String(data.current_turn_id || '');
+        const isMyTurn = current === viewerId;
+        const mySymbol = data.symbols && data.symbols[viewerId] || '';
+        card.appendChild(miniGameElement('p', 'mini-game-copy', isMyTurn ? 'Your turn (' + mySymbol + ').' : 'Waiting for ' + contactName + ' to make a move.'));
+        const board = miniGameElement('div', 'mini-game-board');
+        (data.board || Array(9).fill(null)).forEach((cell, index) => {
+          const square = miniGameElement('button', 'mini-game-cell', cell || '');
+          square.type = 'button';
+          square.dataset.miniGameAction = 'move';
+          square.dataset.value = String(index);
+          square.disabled = Boolean(cell) || !isMyTurn || miniGamesBusy;
+          board.appendChild(square);
+        });
+        card.appendChild(board);
+        card.appendChild(miniGameElement('p', 'mini-game-status', 'You are ' + (mySymbol || 'a player') + '. Three in a row wins.'));
+      } else if (game.type === 'questions') {
+        card.appendChild(miniGameElement('p', 'mini-game-copy', 'Question ' + (Number(data.question_index || 0) + 1) + ' of 21'));
+        card.appendChild(miniGameElement('div', 'mini-game-prompt', data.current_prompt || 'Question loading…'));
+        const answers = data.answers || {};
+        const ids = [String(game.invited_by), String(game.invited_to)];
+        const bothAnswered = Boolean(answers[ids[0]] && answers[ids[1]]);
+        if (bothAnswered) {
+          const reveal = miniGameElement('div', 'mini-game-answers');
+          reveal.appendChild(miniGameElement('div', 'mini-game-answer', 'You: ' + (answers[viewerId] || '—')));
+          const otherId = ids.find(id => id !== viewerId);
+          reveal.appendChild(miniGameElement('div', 'mini-game-answer', contactName + ': ' + (answers[otherId] || '—')));
+          card.appendChild(reveal);
+          if (String(data.question_picker_id) === viewerId) {
+            actions.appendChild(miniGameButton('Next question', 'next_question', { kind: 'primary' }));
+          } else {
+            card.appendChild(miniGameElement('p', 'mini-game-status', 'The other player chooses the next question.'));
+          }
+        } else if (answers[viewerId]) {
+          card.appendChild(miniGameElement('p', 'mini-game-status', 'Your answer is saved. Waiting for your match.'));
+        } else {
+          const field = miniGameElement('textarea', 'mini-game-field');
+          field.rows = 2;
+          field.maxLength = 300;
+          field.placeholder = 'Write your answer…';
+          field.id = 'mini-game-answer-field';
+          card.appendChild(field);
+          actions.appendChild(miniGameButton('Submit answer', 'answer', { kind: 'primary' }));
+        }
+      } else if (game.type === 'never_have_i_ever') {
+        card.appendChild(miniGameElement('p', 'mini-game-copy', 'Statement ' + (Number(data.statement_index || 0) + 1) + ' of 15'));
+        card.appendChild(miniGameElement('div', 'mini-game-prompt', data.current_prompt || 'Statement loading…'));
+        const answers = data.answers || {};
+        const ids = [String(game.invited_by), String(game.invited_to)];
+        const bothAnswered = Boolean(answers[ids[0]] && answers[ids[1]]);
+        if (bothAnswered) {
+          const reveal = miniGameElement('div', 'mini-game-answers');
+          reveal.appendChild(miniGameElement('div', 'mini-game-answer', 'You: ' + answers[viewerId]));
+          const otherId = ids.find(id => id !== viewerId);
+          reveal.appendChild(miniGameElement('div', 'mini-game-answer', contactName + ': ' + answers[otherId]));
+          card.appendChild(reveal);
+          actions.appendChild(miniGameButton('Next statement', 'next_statement', { kind: 'primary' }));
+        } else if (answers[viewerId]) {
+          card.appendChild(miniGameElement('p', 'mini-game-status', 'Your answer is saved. Waiting for your match.'));
+        } else {
+          actions.appendChild(miniGameButton('I have', 'answer', { kind: 'primary', value: 'I have' }));
+          actions.appendChild(miniGameButton('Never', 'answer', { kind: 'secondary', value: 'Never' }));
+        }
+      } else if (game.type === 'charades') {
+        const actorId = String(data.actor_id || '');
+        const isActor = actorId === viewerId;
+        card.appendChild(miniGameElement('p', 'mini-game-copy', 'Round ' + (Number(data.round || 1)) + ' of 6 · Score ' + Number(data.scores?.[game.invited_by] || 0) + '–' + Number(data.scores?.[game.invited_to] || 0)));
+        if (data.last_result) card.appendChild(miniGameElement('p', 'mini-game-status', data.last_result));
+        if (isActor) {
+          card.appendChild(miniGameElement('p', 'mini-game-copy', 'Act this word out without saying it. Your match can enter guesses here.'));
+          card.appendChild(miniGameElement('div', 'mini-game-prompt', miniGamesView.privatePrompt || 'Your prompt is loading…'));
+          card.appendChild(miniGameElement('p', 'mini-game-status', 'Act it out on a video call or in person, then let your match guess.'));
+        } else {
+          card.appendChild(miniGameElement('div', 'mini-game-prompt', '🎭 ' + contactName + ' is acting. What is it?'));
+          const field = miniGameElement('input', 'mini-game-field');
+          field.type = 'text';
+          field.maxLength = 100;
+          field.placeholder = 'Enter your guess…';
+          field.id = 'mini-game-guess-field';
+          card.appendChild(field);
+          actions.appendChild(miniGameButton('Submit guess', 'guess', { kind: 'primary' }));
+        }
+      }
+      actions.appendChild(miniGameButton('End game', 'end', { kind: 'danger' }));
+      card.appendChild(actions);
+      miniGamesBody.appendChild(card);
+    }
+
+    async function sendMiniGameAction(action, data = {}) {
+      if (miniGamesBusy || !railwayChatReady || !railwayConversationId || !miniGamesView.game) return;
+      miniGamesBusy = true;
+      try {
+        const result = await SEEN_API.actOnChatGame(railwayConversationId, miniGamesView.game.id, action, data);
+        if (result.activityMessage) renderStoredMessage(result.activityMessage);
+        setMiniGameView(result);
+      } catch (error) {
+        alert(error.message || 'That game action could not be saved.');
+        await refreshMiniGameState(true);
+      } finally {
+        miniGamesBusy = false;
+        if (miniGamesBackdrop.classList.contains('is-open')) renderMiniGamesPanel();
+      }
+    }
+
+    async function inviteMiniGame(type) {
+      if (miniGamesBusy || !railwayChatReady || !railwayConversationId) return;
+      miniGamesBusy = true;
+      try {
+        const result = await SEEN_API.inviteChatGame(railwayConversationId, type);
+        if (result.activityMessage) renderStoredMessage(result.activityMessage);
+        setMiniGameView(result);
+      } catch (error) {
+        alert(error.message || 'The game invitation could not be sent.');
+        await refreshMiniGameState(true);
+      } finally {
+        miniGamesBusy = false;
+        if (miniGamesBackdrop.classList.contains('is-open')) renderMiniGamesPanel();
+      }
+    }
+
+    async function respondMiniGame(response) {
+      if (miniGamesBusy || !miniGamesView.game) return;
+      miniGamesBusy = true;
+      try {
+        const result = await SEEN_API.respondToChatGame(railwayConversationId, miniGamesView.game.id, response);
+        if (result.activityMessage) renderStoredMessage(result.activityMessage);
+        setMiniGameView(result);
+      } catch (error) {
+        alert(error.message || 'Your response could not be saved.');
+        await refreshMiniGameState(true);
+      } finally {
+        miniGamesBusy = false;
+        if (miniGamesBackdrop.classList.contains('is-open')) renderMiniGamesPanel();
+      }
+    }
+
+    function openMiniGames() {
+      miniGamesBackdrop.classList.add('is-open');
+      miniGamesBackdrop.setAttribute('aria-hidden', 'false');
+      miniGamesToggle?.setAttribute('aria-expanded', 'true');
+      renderMiniGamesPanel();
+      refreshMiniGameState(true);
+    }
+
+    function closeMiniGames() {
+      miniGamesBackdrop.classList.remove('is-open');
+      miniGamesBackdrop.setAttribute('aria-hidden', 'true');
+      miniGamesToggle?.setAttribute('aria-expanded', 'false');
+    }
+
+    if (miniGamesToggle) miniGamesToggle.addEventListener('click', openMiniGames);
+    document.getElementById('close-mini-games')?.addEventListener('click', closeMiniGames);
+    miniGamesBackdrop?.addEventListener('click', event => {
+      if (event.target === miniGamesBackdrop) closeMiniGames();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && miniGamesBackdrop?.classList.contains('is-open')) closeMiniGames();
+    });
+
+    miniGamesBody?.addEventListener('click', event => {
+      const button = event.target.closest('button[data-mini-game-action]');
+      if (!button || button.disabled || miniGamesBusy) return;
+      const action = button.dataset.miniGameAction;
+      const value = button.dataset.value;
+      if (action === 'invite' || action === 'rematch') return inviteMiniGame(value);
+      if (action === 'choose') return renderMiniGameChoices();
+      if (action === 'respond') return respondMiniGame(value);
+      if (action === 'end') return sendMiniGameAction('end');
+      if (action === 'move') return sendMiniGameAction('move', { cell: Number(value) });
+      if (action === 'answer') {
+        const field = document.getElementById('mini-game-answer-field');
+        const answer = value || String(field?.value || '').trim();
+        return sendMiniGameAction('answer', { value: answer });
+      }
+      if (action === 'guess') {
+        const field = document.getElementById('mini-game-guess-field');
+        return sendMiniGameAction('guess', { value: String(field?.value || '').trim() });
+      }
+      if (action === 'next_question' || action === 'next_statement') return sendMiniGameAction(action);
+    });
+
     // Per-contact appearance preferences live on this device.
     const messagesViewport = document.getElementById('chat-messages');
     const settingsBackdrop = document.getElementById('chat-settings-backdrop');
