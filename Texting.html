@@ -1346,6 +1346,10 @@
       if (meeting.status === 'verified') {
         const ownReview = meeting.userReview;
         const theirReview = meeting.otherReview;
+        if (ownReview && theirReview) {
+          meetPanel.hidden = true;
+          return;
+        }
         meetReviewForm.hidden = Boolean(ownReview);
         const ownResult = document.getElementById('meet-review-result');
         ownResult.hidden = !ownReview;
@@ -1864,7 +1868,7 @@
       const user = window.SEEN_API && SEEN_API.getUser();
       const mine = user && String(message.sender_id) === String(user.id);
       const messageBody = String(message.body || '');
-      const isGameInvitation = /^🎮\\s*Game invitation:/i.test(messageBody);
+      const isGameInvitation = /^🎮\s*Game invitation:/i.test(messageBody);
       const $bubble = $('<div class="message' + (mine ? ' message-personal' : '') + ' new"></div>');
       if (isGameInvitation) {
         $bubble.addClass('mini-game-invite-bubble');
