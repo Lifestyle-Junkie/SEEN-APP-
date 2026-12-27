@@ -51,6 +51,401 @@ const logFirestoreFailure = (event, error, fields = {}) => {
 };
 
 
+
+const GAME_CATALOG = {
+  questions: { title: '21 Questions', icon: '❓' },
+  tic_tac_toe: { title: 'Tic Tac Toe', icon: '⭕' },
+  never_have_i_ever: { title: 'Never Have I Ever', icon: '🙈' },
+  charades: { title: 'Charades', icon: '🎭' }
+};
+
+const QUESTION_PROMPTS = [
+  'What is something you wish more people knew about you?',
+  'What does your ideal first date look like?',
+  'What is your biggest green flag in someone?',
+  'What is a small thing that instantly makes your day better?',
+  'What is one place you want to visit together someday?',
+  'What is a song you can always listen to?',
+  'What is something you are unexpectedly good at?',
+  'What is your favorite way to spend a free Saturday?',
+  'What is one thing you find attractive that has nothing to do with looks?',
+  'What is the funniest thing that has happened to you recently?',
+  'What is a childhood memory that still makes you smile?',
+  'What is one skill you would love to learn?',
+  'What is your definition of a perfect night in?',
+  'What is a harmless opinion you will defend forever?',
+  'What is the best compliment someone has given you?',
+  'What is something on your bucket list?',
+  'What is your favorite comfort food?',
+  'What is one thing you value most in a relationship?',
+  'What is a movie or show you wish you could watch again for the first time?',
+  'What is something you want to accomplish this year?',
+  'What question have you always wanted someone to ask you?'
+];
+
+const NEVER_PROMPTS = [
+  'Never have I ever gone on a date just for the food.',
+  'Never have I ever had a crush on a friend.',
+  'Never have I ever traveled somewhere on a last-minute decision.',
+  'Never have I ever pretended to know a song everyone was singing.',
+  'Never have I ever stayed up all night talking to someone.',
+  'Never have I ever sent a message and immediately regretted it.',
+  'Never have I ever had a celebrity crush.',
+  'Never have I ever learned a dance just for fun.',
+  'Never have I ever forgotten someone’s name right after meeting them.',
+  'Never have I ever planned a whole trip in my head.',
+  'Never have I ever laughed at the wrong moment.',
+  'Never have I ever had a completely unexpected first date.',
+  'Never have I ever sung karaoke in public.',
+  'Never have I ever made the first move.',
+  'Never have I ever watched an entire season in one weekend.'
+];
+
+const CHARADES_WORDS = [
+  'Penguin', 'Roller coaster', 'Shark', 'Pop star', 'Firefighter',
+  'Astronaut', 'Ballet dancer', 'Photographer', 'Puppy', 'Chef',
+  'Superhero', 'Surfer', 'Robot', 'Magician', 'Lifeguard',
+  'Elephant', 'Detective', 'Rock star', 'Pirate', 'Personal trainer',
+  'Snowboarding', 'Karaoke', ' making a pizza', 'Winning a race',
+  'Walking a tightrope', 'Riding a horse', 'Brushing your teeth',
+  'Taking a selfie', 'Building a sandcastle', 'Missing the bus'
+];
+
+function makeInitialGameData(game) {
+  if (game.type === 'tic_tac_toe') {
+    return {
+      board: Array(9).fill(null),
+      current_turn_id: game.invited_by,
+      symbols: { [game.invited_by]: 'X', [game.invited_to]: 'O' },
+      moves: 0
+    };
+  }
+  if (game.type === 'questions') {
+    return {
+      question_index: 0,
+      current_prompt: QUESTION_PROMPTS[0],
+      answers: {},
+      question_picker_id: game.invited_by
+    };
+  }
+  if (game.type === 'never_have_i_ever') {
+    return {
+      statement_index: 0,
+      current_prompt: NEVER_PROMPTS[0],
+      answers: {}
+    };
+  }
+  const word = CHARADES_WORDS[Math.floor(Math.random() * CHARADES_WORDS.length)].trim();
+  return {
+    round: 1,
+    actor_id: game.invited_by,
+    secret_word: word,
+    guess_attempts: 0,
+    scores: { [game.invited_by]: 0, [game.invited_to]: 0 },
+    last_result: ''
+  };
+}
+
+function gamePublicView(game, viewerId) {
+  if (!game) return null;
+  const safe = JSON.parse(JSON.stringify(game));
+  let privatePrompt = null;
+  if (safe.type === 'charades') {
+    if (safe.status === 'active' && safe.data.actor_id === viewerId) {
+      privatePrompt = safe.data.secret_word || null;
+    }
+    delete safe.data.secret_word;
+  }
+  return { game: safe, privatePrompt, viewerId };
+}
+
+function gameActivityMessage(ref, conversation, game, senderId, body, createdAt) {
+  const participants = conversation.participants || [];
+  const recipientId = participants.find(id => id !== senderId);
+  const message = {
+    id: newId(),
+    conversation_id: ref.id,
+    sender_id: senderId,
+    body,
+    created_at: createdAt
+  };
+  return { message, recipientId };
+}
+
+function persistGameInTransaction(transaction, ref, conversation, game, senderId, activityText = '') {
+  const participants = conversation.participants || [];
+  const timestamp = new Date(Math.max(Date.now(), millis(conversation.updated_at) + 2));
+  const savedGame = { ...game, updated_at: timestamp.toISOString() };
+  const update = {
+    active_game: savedGame,
+    updated_at: new Date(timestamp.getTime() + 1)
+  };
+  let activityMessage = null;
+  if (activityText) {
+    const activity = gameActivityMessage(ref, conversation, savedGame, senderId, activityText, timestamp);
+    activityMessage = activity.message;
+    transaction.set(messageCollection(ref.id).doc(activityMessage.id), activityMessage);
+    if (activity.recipientId) {
+      update['unread_counts.' + activity.recipientId] = FieldValue.increment(1);
+    }
+    update.hidden_for = FieldValue.arrayRemove(...participants);
+  }
+  transaction.update(ref, update);
+  return { game: savedGame, activityMessage };
+}
+
+async function getGameConversation(req, res) {
+  const parsed = z.string().uuid().safeParse(req.params.id);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Conversation ID is invalid.' });
+    return null;
+  }
+  const ref = chatCollection.doc(parsed.data);
+  const snapshot = await ref.get();
+  if (!snapshot.exists || !(snapshot.data().participants || []).includes(req.user.id)) {
+    res.status(404).json({ error: 'Conversation not found.' });
+    return null;
+  }
+  return { ref, snapshot, data: snapshot.data() };
+}
+
+router.get('/conversations/:id/game', async (req, res) => {
+  const context = await getGameConversation(req, res);
+  if (!context) return;
+  return res.json({ ...gamePublicView(context.data.active_game || null, req.user.id) && { ...gamePublicView(context.data.active_game || null, req.user.id) } });
+});
+
+router.post('/conversations/:id/game/invite', async (req, res) => {
+  const context = await getGameConversation(req, res);
+  if (!context) return;
+  const parsed = z.object({ type: z.enum(['questions', 'tic_tac_toe', 'never_have_i_ever', 'charades']) }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Choose one of the available SEEN mini games.' });
+
+  const result = await context.ref.firestore.runTransaction(async transaction => {
+    const snapshot = await transaction.get(context.ref);
+    if (!snapshot.exists || !(snapshot.data().participants || []).includes(req.user.id)) {
+      return { error: 'Conversation not found.', status: 404 };
+    }
+    const conversation = snapshot.data();
+    const current = conversation.active_game;
+    if (current && ['invited', 'active'].includes(current.status)) {
+      return { error: 'Finish or end the current game before starting another one.', status: 409 };
+    }
+    const recipientId = (conversation.participants || []).find(id => id !== req.user.id);
+    if (!recipientId) return { error: 'A second player is required.', status: 400 };
+    const now = new Date().toISOString();
+    const game = {
+      id: newId(),
+      type: parsed.data.type,
+      title: GAME_CATALOG[parsed.data.type].title,
+      status: 'invited',
+      invited_by: req.user.id,
+      invited_to: recipientId,
+      created_at: now,
+      updated_at: now,
+      data: {}
+    };
+    const saved = persistGameInTransaction(
+      transaction, context.ref, conversation, game, req.user.id,
+      '🎮 Game invitation: ' + game.title + '. Accept or decline in the SEEN Mini Games panel.'
+    );
+    return { game: saved.game, activityMessage: saved.activityMessage };
+  });
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  return res.status(201).json({ ...gamePublicView(result.game, req.user.id), activityMessage: result.activityMessage });
+});
+
+router.post('/conversations/:id/game/respond', async (req, res) => {
+  const context = await getGameConversation(req, res);
+  if (!context) return;
+  const parsed = z.object({
+    gameId: z.string().uuid(),
+    response: z.enum(['accept', 'decline'])
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Choose whether to accept or decline this game invitation.' });
+
+  const result = await context.ref.firestore.runTransaction(async transaction => {
+    const snapshot = await transaction.get(context.ref);
+    if (!snapshot.exists || !(snapshot.data().participants || []).includes(req.user.id)) {
+      return { error: 'Conversation not found.', status: 404 };
+    }
+    const conversation = snapshot.data();
+    const current = conversation.active_game;
+    if (!current || current.id !== parsed.data.gameId || current.status !== 'invited') {
+      return { error: 'This game invitation is no longer available.', status: 409 };
+    }
+    if (current.invited_to !== req.user.id) {
+      return { error: 'Only the invited player can respond to this game.', status: 403 };
+    }
+    const next = { ...current };
+    let activityText;
+    if (parsed.data.response === 'decline') {
+      next.status = 'declined';
+      next.completed_at = new Date().toISOString();
+      next.result = 'Game invitation declined.';
+      activityText = '🎮 ' + current.title + ' invitation declined.';
+    } else {
+      next.status = 'active';
+      next.started_at = new Date().toISOString();
+      next.data = makeInitialGameData(next);
+      activityText = '🎮 ' + current.title + ' started. Have fun!';
+    }
+    const saved = persistGameInTransaction(transaction, context.ref, conversation, next, req.user.id, activityText);
+    return { game: saved.game, activityMessage: saved.activityMessage };
+  });
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  return res.json({ ...gamePublicView(result.game, req.user.id), activityMessage: result.activityMessage });
+});
+
+router.post('/conversations/:id/game/action', async (req, res) => {
+  const context = await getGameConversation(req, res);
+  if (!context) return;
+  const parsed = z.object({
+    gameId: z.string().uuid(),
+    action: z.enum(['move', 'answer', 'next_question', 'next_statement', 'guess', 'end']),
+    cell: z.number().int().min(0).max(8).optional(),
+    value: z.string().max(300).optional()
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'The game action is invalid.' });
+
+  const result = await context.ref.firestore.runTransaction(async transaction => {
+    const snapshot = await transaction.get(context.ref);
+    if (!snapshot.exists || !(snapshot.data().participants || []).includes(req.user.id)) {
+      return { error: 'Conversation not found.', status: 404 };
+    }
+    const conversation = snapshot.data();
+    const game = conversation.active_game;
+    if (!game || game.id !== parsed.data.gameId) {
+      return { error: 'This game is no longer available.', status: 404 };
+    }
+    if (!['invited', 'active'].includes(game.status)) {
+      return { error: 'This game has already ended.', status: 409 };
+    }
+    if (parsed.data.action === 'end') {
+      game.status = 'ended';
+      game.completed_at = new Date().toISOString();
+      game.result = 'The game was ended by a player.';
+      const saved = persistGameInTransaction(transaction, context.ref, conversation, game, req.user.id, '🏁 ' + game.title + ' ended.');
+      return { game: saved.game, activityMessage: saved.activityMessage };
+    }
+    if (game.status !== 'active') return { error: 'Accept the invitation before playing.', status: 409 };
+
+    const otherId = (conversation.participants || []).find(id => id !== req.user.id);
+    let activityText = '';
+    const action = parsed.data.action;
+    const value = String(parsed.data.value || '').trim();
+
+    if (game.type === 'tic_tac_toe') {
+      if (action !== 'move' || typeof parsed.data.cell !== 'number') return { error: 'Choose a square on the board.', status: 400 };
+      if (game.data.current_turn_id !== req.user.id) return { error: 'It is the other player’s turn.', status: 409 };
+      const board = Array.isArray(game.data.board) ? game.data.board.slice() : Array(9).fill(null);
+      if (board[parsed.data.cell]) return { error: 'That square is already taken.', status: 409 };
+      const symbol = game.data.symbols[req.user.id];
+      board[parsed.data.cell] = symbol;
+      game.data.board = board;
+      game.data.moves = Number(game.data.moves || 0) + 1;
+      const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      const winningLine = wins.find(line => line.every(index => board[index] === symbol));
+      if (winningLine) {
+        game.status = 'finished';
+        game.completed_at = new Date().toISOString();
+        game.winner_id = req.user.id;
+        game.result = (symbol === 'X' ? 'X' : 'O') + ' wins!';
+        activityText = '🏆 ' + game.title + ': ' + (symbol === 'X' ? 'X' : 'O') + ' wins!';
+      } else if (board.every(Boolean)) {
+        game.status = 'finished';
+        game.completed_at = new Date().toISOString();
+        game.result = 'It’s a draw!';
+        activityText = '🤝 ' + game.title + ' ended in a draw.';
+      } else {
+        game.data.current_turn_id = otherId;
+      }
+    } else if (game.type === 'questions') {
+      if (action === 'answer') {
+        if (!value) return { error: 'Write an answer before submitting.', status: 400 };
+        if (game.data.answers && game.data.answers[req.user.id]) return { error: 'You already answered this question.', status: 409 };
+        game.data.answers = { ...(game.data.answers || {}), [req.user.id]: value };
+      } else if (action === 'next_question') {
+        const answers = game.data.answers || {};
+        if (!answers[game.invited_by] || !answers[game.invited_to]) return { error: 'Both players need to answer before moving on.', status: 409 };
+        if (game.data.question_picker_id !== req.user.id) return { error: 'The other player chooses the next question.', status: 409 };
+        const index = Number(game.data.question_index || 0);
+        if (index >= QUESTION_PROMPTS.length - 1) {
+          game.status = 'finished';
+          game.completed_at = new Date().toISOString();
+          game.result = 'You completed all 21 questions!';
+          activityText = '🏁 ' + game.title + ': both players completed all 21 questions!';
+        } else {
+          game.data.question_index = index + 1;
+          game.data.current_prompt = QUESTION_PROMPTS[index + 1];
+          game.data.answers = {};
+          game.data.question_picker_id = game.data.question_picker_id === game.invited_by ? game.invited_to : game.invited_by;
+        }
+      } else {
+        return { error: 'That action is not available in 21 Questions.', status: 400 };
+      }
+    } else if (game.type === 'never_have_i_ever') {
+      if (action === 'answer') {
+        if (!['I have', 'Never'].includes(value)) return { error: 'Choose I have or Never.', status: 400 };
+        if (game.data.answers && game.data.answers[req.user.id]) return { error: 'You already answered this statement.', status: 409 };
+        game.data.answers = { ...(game.data.answers || {}), [req.user.id]: value };
+      } else if (action === 'next_statement') {
+        const answers = game.data.answers || {};
+        if (!answers[game.invited_by] || !answers[game.invited_to]) return { error: 'Both players need to answer before moving on.', status: 409 };
+        const index = Number(game.data.statement_index || 0);
+        if (index >= NEVER_PROMPTS.length - 1) {
+          game.status = 'finished';
+          game.completed_at = new Date().toISOString();
+          game.result = 'You reached the end of Never Have I Ever!';
+          activityText = '🏁 ' + game.title + ': you reached the end of the statements!';
+        } else {
+          game.data.statement_index = index + 1;
+          game.data.current_prompt = NEVER_PROMPTS[index + 1];
+          game.data.answers = {};
+        }
+      } else {
+        return { error: 'That action is not available in Never Have I Ever.', status: 400 };
+      }
+    } else if (game.type === 'charades') {
+      if (action !== 'guess' || !value) return { error: 'Enter your guess.', status: 400 };
+      if (game.data.actor_id === req.user.id) return { error: 'The person acting cannot submit a guess.', status: 403 };
+      const normalize = text => String(text || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const correct = normalize(value) === normalize(game.data.secret_word);
+      if (!correct) {
+        game.data.guess_attempts = Number(game.data.guess_attempts || 0) + 1;
+        game.data.last_result = 'Not quite — try another guess.';
+      } else {
+        const actorId = game.data.actor_id;
+        game.data.scores = { ...(game.data.scores || {}), [actorId]: Number((game.data.scores || {})[actorId] || 0) + 1 };
+        game.data.last_result = 'Correct! ' + (game.data.secret_word || 'The word') + ' was guessed.';
+        if (Number(game.data.round || 1) >= 6) {
+          game.status = 'finished';
+          game.completed_at = new Date().toISOString();
+          const scores = game.data.scores;
+          game.result = 'Charades complete! Scores: ' + scores[game.invited_by] + '–' + scores[game.invited_to] + '.';
+          activityText = '🏁 ' + game.result;
+        } else {
+          game.data.round = Number(game.data.round || 1) + 1;
+          game.data.actor_id = game.data.actor_id === game.invited_by ? game.invited_to : game.invited_by;
+          game.data.secret_word = CHARADES_WORDS[Math.floor(Math.random() * CHARADES_WORDS.length)].trim();
+          game.data.guess_attempts = 0;
+        }
+      }
+    } else {
+      return { error: 'This game type is not supported.', status: 400 };
+    }
+
+    if (game.status === 'finished' && !activityText) {
+      activityText = '🏁 ' + game.title + ': ' + (game.result || 'Game finished.');
+    }
+    const saved = persistGameInTransaction(transaction, context.ref, conversation, game, req.user.id, activityText);
+    return { game: saved.game, activityMessage: saved.activityMessage };
+  });
+
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  return res.json({ ...gamePublicView(result.game, req.user.id), activityMessage: result.activityMessage || null });
+});
+
 /**
  * Authenticated server-sent events stream. Firestore is the message source of
  * truth; this stream forwards new conversation activity to open SEEN tabs.
