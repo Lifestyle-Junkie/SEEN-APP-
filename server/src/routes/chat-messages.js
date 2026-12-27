@@ -156,6 +156,12 @@ function gamePublicView(game, viewerId) {
     }
     delete safe.data.secret_word;
   }
+  if (['questions', 'never_have_i_ever'].includes(safe.type)) {
+    const answers = safe.data.answers || {};
+    if (Object.keys(answers).length < 2) {
+      safe.data.answers = Object.fromEntries(Object.entries(answers).filter(([userId]) => userId === viewerId));
+    }
+  }
   return { game: safe, privatePrompt, viewerId };
 }
 
