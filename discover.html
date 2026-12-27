@@ -1046,30 +1046,37 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         media.append(mediaTitle,video); item.appendChild(media);
       }
 
-      const voiceSource = reviewMedia.find(item => item && item.mediaType === 'voice' && typeof item.url === 'string')?.url;
-      if (voiceSource) {
+      const voiceItem = reviewMedia.find(item => item && item.mediaType === 'voice');
+      const voiceSource = voiceItem && typeof voiceItem.url === 'string' ? voiceItem.url : null;
+      if (voiceItem) {
         const media = document.createElement('div');
         media.className = 'discover-review-media';
         const mediaTitle = document.createElement('span');
         mediaTitle.className = 'discover-review-media-title';
         mediaTitle.textContent = 'Voice note';
-        const audio = document.createElement('audio');
-        audio.className = 'discover-review-audio';
-        audio.controls = true;
-        audio.preload = 'metadata';
-        const voiceItem = reviewMedia.find(item => item && item.mediaType === 'voice' && typeof item.url === 'string');
-        if (voiceItem && voiceItem.mimeType) audio.setAttribute('type', voiceItem.mimeType);
-        audio.src = voiceSource;
-        audio.addEventListener('error', () => {
-          const error = document.createElement('span');
-          error.className = 'discover-review-copy';
-          error.textContent = 'This voice memo could not be played. Try reopening the profile to refresh its media link.';
-          if (!audio.dataset.errorShown) {
-            audio.dataset.errorShown = '1';
-            media.appendChild(error);
-          }
-        });
-        media.append(mediaTitle,audio);
+        if (voiceItem.unavailable || !voiceSource) {
+          const unavailable = document.createElement('span');
+          unavailable.className = 'discover-review-copy';
+          unavailable.textContent = 'Voice memo attached, but this older recording did not capture playable audio. New voice reviews should work with the updated recorder.';
+          media.append(mediaTitle,unavailable);
+        } else {
+          const audio = document.createElement('audio');
+          audio.className = 'discover-review-audio';
+          audio.controls = true;
+          audio.preload = 'metadata';
+          if (voiceItem.mimeType) audio.setAttribute('type', voiceItem.mimeType);
+          audio.src = voiceSource;
+          audio.addEventListener('error', () => {
+            const error = document.createElement('span');
+            error.className = 'discover-review-copy';
+            error.textContent = 'This voice memo could not be played. Try reopening the profile to refresh its media link.';
+            if (!audio.dataset.errorShown) {
+              audio.dataset.errorShown = '1';
+              media.appendChild(error);
+            }
+          });
+          media.append(mediaTitle,audio);
+        }
         item.appendChild(media);
       }
 
