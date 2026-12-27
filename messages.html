@@ -36,7 +36,7 @@
       display: flex; align-items: center; justify-content: center;
       border: 2px solid #000;
     }
-    .delete-btn { color: #ff453a; font-weight: 700; display: none; cursor: pointer; font-size: 0.9rem; }
+    .delete-btn { color: #ff453a; font-weight: 700; display: none; cursor: pointer; font-size: 0.9rem; border:0; padding:0; background:transparent; font-family:inherit; }
     .search-bar { display: flex; align-items: center; background: rgba(255,255,255,0.08); padding: 0.8rem 1.2rem; border-radius: 18px; margin-bottom: 1.5rem; border: 1px solid rgba(255,255,255,0.05); }
     .search-bar input { flex: 1; background: transparent; border: none; color: #fff; outline: none; font-size: 1rem; }
     .chat-tile {
@@ -311,7 +311,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     <div class="content" id="mainContent">
       <div class="header-row">
         <span class="logo-text" id="headerLogo">Seen</span>
-        <span class="delete-btn" id="deleteBtn">Delete</span>
+        <button class="delete-btn" id="deleteBtn" type="button">Delete</button>
         <div class="flex gap-5">
           <span class="filter-btn" id="editToggle">Edit</span>
           <span class="filter-btn" onclick="toggleRequests(true)">
@@ -431,6 +431,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
 
     async function renderSavedChats() {
+      if (isEditing) { inboxRefreshPending = true; return; }
       const tileWrapper = document.getElementById('tileWrapper');
       if (!tileWrapper) return;
 
@@ -572,6 +573,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const requestBadge = document.getElementById('requestBadge');
     const requestList = document.getElementById('requestList');
     let isEditing = false;
+    let inboxRefreshPending = false;
 
     function updateBadge() {
       const count = getPendingRequests().length;
@@ -639,40 +641,81 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       isEditing = !isEditing;
       app.classList.toggle('is-editing', isEditing);
       editToggle.textContent = isEditing ? 'Cancel' : 'Edit';
+      editToggle.setAttribute('aria-pressed', String(isEditing));
       headerLogo.style.display = isEditing ? 'none' : 'block';
       deleteBtn.style.display = isEditing ? 'block' : 'none';
+      if (!isEditing && inboxRefreshPending) { inboxRefreshPending = false; void renderSavedChats(); }
     });
+
+    function removeLocalChatForTile(tile) {
+      const href=String(tile.dataset.href||'');
+      const query=href.includes('?')?href.slice(href.indexOf('?')+1):'';
+      const params=new URLSearchParams(query);
+      const id=String(tile.dataset.otherUserId||params.get('id')||'');
+      const name=String(tile.querySelector('.chat-name')?.textContent||params.get('name')||'').trim().toLowerCase();
+      [CHATS_KEY,MATCHES_KEY].forEach(key=>{
+        const remaining=readList(key).filter(item=>{
+          const itemId=String(item&&item.id||'');
+          const itemName=String(item&&item.name||'').trim().toLowerCase();
+          return !(id&&itemId===id) && !(name&&itemName===name);
+        });
+        writeList(key,remaining);
+      });
+    }
 
     document.addEventListener('click', event => {
       const tile = event.target.closest('.chat-tile');
       if (!tile) return;
-      if (isEditing) tile.classList.toggle('selected');
-      else window.location.href = tile.getAttribute('data-href');
+      if (isEditing) {
+        const selected=tile.classList.toggle('selected');
+        tile.setAttribute('aria-selected',String(selected));
+        return;
+      }
+      window.location.href = tile.getAttribute('data-href');
     });
 
     if (deleteBtn) deleteBtn.addEventListener('click', async () => {
       const selected = Array.from(document.querySelectorAll('.chat-tile.selected'));
-      if (!selected.length) { editToggle.click(); return; }
-      deleteBtn.style.pointerEvents = 'none';
-      deleteBtn.style.opacity = '0.5';
+      if (!selected.length) {
+        deleteBtn.textContent='Select a chat first';
+        window.setTimeout(()=>{if(deleteBtn)deleteBtn.textContent='Delete';},1400);
+        return;
+      }
+      deleteBtn.disabled=true;
+      deleteBtn.textContent='Deleting…';
+      deleteBtn.style.opacity='0.55';
       const failed = [];
       for (const tile of selected) {
-        if (tile.dataset.railway === 'true' && tile.dataset.conversationId && window.SEEN_API && SEEN_API.getToken()) {
+        if (tile.dataset.railway === 'true' && tile.dataset.conversationId) {
           try {
+            if (!window.SEEN_API || !SEEN_API.getToken()) throw new Error('Sign in again to delete this conversation.');
             await SEEN_API.deleteChatConversation(tile.dataset.conversationId);
             tile.remove();
           } catch (error) {
             failed.push(error.message || 'A conversation could not be deleted.');
           }
         } else {
+          removeLocalChatForTile(tile);
           tile.remove();
         }
       }
-      deleteBtn.style.pointerEvents = '';
-      deleteBtn.style.opacity = '';
-      editToggle.click();
+      deleteBtn.disabled=false;
+      deleteBtn.textContent='Delete';
+      deleteBtn.style.opacity='';
+      isEditing=false;
+      app.classList.remove('is-editing');
+      editToggle.textContent='Edit';
+      editToggle.setAttribute('aria-pressed','false');
+      headerLogo.style.display='block';
+      deleteBtn.style.display='none';
+      inboxRefreshPending=false;
+      // Confirm the persisted server state rather than relying only on removing DOM nodes.
+      await renderSavedChats();
       window.dispatchEvent(new Event('seen:unread-count-changed'));
-      if (failed.length) alert(failed[0]);
+      if (failed.length) {
+        const status=document.getElementById('chatSyncStatus');
+        if(status){status.textContent=failed[0];status.style.display='block';}
+      }
     });
 
     function toggleRequests(show) {
