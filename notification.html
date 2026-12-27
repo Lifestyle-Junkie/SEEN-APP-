@@ -23,19 +23,23 @@
       height: 100dvh;
       overflow: hidden;
       overscroll-behavior-x: none;
+      display: flex;
+      flex-direction: column;
     }
     .app-header {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 100px;
+      position: relative;
+      top: auto;
+      left: auto;
+      right: auto;
+      flex: 0 0 calc(100px + env(safe-area-inset-top, 0px));
+      height: calc(100px + env(safe-area-inset-top, 0px));
+      box-sizing: border-box;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 20px;
+      padding: env(safe-area-inset-top, 0px) 20px 0;
       z-index: 2000;
-      padding-top: env(safe-area-inset-top);
+      background: #000;
     }
     .logo-text {
       font-weight: 900;
@@ -58,9 +62,13 @@
     }
     .header-spacer { width: 44px; }
     .content {
-      padding: 110px 16px 90px;
-      height: 100dvh;
+      flex: 1 1 auto;
+      min-height: 0;
+      box-sizing: border-box;
+      padding: 10px 16px calc(90px + env(safe-area-inset-bottom, 0px));
+      height: auto;
       overflow-y: auto;
+      overscroll-behavior-y: contain;
       -webkit-overflow-scrolling: touch;
     }
     .content::-webkit-scrollbar { display: none; }
