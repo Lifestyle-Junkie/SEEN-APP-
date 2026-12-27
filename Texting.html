@@ -885,6 +885,50 @@ body{display:block!important;position:fixed!important;inset:0!important}
   .message-box .message-input{font-size:16px!important}
 }
 @media(prefers-reduced-motion:reduce){.message-box .message-input{transition:none!important}}
+
+/* Keyboard behavior v2: keep the full chat frame at its original size.
+   Only the message viewport and composer move above the iOS keyboard. */
+html,body{
+  width:100%!important;height:100%!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  overscroll-behavior:none!important;
+}
+body{
+  display:block!important;position:fixed!important;inset:0!important;
+  justify-content:initial!important;align-items:initial!important;
+}
+.chat{
+  position:fixed!important;left:50%!important;top:0!important;
+  transform:translateX(-50%)!important;
+  width:min(100vw,430px)!important;
+  height:var(--seen-layout-height,100vh)!important;
+  min-height:0!important;max-height:var(--seen-layout-height,100vh)!important;
+  margin:0!important;overflow:hidden!important;
+  display:flex!important;flex-direction:column!important;
+}
+.chat-title{flex:0 0 76px!important;min-height:76px!important}
+.messages{
+  flex:1 1 0!important;min-height:0!important;
+  margin:0 0 var(--seen-keyboard-inset,0px)!important;
+  overflow-y:auto!important;overscroll-behavior-y:contain!important;
+}
+.message-box{
+  flex:0 0 auto!important;flex-shrink:0!important;
+  transform:translate3d(0,calc(-1 * var(--seen-keyboard-inset,0px)),0)!important;
+  will-change:transform;
+  transition:none!important;
+}
+.message-box .message-input{
+  font-size:16px!important;
+  touch-action:manipulation!important;
+  scroll-margin-bottom:12px!important;
+}
+.bg{position:fixed!important;inset:0!important;height:100%!important;pointer-events:none!important}
+@media(max-width:450px){
+  .chat{width:100vw!important;border-radius:0!important}
+  .chat-title{flex:0 0 76px!important}
+  .message-box .message-input{font-size:16px!important}
+}
 </style>
 </head>
 <body>
@@ -1032,26 +1076,60 @@ body{display:block!important;position:fixed!important;inset:0!important}
 
   <script>
 (function(){
-  const root=document.documentElement;
-  let raf=0;
-  function syncSeenChatViewport(){
-    raf=0;
-    const viewport=window.visualViewport;
-    const height=viewport&&viewport.height>0?viewport.height:window.innerHeight;
-    const top=viewport&&Number.isFinite(viewport.offsetTop)?viewport.offsetTop:0;
-    root.style.setProperty('--seen-visible-height',Math.max(240,Math.round(height))+'px');
-    root.style.setProperty('--seen-visible-top',Math.round(top)+'px');
+  const root = document.documentElement;
+  const composeInput = document.querySelector('.message-box .message-input');
+  let frame = 0;
+  let isComposeFocused = false;
+  let layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
+
+  function measureKeyboard(){
+    frame = 0;
+    if (!isComposeFocused) {
+      layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
+      root.style.setProperty('--seen-layout-height', Math.round(layoutHeight) + 'px');
+      root.style.setProperty('--seen-keyboard-inset', '0px');
+      return;
+    }
+
+    const viewport = window.visualViewport;
+    if (!viewport || !Number.isFinite(viewport.height)) {
+      root.style.setProperty('--seen-keyboard-inset', '0px');
+      return;
+    }
+
+    const covered = layoutHeight - viewport.height - (viewport.offsetTop || 0);
+    // Ignore small visual-viewport changes from browser chrome; only lift for a keyboard.
+    const keyboardInset = covered > 110 ? Math.max(0, Math.round(covered)) : 0;
+    root.style.setProperty('--seen-keyboard-inset', keyboardInset + 'px');
   }
-  function scheduleSync(){
-    if(raf)return;
-    raf=requestAnimationFrame(syncSeenChatViewport);
+
+  function scheduleMeasure(){
+    if (frame) return;
+    frame = requestAnimationFrame(measureKeyboard);
   }
-  syncSeenChatViewport();
-  window.addEventListener('resize',scheduleSync,{passive:true});
-  window.addEventListener('orientationchange',()=>setTimeout(scheduleSync,80),{passive:true});
-  if(window.visualViewport){
-    window.visualViewport.addEventListener('resize',scheduleSync,{passive:true});
-    window.visualViewport.addEventListener('scroll',scheduleSync,{passive:true});
+
+  if (composeInput) {
+    composeInput.addEventListener('focus', () => {
+      isComposeFocused = true;
+      scheduleMeasure();
+    });
+    composeInput.addEventListener('blur', () => {
+      isComposeFocused = false;
+      scheduleMeasure();
+    });
+  }
+
+  root.style.setProperty('--seen-layout-height', Math.round(layoutHeight) + 'px');
+  root.style.setProperty('--seen-keyboard-inset', '0px');
+  window.addEventListener('resize', scheduleMeasure, {passive:true});
+  window.addEventListener('orientationchange', () => {
+    isComposeFocused = false;
+    setTimeout(scheduleMeasure, 120);
+  }, {passive:true});
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleMeasure, {passive:true});
+    window.visualViewport.addEventListener('scroll', scheduleMeasure, {passive:true});
   }
 })();
 </script>
@@ -1084,7 +1162,7 @@ body{display:block!important;position:fixed!important;inset:0!important}
       }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
-    const CHAT_BUILD_ID = '20261227-2315-glass-composer-viewport';
+    const CHAT_BUILD_ID = '20261227-2345-stable-keyboard-layout';
     const urlParams = new URLSearchParams(window.location.search);
     // Updated build parameter forces WKWebView to fetch fresh Texting.html instead of a cached copy.
     if (urlParams.get('chatBuild') !== CHAT_BUILD_ID) urlParams.set('chatBuild', CHAT_BUILD_ID);
