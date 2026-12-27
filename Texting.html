@@ -2039,16 +2039,9 @@
         }
       }
 
-      // Recover the same server-side guest account using the stable browser ID.
-      // This issues a fresh token but does not create a new guest identity/thread.
-      if (!SEEN_API.isGuestMode()) {
-        throw new Error('Your SEEN session expired. Please sign in again.');
-      }
-      const guestAccount = await SEEN_API.createGuestAccount();
-      if (!guestAccount || !guestAccount.persisted || !guestAccount.token || !guestAccount.user) {
-        throw new Error('Railway did not restore the persistent guest account.');
-      }
-      SEEN_API.saveSession(guestAccount.token, guestAccount.user);
+      // Registered SEEN sessions cannot be silently replaced with guest identities.
+      // Leave the signed-in account intact and ask the member to authenticate again.
+      throw new Error('Your SEEN session expired. Return to SEEN and sign in again before reopening this conversation.');
     }
     function waitForChatRequest(promise, label, timeoutMs = 15000) {
       return new Promise((resolve, reject) => {
