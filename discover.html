@@ -1339,6 +1339,15 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     isDragging = false;
     card.style.transition = '';
     card.style.transform = '';
+    // Reuse the Reviews button as a back toggle while in the reviews view.
+    if (card.classList.contains('showing-reviews')) {
+      card.classList.remove('showing-reviews');
+      reviewsContent.classList.add('hidden');
+      bioContent.style.display = '';
+      reviewBubbles.style.display = '';
+      btnReviews.textContent = 'Reviews (' + (currentProfile && currentProfile.reviewCount || 0) + ')';
+      return;
+    }
     card.classList.add('showing-reviews');
     bioContent.style.display = 'none';
     reviewsContent.classList.remove('hidden');
