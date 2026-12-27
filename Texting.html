@@ -1357,7 +1357,9 @@
 
     async function refreshServerMeetPanel() {
       if (!serverMatchId || !meetPanel) return;
-      meetPanel.hidden = false;
+      // Keep the panel hidden while the server determines whether this member
+      // already reviewed the contact. Avoid a visible flash during chat restore.
+      meetPanel.hidden = true;
       try {
         const response = await SEEN_API.getMeetingCheck(serverMatchId);
         serverMeeting = response && response.meeting ? response.meeting : null;
@@ -1370,6 +1372,7 @@
         }
       }
 
+      meetPanel.hidden = false;
       sendMeetCheckButton.hidden = Boolean(serverMeeting);
       confirmMeetCheckButton.hidden = true;
       notMetMeetCheckButton.hidden = true;
