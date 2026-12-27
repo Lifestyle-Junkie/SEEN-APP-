@@ -747,6 +747,9 @@
 .nav-bar .active-nav,.nav-bar .active-nav .icon,.nav-bar .active-nav svg{color:#c4b5fd!important;filter:drop-shadow(0 0 7px rgba(196,181,253,.7))!important}
 body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
+
+    /* Points and wallet balance belong exclusively on the Store page. */
+    #profile-points-card,.profile-points-card,.profile-points,.points-card,.points-balance,.points-wallet,.wallet-balance,.wallet-pill,[data-profile-points]{display:none!important}
 </style>
   <link rel="manifest" href="manifest.webmanifest">
   <script>
@@ -876,7 +879,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
               <button type="button" class="add-tag-button" id="addTagBtn" aria-label="Add interest">+</button>
             </div>
             <div id="tagContainer" class="tag-container"></div>
-            <p class="editor-hint">Add at least three to earn your interest points.</p>
+            <p class="editor-hint">Add at least three interests to make your profile more personal.</p>
           </div>
 
           <div class="section-box dashboard-section-box" id="gallery-section">
