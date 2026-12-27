@@ -6,7 +6,6 @@ import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { debitPoints, ensureWallet } from '../points.js';
 import { aiGenerationCollection } from '../firebase.js';
-import { randomUUID } from 'node:crypto';
 
 const router = Router();
 // Signed-in users use their server wallet. Guest demo requests may use the AI
@@ -232,13 +231,20 @@ router.post('/jobs', aiLimiter, async (req,res,next) => {
       return res.status(402).json({error:'You need '+price.cost+' points for this SEEN AI action.',balance:Number(currentWallet.balance),required:price.cost});
     }
 
+    const jobId=data.requestId;
+    const jobRef=aiGenerationCollection.doc(jobId);
+    const existingJob=await jobRef.get();
+    if(existingJob.exists) {
+      const existingData=existingJob.data();
+      if(existingData.owner_id!==userId) return res.status(404).json({error:'SEEN AI generation was not found.'});
+      return res.status(202).json({jobId,status:existingData.status});
+    }
+
     const activeJobs=await aiGenerationCollection.where('owner_id','==',userId).limit(20).get();
     const stillProcessing=activeJobs.docs.find(doc=>doc.data().status==='processing');
     if(stillProcessing) return res.status(409).json({error:'A SEEN AI generation is already running. Return to SEEN AI to see its progress.',jobId:stillProcessing.id});
 
-    const jobId=randomUUID();
     const now=new Date();
-    const jobRef=aiGenerationCollection.doc(jobId);
     await jobRef.set({
       id:jobId,
       owner_id:userId,
