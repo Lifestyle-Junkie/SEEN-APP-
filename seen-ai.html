@@ -417,9 +417,10 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
         const entry=await new Promise((resolve,reject)=>{
           const transaction=database.transaction('uploads','readonly');
           const request=transaction.objectStore('uploads').get(aiUserKey());
-          request.onsuccess=()=>resolve(request.result||null);
+          let saved=null;
+          request.onsuccess=()=>{saved=request.result||null;};
           request.onerror=()=>reject(request.error);
-          transaction.oncomplete=()=>database.close();
+          transaction.oncomplete=()=>{database.close();resolve(saved);};
           transaction.onabort=()=>{database.close();reject(transaction.error||new Error('Could not restore the screenshot.'));};
         });
         if(!entry||!entry.imageData)return '';
