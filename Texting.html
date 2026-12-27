@@ -1745,7 +1745,12 @@
         ...details
       });
     }
+    const renderedChatMessageIds = new Set();
     function renderStoredMessage(message) {
+      if (!message) return false;
+      const messageId = String(message.id || '');
+      if (messageId && renderedChatMessageIds.has(messageId)) return false;
+      if (messageId) renderedChatMessageIds.add(messageId);
       const user = window.SEEN_API && SEEN_API.getUser();
       const mine = user && String(message.sender_id) === String(user.id);
       const $bubble = $('<div class="message' + (mine ? ' message-personal' : '') + ' new"></div>').text(message.body || '');
@@ -1754,7 +1759,9 @@
         $avatar.find('img').attr('src', contactAvatarUrl).attr('alt', contactName);
         $bubble.prepend($avatar);
       }
+      if (messageId) $bubble.attr('data-message-id', messageId);
       $bubble.appendTo($messages);
+      return true;
     }
     async function ensureServerSession() {
       if (!window.SEEN_API || !SEEN_API.isConfigured()) {
@@ -1892,6 +1899,12 @@
         railwayChatReady = true;
         railwayRestoreStage = 'CONNECTED';
         if (chatSendButton) chatSendButton.disabled = false;
+        try {
+          await SEEN_API.markChatRead(railwayConversationId);
+          window.dispatchEvent(new Event('seen:unread-count-changed'));
+        } catch (readError) {
+          console.warn('Could not clear this conversation unread count:', readError.message);
+        }
         setChatSyncStatus('CONNECTED', { restoredMessageCount: (history.messages || []).length });
         i = Math.min((history.messages || []).filter(message => String(message.sender_id) !== String(SEEN_API.getUser()?.id)).length, Fake.length);
         updateScrollbar();
@@ -1915,6 +1928,24 @@
       }
     }
     initializeRailwayChat();
+    window.addEventListener('seen:chat-message', async event => {
+      const detail = event.detail;
+      if (!detail || String(detail.conversationId || '') !== String(railwayConversationId || '') || !detail.message) return;
+      const added = renderStoredMessage(detail.message);
+      if (added) {
+        setDate();
+        updateScrollbar();
+      }
+      const currentUserId = window.SEEN_API && SEEN_API.getUser()?.id;
+      if (String(detail.senderId || detail.message.sender_id || '') !== String(currentUserId || '')) {
+        try {
+          await SEEN_API.markChatRead(railwayConversationId);
+          window.dispatchEvent(new Event('seen:unread-count-changed'));
+        } catch (error) {
+          console.warn('Could not mark the live conversation as read:', error.message);
+        }
+      }
+    });
     // Per-contact appearance preferences live on this device.
     const messagesViewport = document.getElementById('chat-messages');
     const settingsBackdrop = document.getElementById('chat-settings-backdrop');

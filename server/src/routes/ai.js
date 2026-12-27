@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { debitPoints, ensureWallet } from '../points.js';
+import { aiGenerationCollection } from '../firebase.js';
 
 const router = Router();
 // Signed-in users use their server wallet. Guest demo requests may use the AI
@@ -130,6 +131,176 @@ async function generateWithOllama({imageData,prompt}) {
   }
   return parseModelJson(payload?.message?.content || '');
 }
+
+
+async function buildValidatedAiResult(data) {
+  const result = await generateWithOllama({ imageData:data.imageData, prompt:buildPrompt(data) });
+  if (data.action === 'refine') {
+    const refinedResponse = typeof result.refinedResponse === 'string' ? result.refinedResponse.trim() : '';
+    if (!refinedResponse || refinedResponse.length > 500) {
+      throw new Error('SEEN AI did not return a usable refinement. No points were charged.');
+    }
+    return { summary:String(result.summary || '').slice(0,220), refinedResponse };
+  }
+  const suggestions = Array.isArray(result.suggestions) ? result.suggestions.slice(0,3) : [];
+  if (suggestions.length !== 3 || suggestions.some(item=>!item || typeof item.text!=='string' || !item.text.trim() || item.text.length>500)) {
+    throw new Error('SEEN AI did not return three usable suggestions. No points were charged.');
+  }
+  return {
+    summary:String(result.summary || '').slice(0,220),
+    suggestions:suggestions.map((item,index)=>({
+      angle:String(item.angle || ['Natural','Playful','Confident'][index]).slice(0,40),
+      text:item.text.trim()
+    }))
+  };
+}
+
+async function finishAiJob(jobRef, data, userId, price, idempotencyKey) {
+  try {
+    // The screenshot stays in process memory only. Firestore stores job state and
+    // suggestions, never the uploaded screenshot or extracted conversation text.
+    const responseData = await buildValidatedAiResult(data);
+    const charge = await withTransaction(async client => {
+      const debit = await debitPoints(
+        client,
+        userId,
+        price.cost,
+        price.category,
+        price.description,
+        idempotencyKey,
+        {action:data.action,tone:data.tone}
+      );
+      return {
+        insufficient:debit.insufficient,
+        balance:Number(debit.wallet.balance),
+        charged:debit.debited
+      };
+    });
+    if (!charge.insufficient && !charge.charged) {
+      throw new Error('This SEEN AI request was already processed. Start a new request.');
+    }
+    if (charge.insufficient) {
+      throw new Error('Your points balance changed before this request finished. No points were charged. Please try again.');
+    }
+    await jobRef.update({
+      status:'completed',
+      result:{...responseData,action:data.action,cost:price.cost,balance:charge.balance},
+      error:null,
+      completed_at:new Date(),
+      updated_at:new Date()
+    });
+  } catch (error) {
+    const message = error.name === 'TimeoutError' || error.name === 'AbortError'
+      ? 'SEEN AI took too long to respond. No points were charged. Please try again.'
+      : (error.message || 'SEEN AI could not complete this request. No points were charged.');
+    await jobRef.update({
+      status:'failed',
+      error:message,
+      result:null,
+      completed_at:new Date(),
+      updated_at:new Date()
+    }).catch(updateError => {
+      console.error('[SEEN_AI_JOB] Could not persist failed job status:',updateError?.message || updateError);
+    });
+  }
+}
+
+router.post('/jobs', aiLimiter, async (req,res,next) => {
+  try {
+    const parsed=requestSchema.safeParse(req.body);
+    if(!parsed.success) return res.status(400).json({error:'Check the screenshot and response settings, then try again.'});
+    const data=parsed.data;
+    if(!validImageDataUrl(data.imageData)) return res.status(400).json({error:'Upload a valid PNG, JPG, or WEBP screenshot.'});
+    if(data.action==='refine'&&!data.selectedResponse) return res.status(400).json({error:'Choose a response to refine.'});
+    if(!config.OLLAMA_BASE_URL||!config.OLLAMA_MODEL||!config.OLLAMA_GATEWAY_TOKEN) {
+      return res.status(503).json({error:'SEEN AI is not connected yet. Add the Ollama gateway URL, gateway token, and vision model to the backend settings.'});
+    }
+
+    const userId=req.user?.id;
+    if(!userId) return res.status(401).json({error:'Sign in to use SEEN AI and keep your generation available while you browse.'});
+    const jobId=data.requestId;
+    const jobRef=aiGenerationCollection.doc(jobId);
+    const existingJob=await jobRef.get();
+    if(existingJob.exists) {
+      const existingData=existingJob.data();
+      if(existingData.owner_id!==userId) return res.status(404).json({error:'SEEN AI generation was not found.'});
+      return res.status(202).json({jobId,status:existingData.status});
+    }
+
+    const price=actionConfig[data.action];
+    const idempotencyKey='seen-ai:'+userId+':'+data.requestId;
+    const previousRequest=await pool.query(
+      'SELECT id FROM point_transactions WHERE user_id=$1 AND idempotency_key=$2 LIMIT 1',
+      [userId,idempotencyKey]
+    );
+    if(previousRequest.rowCount) return res.status(409).json({error:'This SEEN AI request has already been used. Start a new request.'});
+
+    const currentWallet=await withTransaction(client=>ensureWallet(client,userId));
+    if(Number(currentWallet.balance)<price.cost) {
+      return res.status(402).json({error:'You need '+price.cost+' points for this SEEN AI action.',balance:Number(currentWallet.balance),required:price.cost});
+    }
+
+    const activeJobs=await aiGenerationCollection.where('owner_id','==',userId).limit(20).get();
+    const stillProcessing=activeJobs.docs.find(doc=>doc.data().status==='processing');
+    if(stillProcessing) return res.status(409).json({error:'A SEEN AI generation is already running. Return to SEEN AI to see its progress.',jobId:stillProcessing.id});
+
+    const now=new Date();
+    await jobRef.set({
+      id:jobId,
+      owner_id:userId,
+      request_id:data.requestId,
+      action:data.action,
+      status:'processing',
+      result:null,
+      error:null,
+      created_at:now,
+      updated_at:now,
+      expires_at:new Date(now.getTime()+24*60*60*1000)
+    });
+
+    // Launch after the job record is durable. The request can return immediately;
+    // navigating to another SEEN tab no longer terminates the Ollama generation.
+    res.status(202).json({jobId,status:'processing',cost:price.cost});
+    void finishAiJob(jobRef,data,userId,price,idempotencyKey);
+  } catch(error) {
+    return next(error);
+  }
+});
+
+router.get('/jobs/:id', async (req,res,next) => {
+  try {
+    const jobId=z.string().uuid().safeParse(req.params.id);
+    if(!jobId.success) return res.status(400).json({error:'SEEN AI job ID is invalid.'});
+    const userId=req.user?.id;
+    if(!userId) return res.status(401).json({error:'Sign in to retrieve this SEEN AI generation.'});
+    const jobRef=aiGenerationCollection.doc(jobId.data);
+    const snapshot=await jobRef.get();
+    if(!snapshot.exists||snapshot.data().owner_id!==userId) return res.status(404).json({error:'SEEN AI generation was not found.'});
+    let job=snapshot.data();
+    const createdAt=job.created_at?.toDate?job.created_at.toDate():new Date(job.created_at||0);
+    if(job.status==='processing'&&Date.now()-createdAt.getTime()>15*60*1000) {
+      await jobRef.update({
+        status:'failed',
+        error:'This generation has been processing for too long and may have been interrupted. No points were charged. Please try again.',
+        completed_at:new Date(),
+        updated_at:new Date()
+      });
+      job=(await jobRef.get()).data();
+    }
+    return res.json({
+      job:{
+        id:jobId.data,
+        status:job.status,
+        action:job.action,
+        result:job.result||null,
+        error:job.error||null,
+        updatedAt:job.updated_at?.toDate?job.updated_at.toDate().toISOString():null
+      }
+    });
+  } catch(error) {
+    return next(error);
+  }
+});
 
 router.post('/respond', aiLimiter, async (req,res,next) => {
   try {

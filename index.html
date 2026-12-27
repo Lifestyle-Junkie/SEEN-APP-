@@ -312,9 +312,43 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
 .google-btn{height:50px;border-radius:14px;font-size:12px}
 @media(max-width:760px){body{display:flex;flex-direction:column;justify-content:flex-start;gap:22px;padding:18px 16px calc(100px + env(safe-area-inset-bottom))!important}.carousel-container{height:34svh;min-height:230px;max-height:340px;width:100%;max-width:520px;margin:0}.slide{height:100%;border-radius:24px}.slide.active{transform:scale(1)}.slide.left{transform:scale(.84) translateX(-32%)}.slide.right{transform:scale(.84) translateX(32%)}.logo{font-size:48px;bottom:65px;left:22px;letter-spacing:-2px}.tagline{left:22px;bottom:24px;font-size:12px}.login-form{max-width:520px;padding:24px 22px;border-radius:24px}.login-form:before{font-size:28px;margin-bottom:4px}.login-form:after{margin-bottom:20px}.actions{gap:10px}.btn{height:50px}}
 @media(prefers-reduced-motion:reduce){.slide,.btn,}
+
+/* Fast SEEN launch screen: covers session restoration so the sign-in form never flashes first. */
+.seen-launch-splash{
+  position:fixed;inset:0;z-index:25000;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:23px;background:#08090d;
+  opacity:1;visibility:visible;transition:opacity .24s ease,visibility .24s ease;
+}
+.seen-launch-splash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.seen-splash-mark{position:relative;width:154px;height:154px;display:grid;place-items:center}
+.seen-splash-word{
+  position:relative;z-index:2;font-size:37px;font-weight:950;letter-spacing:8px;
+  padding-left:8px;color:#fff;text-shadow:0 0 24px rgba(196,181,253,.38);
+  animation:seenSplashWord .42s cubic-bezier(.2,.8,.2,1) both;
+}
+.seen-splash-orbit{position:absolute;inset:10px;border:1px solid rgba(196,181,253,.34);border-radius:50%;opacity:0}
+.seen-splash-orbit-one{animation:seenSplashOrbit .48s ease-out both}
+.seen-splash-orbit-two{inset:24px;border-color:rgba(167,139,250,.28);animation:seenSplashOrbit .48s .06s ease-out both}
+.seen-splash-caption{font-size:8px;font-weight:800;letter-spacing:3px;color:#a9a1bd;opacity:0;animation:seenSplashCaption .24s .12s ease-out forwards}
+@keyframes seenSplashWord{0%{opacity:0;transform:scale(.88);letter-spacing:13px;filter:blur(5px)}70%{opacity:1;filter:blur(0)}100%{opacity:1;transform:scale(1);letter-spacing:8px;filter:blur(0)}}
+@keyframes seenSplashOrbit{0%{opacity:0;transform:scale(.62) rotate(-30deg)}45%{opacity:.9}100%{opacity:.42;transform:scale(1.08) rotate(40deg)}}
+@keyframes seenSplashCaption{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ .seen-splash-word,.seen-splash-orbit,.seen-splash-caption{animation:none;opacity:1}
+ .seen-launch-splash{transition:none}
+}
 </style>
 </head>
+
 <body>
+  <div id="seen-launch-splash" class="seen-launch-splash" role="status" aria-label="SEEN is loading">
+    <div class="seen-splash-mark" aria-hidden="true">
+      <span class="seen-splash-orbit seen-splash-orbit-one"></span>
+      <span class="seen-splash-orbit seen-splash-orbit-two"></span>
+      <span class="seen-splash-word">SEEN</span>
+    </div>
+    <span class="seen-splash-caption">REAL PEOPLE. REAL CONNECTIONS.</span>
+  </div>
   <div class="carousel-container">
     <div class="carousel"></div>
   </div>
@@ -360,6 +394,30 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
     <button type="button" class="google-btn" id="google-signin" hidden>CONTINUE WITH GOOGLE</button>
   </form>
 
+
+  <script>
+    (function(){
+      const splash=document.getElementById('seen-launch-splash');
+      let hideTimer=null;
+      function hide(){
+        if(!splash)return;
+        splash.classList.add('is-leaving');
+        splash.setAttribute('aria-hidden','true');
+      }
+      window.showSeenLaunchSplash=function(){
+        if(!splash)return;
+        window.clearTimeout(hideTimer);
+        splash.classList.remove('is-leaving');
+        splash.setAttribute('aria-hidden','false');
+      };
+      window.hideSeenLaunchSplash=hide;
+      let hasSession=false;
+      try{hasSession=Boolean(localStorage.getItem('seen_api_token'));}catch(error){}
+      // New visitors see a brief brand reveal before the sign-in form appears.
+      // Returning members remain on the splash while the saved session is verified.
+      if(!hasSession)hideTimer=window.setTimeout(hide,480);
+    })();
+  </script>
   <script src="api-config.js"></script>
   <script src="api-client.js"></script>
   <script>
@@ -433,6 +491,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
         }).catch(() => {
           window.SEEN_API.clearSession();
           showMessage('Your saved session expired. Please sign in again.', true);
+          window.hideSeenLaunchSplash && window.hideSeenLaunchSplash();
         });
       }
 
@@ -442,7 +501,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
         event.preventDefault();
         if (busy) return;
 
-        if (verificationStage) { busy=true; submitButton.disabled=true; toggleButton.disabled=true; try { const result=await window.SEEN_API.verifyEmailCode({challengeId,code:verificationCode.value.trim()}); window.SEEN_API.saveSession(result.token,result.user); showMessage('Verified. Checking your agreement…',false); const legal=await window.SEEN_API.getAgreementStatus(); window.location.href=legal.accepted?'discover.html':'agreement.html'; } catch(error) { showMessage(error.message || 'Code verification failed.',true); } finally { busy=false; submitButton.disabled=false; toggleButton.disabled=false; } return; }
+        if (verificationStage) { busy=true; submitButton.disabled=true; toggleButton.disabled=true; try { const result=await window.SEEN_API.verifyEmailCode({challengeId,code:verificationCode.value.trim()}); window.SEEN_API.saveSession(result.token,result.user); window.showSeenLaunchSplash && window.showSeenLaunchSplash(); showMessage('Verified. Checking your agreement…',false); const legal=await window.SEEN_API.getAgreementStatus(); window.location.href=legal.accepted?'discover.html':'agreement.html'; } catch(error) { showMessage(error.message || 'Code verification failed.',true); } finally { busy=false; submitButton.disabled=false; toggleButton.disabled=false; } return; }
         const email = emailInput.value.trim().toLowerCase();
         const password = passwordInput.value;
         const displayName = nameInput.value.trim() || 'Untitled';
@@ -478,7 +537,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
           const result = mode === 'register'
             ? await window.SEEN_API.register({ email, password, displayName, dateOfBirth, ageConfirmed: ageConfirm.checked })
             : await window.SEEN_API.login({ email, password });
-          if (result.verificationRequired) { challengeId=result.challengeId; verificationStage=true; document.querySelectorAll('#seen-auth-form .form-control').forEach(el=>{ if(el.id!=='verification-wrap') el.hidden=true; }); ageCheck.hidden=true; forgotNote.hidden=true; modeNote.textContent='Check your inbox for the SEEN verification code.'; verificationWrap.hidden=false; resendButton.hidden=false; submitLabel.textContent='VERIFY CODE'; toggleButton.hidden=true; showMessage(result.message || 'Enter the six-digit code sent to your email.',false); verificationCode.focus(); } else { window.SEEN_API.saveSession(result.token,result.user); const legal=await window.SEEN_API.getAgreementStatus(); showMessage('Welcome to SEEN. Opening your account…', false); window.location.href = legal.accepted?'discover.html':'agreement.html'; }
+          if (result.verificationRequired) { challengeId=result.challengeId; verificationStage=true; document.querySelectorAll('#seen-auth-form .form-control').forEach(el=>{ if(el.id!=='verification-wrap') el.hidden=true; }); ageCheck.hidden=true; forgotNote.hidden=true; modeNote.textContent='Check your inbox for the SEEN verification code.'; verificationWrap.hidden=false; resendButton.hidden=false; submitLabel.textContent='VERIFY CODE'; toggleButton.hidden=true; showMessage(result.message || 'Enter the six-digit code sent to your email.',false); verificationCode.focus(); } else { window.SEEN_API.saveSession(result.token,result.user); window.showSeenLaunchSplash && window.showSeenLaunchSplash(); const legal=await window.SEEN_API.getAgreementStatus(); showMessage('Welcome to SEEN. Opening your account…', false); window.location.href = legal.accepted?'discover.html':'agreement.html'; }
         } catch (error) {
           showMessage(error.message || 'Could not sign in. Please try again.', true);
         } finally {

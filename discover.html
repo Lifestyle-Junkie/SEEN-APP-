@@ -223,10 +223,13 @@
     .discover-rewind-icon:focus-visible { outline:2px solid #c4b5fd;outline-offset:3px; }
 
     #discover-empty-state {
-      position:absolute; inset:0; z-index:150; border-radius:28px;
+      position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+      z-index:1500; width:min(calc(100vw - 28px),390px); min-height:230px;
+      border-radius:28px;
       background:radial-gradient(circle at 50% 30%,rgba(167,139,250,.17),transparent 48%),#09080f;
       display:flex; flex-direction:column; align-items:center; justify-content:center;
-      padding:28px; text-align:center; border:1px solid rgba(196,181,253,.18);
+      padding:30px 24px; text-align:center; border:1px solid rgba(196,181,253,.18); box-sizing:border-box;
+      box-shadow:0 22px 70px rgba(0,0,0,.48);
     }
     #discover-empty-state[hidden] { display:none !important; }
     .empty-deck-mark { width:54px;height:54px;border-radius:50%;display:grid;place-items:center;
@@ -1307,8 +1310,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
       if (!profiles.length) {
         renderProfile(null);
-        emptyDeck.querySelector('h2').textContent = 'You’re all caught up';
-        emptyDeck.querySelector('p').textContent = 'There are no new verified members to show right now. Check back when more people join SEEN.';
+        emptyDeck.querySelector('h2').textContent = 'No new verified members';
+        emptyDeck.querySelector('p').textContent = 'Check back when more people join SEEN.';
         resetDeckButton.hidden = false;
       } else {
         renderProfile(profiles[currentIndex] || profiles[0]);

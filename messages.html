@@ -36,7 +36,7 @@
       display: flex; align-items: center; justify-content: center;
       border: 2px solid #000;
     }
-    .delete-btn { color: #ff453a; font-weight: 700; display: none; cursor: pointer; font-size: 0.9rem; }
+    .delete-btn { color: #ff453a; font-weight: 700; display: none; cursor: pointer; font-size: 0.9rem; border:0; padding:0; background:transparent; font-family:inherit; }
     .search-bar { display: flex; align-items: center; background: rgba(255,255,255,0.08); padding: 0.8rem 1.2rem; border-radius: 18px; margin-bottom: 1.5rem; border: 1px solid rgba(255,255,255,0.05); }
     .search-bar input { flex: 1; background: transparent; border: none; color: #fff; outline: none; font-size: 1rem; }
     .chat-tile {
@@ -311,7 +311,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     <div class="content" id="mainContent">
       <div class="header-row">
         <span class="logo-text" id="headerLogo">Seen</span>
-        <span class="delete-btn" id="deleteBtn">Delete</span>
+        <button class="delete-btn" id="deleteBtn" type="button">Delete</button>
         <div class="flex gap-5">
           <span class="filter-btn" id="editToggle">Edit</span>
           <span class="filter-btn" onclick="toggleRequests(true)">
@@ -391,7 +391,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     </nav>
   </div>
 
-  <script src="api-config.js"></script>\n  <script src="api-client.js"></script>\n  <script>
+  <script src="api-config.js"></script>
+  <script src="api-client.js"></script>
+  <script>
     const REQUESTS_KEY = 'seen_chat_requests';
     const CHATS_KEY = 'seen_chats';
     const MATCHES_KEY = 'seen_demo_matches';
@@ -431,6 +433,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
 
     async function renderSavedChats() {
+      if (isEditing) { inboxRefreshPending = true; inboxRefreshGeneration++; return; }
+      const refreshGeneration = ++inboxRefreshGeneration;
       const tileWrapper = document.getElementById('tileWrapper');
       if (!tileWrapper) return;
 
@@ -438,6 +442,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       if (window.SEEN_API && window.SEEN_API.isConfigured() && window.SEEN_API.getToken()) {
         try {
           const result = await window.SEEN_API.getChatConversations();
+          if (isEditing || refreshGeneration !== inboxRefreshGeneration) {
+            if (isEditing) inboxRefreshPending = true;
+            return;
+          }
           const conversations = Array.isArray(result.conversations) ? result.conversations : [];
           tileWrapper.querySelectorAll('.chat-tile').forEach(tile => tile.remove());
           const syncStatus = document.getElementById('chatSyncStatus');
@@ -451,6 +459,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             tile.className = 'chat-tile';
             tile.dataset.href = href;
             tile.dataset.railway = 'true';
+            tile.dataset.conversationId = String(conversation.id);
+            tile.dataset.otherUserId = id;
+            tile.dataset.unreadCount = String(Number(conversation.unread_count) || 0);
             const inner = document.createElement('div');
             inner.className = 'chat-tile-inner';
             const selection = document.createElement('div');
@@ -569,6 +580,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const requestBadge = document.getElementById('requestBadge');
     const requestList = document.getElementById('requestList');
     let isEditing = false;
+    let inboxRefreshPending = false;
+    let inboxRefreshGeneration = 0;
 
     function updateBadge() {
       const count = getPendingRequests().length;
@@ -612,8 +625,13 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       const connected = await ensureMessagesRailwaySession();
       if (connected) {
         await renderSavedChats();
-        // Refresh server-backed conversations while the Messages page remains open.
-        window.setInterval(renderSavedChats, 5000);
+        // Live events refresh the inbox immediately; focus refreshes it after returning to the page.
+        let inboxRefreshTimer = null;
+        window.addEventListener('seen:chat-message', () => {
+          clearTimeout(inboxRefreshTimer);
+          inboxRefreshTimer = window.setTimeout(renderSavedChats, 120);
+        });
+        window.addEventListener('focus', renderSavedChats);
       } else {
         renderSavedChats();
       }
@@ -631,20 +649,84 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       isEditing = !isEditing;
       app.classList.toggle('is-editing', isEditing);
       editToggle.textContent = isEditing ? 'Cancel' : 'Edit';
+      editToggle.setAttribute('aria-pressed', String(isEditing));
       headerLogo.style.display = isEditing ? 'none' : 'block';
       deleteBtn.style.display = isEditing ? 'block' : 'none';
+      if (!isEditing && inboxRefreshPending) { inboxRefreshPending = false; void renderSavedChats(); }
     });
+
+    function removeLocalChatForTile(tile) {
+      const href=String(tile.dataset.href||'');
+      const query=href.includes('?')?href.slice(href.indexOf('?')+1):'';
+      const params=new URLSearchParams(query);
+      const id=String(tile.dataset.otherUserId||params.get('id')||'');
+      const name=String(tile.querySelector('.chat-name')?.textContent||params.get('name')||'').trim().toLowerCase();
+      [CHATS_KEY,MATCHES_KEY].forEach(key=>{
+        const remaining=readList(key).filter(item=>{
+          const itemId=String(item&&item.id||'');
+          const itemName=String(item&&item.name||'').trim().toLowerCase();
+          return !(id&&itemId===id) && !(name&&itemName===name);
+        });
+        writeList(key,remaining);
+      });
+    }
 
     document.addEventListener('click', event => {
       const tile = event.target.closest('.chat-tile');
       if (!tile) return;
-      if (isEditing) tile.classList.toggle('selected');
-      else window.location.href = tile.getAttribute('data-href');
+      if (isEditing) {
+        const selected=tile.classList.toggle('selected');
+        tile.setAttribute('aria-selected',String(selected));
+        return;
+      }
+      window.location.href = tile.getAttribute('data-href');
     });
 
-    if (deleteBtn) deleteBtn.addEventListener('click', () => {
-      document.querySelectorAll('.chat-tile.selected').forEach(tile => tile.remove());
-      editToggle.click();
+    if (deleteBtn) deleteBtn.addEventListener('click', async () => {
+      const selected = Array.from(document.querySelectorAll('.chat-tile.selected'));
+      if (!selected.length) {
+        deleteBtn.textContent='Select a chat first';
+        window.setTimeout(()=>{if(deleteBtn)deleteBtn.textContent='Delete';},1400);
+        return;
+      }
+      deleteBtn.disabled=true;
+      deleteBtn.textContent='Deleting…';
+      deleteBtn.style.opacity='0.55';
+      const failed = [];
+      for (const tile of selected) {
+        if (tile.dataset.railway === 'true' && tile.dataset.conversationId) {
+          try {
+            if (!window.SEEN_API || !SEEN_API.getToken()) throw new Error('Sign in again to delete this conversation.');
+            const deleted = await SEEN_API.deleteChatConversation(tile.dataset.conversationId);
+            if (!deleted || deleted.success !== true) throw new Error('SEEN did not confirm that this conversation was deleted.');
+            tile.remove();
+          } catch (error) {
+            failed.push(error.message || 'A conversation could not be deleted.');
+          }
+        } else {
+          removeLocalChatForTile(tile);
+          tile.remove();
+        }
+      }
+      deleteBtn.disabled=false;
+      deleteBtn.textContent='Delete';
+      deleteBtn.style.opacity='';
+      isEditing=false;
+      app.classList.remove('is-editing');
+      editToggle.textContent='Edit';
+      editToggle.setAttribute('aria-pressed','false');
+      headerLogo.style.display='block';
+      deleteBtn.style.display='none';
+      inboxRefreshPending=false;
+      // Confirm the persisted server state rather than relying only on removing DOM nodes.
+      await renderSavedChats();
+      const stillVisible = selected.some(tile => tile.dataset.railway === 'true' && tileWrapper.contains(tile));
+      if (stillVisible && !failed.length) failed.push('This conversation is still on the server inbox. Try again or check your connection.');
+      window.dispatchEvent(new Event('seen:unread-count-changed'));
+      if (failed.length) {
+        const status=document.getElementById('chatSyncStatus');
+        if(status){status.textContent=failed[0];status.style.display='block';}
+      }
     });
 
     function toggleRequests(show) {
