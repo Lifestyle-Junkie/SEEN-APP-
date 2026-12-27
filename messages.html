@@ -451,6 +451,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             tile.className = 'chat-tile';
             tile.dataset.href = href;
             tile.dataset.railway = 'true';
+            tile.dataset.conversationId = String(conversation.id);
+            tile.dataset.otherUserId = id;
+            tile.dataset.unreadCount = String(Number(conversation.unread_count) || 0);
             const inner = document.createElement('div');
             inner.className = 'chat-tile-inner';
             const selection = document.createElement('div');
@@ -612,8 +615,13 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       const connected = await ensureMessagesRailwaySession();
       if (connected) {
         await renderSavedChats();
-        // Refresh server-backed conversations while the Messages page remains open.
-        window.setInterval(renderSavedChats, 5000);
+        // Live events refresh the inbox immediately; focus refreshes it after returning to the page.
+        let inboxRefreshTimer = null;
+        window.addEventListener('seen:chat-message', () => {
+          clearTimeout(inboxRefreshTimer);
+          inboxRefreshTimer = window.setTimeout(renderSavedChats, 120);
+        });
+        window.addEventListener('focus', renderSavedChats);
       } else {
         renderSavedChats();
       }
@@ -642,9 +650,29 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       else window.location.href = tile.getAttribute('data-href');
     });
 
-    if (deleteBtn) deleteBtn.addEventListener('click', () => {
-      document.querySelectorAll('.chat-tile.selected').forEach(tile => tile.remove());
+    if (deleteBtn) deleteBtn.addEventListener('click', async () => {
+      const selected = Array.from(document.querySelectorAll('.chat-tile.selected'));
+      if (!selected.length) { editToggle.click(); return; }
+      deleteBtn.style.pointerEvents = 'none';
+      deleteBtn.style.opacity = '0.5';
+      const failed = [];
+      for (const tile of selected) {
+        if (tile.dataset.railway === 'true' && tile.dataset.conversationId && window.SEEN_API && SEEN_API.getToken()) {
+          try {
+            await SEEN_API.deleteChatConversation(tile.dataset.conversationId);
+            tile.remove();
+          } catch (error) {
+            failed.push(error.message || 'A conversation could not be deleted.');
+          }
+        } else {
+          tile.remove();
+        }
+      }
+      deleteBtn.style.pointerEvents = '';
+      deleteBtn.style.opacity = '';
       editToggle.click();
+      window.dispatchEvent(new Event('seen:unread-count-changed'));
+      if (failed.length) alert(failed[0]);
     });
 
     function toggleRequests(show) {
