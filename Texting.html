@@ -1090,6 +1090,89 @@ body{
   flex:0 0 auto!important;
 }
 
+
+/* iOS keyboard layout: reserve the header in the stable app frame, then
+   resize the scrollable thread/composer to the visual viewport above keyboard.
+   Do not rely on fixed positioning inside the chat's clipped parent. */
+@media(max-width:450px){
+  html,body{
+    height:100%!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  body{
+    display:block!important;
+    position:fixed!important;
+    inset:0!important;
+    width:100vw!important;
+    height:var(--seen-layout-height,100vh)!important;
+    min-height:0!important;
+    max-height:var(--seen-layout-height,100vh)!important;
+    padding:0!important;
+    margin:0!important;
+  }
+  .chat{
+    position:absolute!important;
+    inset:0!important;
+    width:100vw!important;
+    height:var(--seen-layout-height,100vh)!important;
+    min-height:0!important;
+    max-height:var(--seen-layout-height,100vh)!important;
+    max-width:none!important;
+    overflow:hidden!important;
+    display:flex!important;
+    flex-direction:column!important;
+    transform:none!important;
+  }
+  .chat-title{
+    position:absolute!important;
+    top:calc(env(safe-area-inset-top,0px) + 7px)!important;
+    left:10px!important;
+    right:10px!important;
+    width:auto!important;
+    height:76px!important;
+    min-height:76px!important;
+    max-height:76px!important;
+    flex:0 0 76px!important;
+    margin:0!important;
+    z-index:30!important;
+    transform:none!important;
+    display:flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    pointer-events:auto!important;
+  }
+  .messages{
+    position:absolute!important;
+    top:calc(env(safe-area-inset-top,0px) + 92px)!important;
+    left:0!important;
+    right:0!important;
+    bottom:calc(var(--seen-keyboard-inset,0px) + var(--seen-composer-height,76px) + env(safe-area-inset-bottom,0px) + 8px)!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    flex:none!important;
+    margin:0!important;
+    padding:12px 12px 8px!important;
+    box-sizing:border-box!important;
+    overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch!important;
+    scroll-padding-top:8px!important;
+    scroll-padding-bottom:8px!important;
+  }
+  .message-box{
+    position:absolute!important;
+    left:12px!important;
+    right:12px!important;
+    bottom:calc(var(--seen-keyboard-inset,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
+    width:auto!important;
+    z-index:25!important;
+    margin:0!important;
+    transform:none!important;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1265,6 +1348,9 @@ body{
     // Ignore small visual-viewport changes from browser chrome; only lift for a keyboard.
     const keyboardInset = covered > 110 ? Math.max(0, Math.round(covered)) : 0;
     root.style.setProperty('--seen-keyboard-inset', keyboardInset + 'px');
+    if (window.visualViewport && window.visualViewport.height > 0) {
+      root.style.setProperty('--seen-visual-height', Math.round(window.visualViewport.height) + 'px');
+    }
 
     // When the user was already at the latest message, keep that edge visible
     // as the keyboard reduces the available message viewport.
@@ -1300,6 +1386,7 @@ body{
   }
 
   root.style.setProperty('--seen-layout-height', Math.round(layoutHeight) + 'px');
+  root.style.setProperty('--seen-visual-height', Math.round(layoutHeight) + 'px');
   root.style.setProperty('--seen-keyboard-inset', '0px');
   window.addEventListener('resize', scheduleMeasure, {passive:true});
   window.addEventListener('orientationchange', () => {
@@ -1342,7 +1429,7 @@ body{
       }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
-    const CHAT_BUILD_ID = '20261228-0310-viewport-fixed-header';
+    const CHAT_BUILD_ID = '20261228-0415-ios-keyboard-viewport-layout';
     const urlParams = new URLSearchParams(window.location.search);
     // Updated build parameter forces WKWebView to fetch fresh Texting.html instead of a cached copy.
     if (urlParams.get('chatBuild') !== CHAT_BUILD_ID) urlParams.set('chatBuild', CHAT_BUILD_ID);
