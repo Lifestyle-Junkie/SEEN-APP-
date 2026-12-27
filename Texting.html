@@ -1002,7 +1002,7 @@
       // determines when a disconnected/backgrounded contact becomes Offline.
       contactPresencePollTimer = window.setInterval(() => {
         if (!document.hidden) void refreshContactPresence();
-      }, 3000);
+      }, 5000);
     }
 
     window.addEventListener('focus', () => { void refreshContactPresence(); });
@@ -2366,7 +2366,10 @@
     function startMiniGamesPolling() {
       if (miniGamesPollTimer) clearInterval(miniGamesPollTimer);
       miniGamesPollTimer = setInterval(() => {
-        if (railwayChatReady && railwayConversationId) refreshMiniGameState(false);
+        if (!document.hidden && miniGamesBackdrop?.classList.contains('is-open') &&
+            railwayChatReady && railwayConversationId) {
+          refreshMiniGameState(false);
+        }
       }, 3000);
       refreshMiniGameState(true);
     }
