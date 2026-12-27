@@ -566,24 +566,23 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
   }
 
+  function markActivityRead(notificationId) {
+    if (!notificationId) return;
+    const unread = readList(ACTIVITY_KEY).filter(id => String(id) !== String(notificationId));
+    if (writeList(ACTIVITY_KEY, unread)) {
+      window.dispatchEvent(new Event('seen:activity-unread-changed'));
+    }
+  }
+
   document.getElementById('meeting-check-notifications').addEventListener('click', event => {
+    const card = event.target.closest('.meet-check-card[data-notification-id]');
+    if (card) markActivityRead(card.dataset.notificationId);
     const button = event.target.closest('button[data-action]');
     if (!button) return;
     updateMeeting(button.dataset.meetingId, button.dataset.action);
   });
 
   renderMeetingNotifications();
-
-  // Mark the notifications visible on this page as read.
-  (function () {
-    const visibleIds = new Set(
-      Array.from(document.querySelectorAll('.notif-card[data-notification-id], .meet-check-card[data-notification-id]'))
-        .map(card => card.dataset.notificationId)
-        .filter(Boolean)
-    );
-    const stillUnread = readList(ACTIVITY_KEY).filter(id => !visibleIds.has(id));
-    writeList(ACTIVITY_KEY, stillUnread);
-  })();
 
   window.addEventListener('storage', event => {
     if (event.key === MEETINGS_KEY || event.key === null) renderMeetingNotifications();
