@@ -100,7 +100,7 @@ router.get('/profiles/:profileId/reviews', async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.profileId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
   const result = await pool.query(
-    `SELECT r.id,r.match_id,r.reviewer_id,r.rating,r.comment,r.created_at,
+    `SELECT r.id,r.reviewer_id,r.rating,r.comment,r.created_at,
             author.display_name AS author_name,author.avatar_url AS author_avatar,
             COALESCE(
               json_agg(json_build_object(
@@ -136,7 +136,6 @@ router.get('/profiles/:profileId/reviews', async (req, res) => {
     })));
     return {
       id: row.id,
-      matchId: row.match_id,
       reviewerId: row.reviewer_id,
       rating: row.rating,
       comment: row.comment,
@@ -231,7 +230,7 @@ router.post('/reviews', requireAuth, async (req, res) => {
       );
       if (reward.credited) pointsAwarded = 25;
     }
-    return { ...inserted.rows[0], matchId: match.id, subjectUserId: subjectId, media: media.rows, pointsAwarded };
+    return { ...inserted.rows[0], subjectUserId: subjectId, media: media.rows, pointsAwarded };
     });
   } catch (error) {
     if (error.code === '23505') return res.status(409).json({ error: 'You have already left a review for this meetup.' });
