@@ -242,7 +242,7 @@ router.post('/conversations/:id/read', async (req,res) => {
   return res.json({success:true,unreadCount:0});
 });
 
-router.delete('/conversations/:id', async (req,res) => {
+async function hideConversationForUser(req,res) {
   const parsed=z.string().uuid().safeParse(req.params.id);
   if(!parsed.success) return res.status(400).json({error:'Conversation ID is invalid.'});
   const ref=chatCollection.doc(parsed.data), conversation=await ref.get();
@@ -251,8 +251,12 @@ router.delete('/conversations/:id', async (req,res) => {
     hidden_for:FieldValue.arrayUnion(req.user.id),
     [`unread_counts.${req.user.id}`]:0
   });
-  return res.json({success:true});
-});
+  return res.json({success:true,hidden:true,conversationId:parsed.data});
+}
+
+router.delete('/conversations/:id', hideConversationForUser);
+// POST alias works consistently with the app's same-origin mobile web views.
+router.post('/conversations/:id/delete', hideConversationForUser);
 
 router.post('/conversations/:id/messages', async (req,res) => {
   const params=z.string().uuid().safeParse(req.params.id), body=z.object({body:z.string().trim().min(1).max(10000)}).strict().safeParse(req.body);
