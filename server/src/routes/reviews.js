@@ -50,13 +50,14 @@ router.post('/reviews/media/upload-url', requireAuth, async (req, res) => {
   const command = new PutObjectCommand({
     Bucket: config.S3_BUCKET,
     Key: key,
-    ContentType: parsed.data.mimeType
+    ContentType: parsed.data.mimeType,
+    ContentDisposition: 'inline'
   });
   const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 300 });
   return res.status(201).json({
     uploadUrl,
     objectKey: key,
-    requiredHeaders: { 'Content-Type': parsed.data.mimeType },
+    requiredHeaders: { 'Content-Type': parsed.data.mimeType, 'Content-Disposition': 'inline' },
     expiresIn: 300
   });
 });
@@ -84,7 +85,8 @@ router.post('/reviews/media/upload', requireAuth, express.raw({ type: Object.key
     Bucket: config.S3_BUCKET,
     Key: key,
     Body: req.body,
-    ContentType: mimeType
+    ContentType: mimeType,
+    ContentDisposition: 'inline'
   }));
   return res.status(201).json({
     objectKey: key,
@@ -125,7 +127,8 @@ router.get('/profiles/:profileId/reviews', async (req, res) => {
       url: s3 ? await getSignedUrl(s3, new GetObjectCommand({
         Bucket: config.S3_BUCKET,
         Key: item.objectKey,
-        ResponseContentType: item.mimeType
+        ResponseContentType: item.mimeType,
+        ResponseContentDisposition: 'inline'
       }), { expiresIn: 3600 }) : null,
       mediaType: item.mediaType,
       mimeType: item.mimeType,
