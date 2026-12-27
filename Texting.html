@@ -870,90 +870,33 @@
 }
 .message-time.message-time-personal{margin-left:auto!important;margin-right:14px!important;text-align:right!important}
 
-/* Keep the actual conversation structure simple: header is outside the clipped
-   chat panel, and the message view/composer share the remaining screen space. */
+
+/* iOS Home Screen PWA: size and position the whole chat using the live visual viewport. */
 @media(max-width:450px){
-  html,body{
-    width:100%!important;height:100%!important;min-height:0!important;
-    margin:0!important;padding:0!important;overflow:hidden!important;
-    overscroll-behavior:none!important;
-  }
-  body{
-    display:block!important;position:fixed!important;inset:0!important;
-    width:100vw!important;height:var(--seen-layout-height,100vh)!important;
-    min-height:0!important;max-height:var(--seen-layout-height,100vh)!important;
-  }
-  body > .seen-viewport-header{
-    position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 8px)!important;
-    left:11px!important;right:11px!important;width:auto!important;
-    height:76px!important;min-height:76px!important;max-height:76px!important;
-    margin:0!important;flex:none!important;display:flex!important;
-    z-index:2147483000!important;transform:none!important;contain:none!important;
-    visibility:visible!important;opacity:1!important;pointer-events:auto!important;
-    border:1px solid rgba(255,255,255,.17)!important;border-radius:23px!important;
-    background:linear-gradient(135deg,rgba(95,111,135,.46),rgba(38,48,64,.58))!important;
-    -webkit-backdrop-filter:blur(24px) saturate(165%)!important;
-    backdrop-filter:blur(24px) saturate(165%)!important;
-    box-shadow:0 8px 28px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.14)!important;
-  }
-  body > .seen-viewport-header .avatar,
-  body > .seen-viewport-header h1,
-  body > .seen-viewport-header h2,
-  body > .seen-viewport-header .chat-header-icons{
-    display:block!important;visibility:visible!important;opacity:1!important;
-  }
-  .chat{
-    position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:0!important;
-    width:100vw!important;height:var(--seen-layout-height,100vh)!important;
-    min-height:0!important;max-height:var(--seen-layout-height,100vh)!important;
-    max-width:none!important;margin:0!important;overflow:hidden!important;
-    display:block!important;transform:none!important;
-  }
-  .messages{
-    position:absolute!important;left:0!important;right:0!important;
-    top:calc(env(safe-area-inset-top,0px) + 96px)!important;
-    bottom:calc(var(--seen-keyboard-inset,0px) + 84px + env(safe-area-inset-bottom,0px))!important;
-    width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
-    margin:0!important;padding:8px 12px 8px!important;box-sizing:border-box!important;
-    overflow-x:hidden!important;overflow-y:auto!important;
-    -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
-    scroll-padding-top:8px!important;scroll-padding-bottom:8px!important;
-  }
-  .messages .messages-content{
-    display:flex!important;flex-direction:column!important;justify-content:flex-end!important;
-    align-items:stretch!important;min-height:100%!important;width:100%!important;
-    box-sizing:border-box!important;padding:12px 0 14px!important;
-  }
-  .messages .messages-content > .message{
-    float:none!important;clear:none!important;align-self:flex-start!important;flex:0 0 auto!important;
-  }
-  .messages .messages-content > .message.message-personal{align-self:flex-end!important}
-  .messages .messages-content > .message-time{align-self:flex-start!important;flex:0 0 auto!important}
-  .messages .messages-content > .message-time.message-time-personal{align-self:flex-end!important}
-  .messages .messages-content > .chat-match-divider{align-self:center!important;flex:0 0 auto!important}
-  .message-box{
-    position:absolute!important;left:12px!important;right:12px!important;
-    bottom:calc(var(--seen-keyboard-inset,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
-    width:auto!important;margin:0!important;padding:8px 8px 10px!important;
-    z-index:25!important;transform:none!important;flex:none!important;
-    border:0!important;background:transparent!important;box-shadow:none!important;
-  }
-  .message-box .message-input{font-size:16px!important;min-height:56px!important}
-  .meet-check-panel{
-    position:absolute!important;left:0!important;right:0!important;
-    bottom:calc(var(--seen-keyboard-inset,0px) + 84px + env(safe-area-inset-bottom,0px))!important;
-    z-index:28!important;max-height:42vh!important;
-  }
-  .chat:has(.meet-check-panel:not([hidden])) .messages{
-    bottom:calc(var(--seen-keyboard-inset,0px) + 84px + 42vh + env(safe-area-inset-bottom,0px))!important;
-  }
+ html,body{width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;overscroll-behavior:none!important}
+ body{display:block!important;position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:var(--seen-layout-height,100vh)!important;min-height:0!important;max-height:var(--seen-layout-height,100vh)!important}
+ .chat{position:absolute!important;left:0!important;right:0!important;top:var(--seen-visual-top,0px)!important;width:100vw!important;height:var(--seen-visual-height,100dvh)!important;min-height:0!important;max-height:var(--seen-visual-height,100dvh)!important;max-width:none!important;margin:0!important;overflow:hidden!important;display:block!important;transform:none!important;border-radius:0!important}
+ .chat-title{position:absolute!important;top:calc(env(safe-area-inset-top,0px) + 8px)!important;left:11px!important;right:11px!important;width:auto!important;height:76px!important;min-height:76px!important;max-height:76px!important;margin:0!important;display:flex!important;z-index:50!important;transform:none!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;border:1px solid rgba(255,255,255,.17)!important;border-radius:23px!important;background:linear-gradient(135deg,rgba(95,111,135,.46),rgba(38,48,64,.58))!important;-webkit-backdrop-filter:blur(24px) saturate(165%)!important;backdrop-filter:blur(24px) saturate(165%)!important;box-shadow:0 8px 28px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.14)!important}
+ .chat-title .avatar,.chat-title h1,.chat-title h2,.chat-header-icons{display:block!important;visibility:visible!important;opacity:1!important}
+ .messages{position:absolute!important;left:0!important;right:0!important;top:calc(env(safe-area-inset-top,0px) + 96px)!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:8px 12px!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;scroll-padding-top:8px!important;scroll-padding-bottom:8px!important}
+ .messages .messages-content{display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;min-height:100%!important;width:100%!important;box-sizing:border-box!important;padding:12px 0 14px!important}
+ .messages .messages-content>.message{float:none!important;clear:none!important;align-self:flex-start!important;flex:0 0 auto!important}
+ .messages .messages-content>.message.message-personal{align-self:flex-end!important}
+ .messages .messages-content>.message-time{align-self:flex-start!important;flex:0 0 auto!important}
+ .messages .messages-content>.message-time.message-time-personal{align-self:flex-end!important}
+ .messages .messages-content>.chat-match-divider{align-self:center!important;flex:0 0 auto!important}
+ .message-box{position:absolute!important;left:12px!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;width:auto!important;margin:0!important;padding:8px 8px 10px!important;z-index:25!important;transform:none!important;flex:none!important;border:0!important;background:transparent!important;box-shadow:none!important}
+ .message-box .message-input{font-size:16px!important;min-height:56px!important}
+ .meet-check-panel{position:absolute!important;left:0!important;right:0!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;z-index:28!important;max-height:42vh!important}
+ .chat:has(.meet-check-panel:not([hidden])) .messages{bottom:calc(84px + 42vh + env(safe-area-inset-bottom,0px))!important}
 }
 @media(prefers-reduced-motion:reduce){.message-box .message-input{transition:none!important}}
 
 </style>
 </head>
 <body>
-  <div class="chat-title seen-viewport-header">
+    <div class="chat">
+    <div class="chat-title">
       <a href="messages.html" class="back-btn"><i class="fas fa-chevron-left"></i></a>
       <h1><button type="button" id="contact-name" aria-haspopup="dialog" aria-controls="contact-profile-backdrop">Loading...</button></h1>
       <h2 class="contact-status status-offline" id="contact-status" aria-live="polite">
@@ -968,7 +911,7 @@
         </button>
       </div>
     </div>
-  <div class="chat">
+
     <div class="contact-profile-backdrop" id="contact-profile-backdrop" aria-hidden="true">
       <section class="contact-profile-card" role="dialog" aria-modal="true" aria-labelledby="contact-profile-name">
         <div class="contact-profile-photo">
@@ -1097,84 +1040,31 @@
 
   <script>
 (function(){
-  const root = document.documentElement;
-  const composeInput = document.querySelector('.message-box .message-input');
-  let frame = 0;
-  let isComposeFocused = false;
-  let layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
-  const messagesViewport = document.getElementById('chat-messages');
-  let keepMessagesAtBottomOnKeyboard = true;
-
-  function measureKeyboard(){
-    frame = 0;
-    if (!isComposeFocused) {
-      layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
-      root.style.setProperty('--seen-layout-height', Math.round(layoutHeight) + 'px');
-      root.style.setProperty('--seen-keyboard-inset', '0px');
-      return;
-    }
-
-    const viewport = window.visualViewport;
-    if (!viewport || !Number.isFinite(viewport.height)) {
-      root.style.setProperty('--seen-keyboard-inset', '0px');
-      return;
-    }
-
-    const visibleViewportBottom = (viewport.offsetTop || 0) + viewport.height;
-    const covered = Math.max(0, layoutHeight - visibleViewportBottom);
-    // Ignore small visual-viewport changes from browser chrome; only lift for a keyboard.
-    const keyboardInset = covered > 110 ? Math.max(0, Math.round(covered)) : 0;
-    root.style.setProperty('--seen-keyboard-inset', keyboardInset + 'px');
-    if (window.visualViewport && window.visualViewport.height > 0) {
-      root.style.setProperty('--seen-visual-height', Math.round(window.visualViewport.height) + 'px');
-    }
-
-    // When the user was already at the latest message, keep that edge visible
-    // as the keyboard reduces the available message viewport.
-    if (keyboardInset > 0 && keepMessagesAtBottomOnKeyboard && messagesViewport) {
-      requestAnimationFrame(() => {
-        if (isComposeFocused && keepMessagesAtBottomOnKeyboard) {
-          messagesViewport.scrollTop = messagesViewport.scrollHeight;
-        }
-      });
-    }
-  }
-
-  function scheduleMeasure(){
-    if (frame) return;
-    frame = requestAnimationFrame(measureKeyboard);
-  }
-
-  if (composeInput) {
-    composeInput.addEventListener('focus', () => {
-      if (messagesViewport) {
-        const distanceFromBottom = messagesViewport.scrollHeight - messagesViewport.clientHeight - messagesViewport.scrollTop;
-        keepMessagesAtBottomOnKeyboard = distanceFromBottom <= 96;
-      } else {
-        keepMessagesAtBottomOnKeyboard = true;
-      }
-      isComposeFocused = true;
-      scheduleMeasure();
-    });
-    composeInput.addEventListener('blur', () => {
-      isComposeFocused = false;
-      scheduleMeasure();
-    });
-  }
-
-  root.style.setProperty('--seen-layout-height', Math.round(layoutHeight) + 'px');
-  root.style.setProperty('--seen-visual-height', Math.round(layoutHeight) + 'px');
-  root.style.setProperty('--seen-keyboard-inset', '0px');
-  window.addEventListener('resize', scheduleMeasure, {passive:true});
-  window.addEventListener('orientationchange', () => {
-    isComposeFocused = false;
-    setTimeout(scheduleMeasure, 120);
-  }, {passive:true});
-
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', scheduleMeasure, {passive:true});
-    window.visualViewport.addEventListener('scroll', scheduleMeasure, {passive:true});
-  }
+ const root=document.documentElement,input=document.querySelector('.message-box .message-input'),messages=document.getElementById('chat-messages');
+ let frame=0,focused=false,layoutHeight=Math.max(window.innerHeight,document.documentElement.clientHeight||0),keepBottom=true;
+ function sync(){
+  frame=0;const vv=window.visualViewport;
+  if(!focused){layoutHeight=Math.max(window.innerHeight,document.documentElement.clientHeight||0);root.style.setProperty('--seen-layout-height',Math.round(layoutHeight)+'px');}
+  const top=vv&&Number.isFinite(vv.offsetTop)?Math.max(0,vv.offsetTop):0;
+  const height=vv&&Number.isFinite(vv.height)&&vv.height>0?vv.height:Math.max(1,window.innerHeight);
+  root.style.setProperty('--seen-visual-top',Math.round(top)+'px');
+  root.style.setProperty('--seen-visual-height',Math.round(height)+'px');
+  if(focused&&keepBottom&&messages)requestAnimationFrame(()=>{if(focused&&keepBottom)messages.scrollTop=messages.scrollHeight;});
+ }
+ function schedule(){if(!frame)frame=requestAnimationFrame(sync);}
+ if(input){
+  input.addEventListener('focus',()=>{
+   if(messages){const gap=messages.scrollHeight-messages.clientHeight-messages.scrollTop;keepBottom=gap<=96;}else keepBottom=true;
+   focused=true;schedule();setTimeout(schedule,80);setTimeout(schedule,220);setTimeout(schedule,420);
+  });
+  input.addEventListener('blur',()=>{focused=false;schedule();setTimeout(schedule,120);});
+ }
+ root.style.setProperty('--seen-layout-height',Math.round(layoutHeight)+'px');
+ root.style.setProperty('--seen-visual-top','0px');
+ root.style.setProperty('--seen-visual-height',Math.round(layoutHeight)+'px');
+ window.addEventListener('resize',schedule,{passive:true});
+ window.addEventListener('orientationchange',()=>{focused=false;setTimeout(()=>{layoutHeight=Math.max(window.innerHeight,document.documentElement.clientHeight||0);schedule();},180);},{passive:true});
+ if(window.visualViewport){window.visualViewport.addEventListener('resize',schedule,{passive:true});window.visualViewport.addEventListener('scroll',schedule,{passive:true});}
 })();
 </script>
 <script>
@@ -1206,7 +1096,7 @@
       }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
-    const CHAT_BUILD_ID = '20261228-0515-header-portal';
+    const CHAT_BUILD_ID = '20261228-0615-live-visual-viewport';
     const urlParams = new URLSearchParams(window.location.search);
     // Updated build parameter forces WKWebView to fetch fresh Texting.html instead of a cached copy.
     if (urlParams.get('chatBuild') !== CHAT_BUILD_ID) urlParams.set('chatBuild', CHAT_BUILD_ID);
