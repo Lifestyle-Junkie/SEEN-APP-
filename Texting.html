@@ -2119,7 +2119,7 @@
       $divider.find('time').attr('datetime', date.toISOString()).text('Matched ' + dateLabel + ' · ' + timeLabel);
       return true;
     }
-    const renderedChatMessageIds = new Set();
+    
     function renderStoredMessage(message) {
       if (!message) return false;
       const messageId = String(message.id || '');
