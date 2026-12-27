@@ -383,7 +383,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       catch (error) { console.warn('Could not save ' + key, error); return false; }
     }
 
-local request loader    function chatHref(chat) {
+    function chatHref(chat) {
       return 'Texting.html?id=' + encodeURIComponent(chat.id || chat.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')) +
         '&name=' + encodeURIComponent(chat.name);
     }
@@ -504,7 +504,7 @@ local request loader    function chatHref(chat) {
       });
     }
 
-prototype match saver    const editToggle = document.getElementById('editToggle');
+    const editToggle = document.getElementById('editToggle');
     const deleteBtn = document.getElementById('deleteBtn');
     const headerLogo = document.getElementById('headerLogo');
     const app = document.getElementById('app');
