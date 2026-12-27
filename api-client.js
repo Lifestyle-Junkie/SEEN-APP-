@@ -491,3 +491,53 @@
 })();
 
 })();
+
+
+/**
+ * One shared heartbeat across every SEEN page that includes api-client.js.
+ * A member is considered online while a foreground page has checked in
+ * within the backend's 75-second presence window.
+ */
+(function initSeenPresenceRuntime() {
+  let heartbeatTimer = null;
+  let heartbeatInFlight = false;
+
+  async function sendHeartbeat() {
+    if (document.hidden || heartbeatInFlight || !window.SEEN_API ||
+        !SEEN_API.isConfigured() || !SEEN_API.getToken()) return;
+    heartbeatInFlight = true;
+    try {
+      await SEEN_API.heartbeatPresence();
+    } catch (error) {
+      // A missed heartbeat naturally ages into Offline; don't interrupt the app.
+      if (error.status !== 401) console.warn('SEEN presence heartbeat missed:', error.message);
+    } finally {
+      heartbeatInFlight = false;
+    }
+  }
+
+  function restartHeartbeat() {
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+    if (!window.SEEN_API || !SEEN_API.isConfigured() || !SEEN_API.getToken()) return;
+    if (!document.hidden) void sendHeartbeat();
+    heartbeatTimer = window.setInterval(() => {
+      if (!document.hidden) void sendHeartbeat();
+    }, 25000);
+  }
+
+  window.addEventListener('seen:session-updated', restartHeartbeat);
+  window.addEventListener('storage', event => {
+    if (event.key === 'seen_api_token' || event.key === null) restartHeartbeat();
+  });
+  window.addEventListener('focus', () => { void sendHeartbeat(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void sendHeartbeat();
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', restartHeartbeat, { once: true });
+  } else {
+    restartHeartbeat();
+  }
+})();
