@@ -611,7 +611,16 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           renderPendingRequests(incoming);
         } catch (error) {
           console.error('Could not refresh incoming connection requests:', error);
-          renderPendingRequests([], 'Connection requests could not be loaded. Pull to refresh or try again.');
+          // A temporary network error must not erase the last confirmed request count.
+          if (!pendingMemberRequests.length) {
+            const empty = document.getElementById('requestsEmptyState');
+            if (empty) {
+              empty.textContent = 'Connection requests could not be loaded. Try again in a moment.';
+              empty.hidden = false;
+            }
+          } else {
+            updateBadge(pendingMemberRequests.length);
+          }
         }
       })().finally(() => { requestRefreshPromise = null; });
       return requestRefreshPromise;
