@@ -360,3 +360,96 @@ body.seen-light #filter-result-count{color:#c64d80!important}
 body.seen-light .search-bar{background:#fff!important;border-color:#efc4d3!important}
 body.seen-light .presence-badge{background:rgba(255,255,255,.94)!important;color:#49343e!important;border-color:#f0c8d7!important}
 body.seen-light .seen-splash-orbit{border-color:rgba(230,93,145,.42)!important}
+
+/* Light-mode page-specific fixes requested after visual QA. */
+body.seen-light .notif-card,
+body.seen-light .member-like-card,
+body.seen-light .meet-check-card{
+ background:linear-gradient(145deg,#fff 0%,#fff3f8 100%)!important;
+ color:#33232b!important;
+ border:1px solid #f0bfd1!important;
+ box-shadow:0 7px 22px rgba(190,92,132,.09)!important;
+}
+body.seen-light .notif-avatar{border-color:#efb6cb!important;box-shadow:0 0 0 3px #fff0f5!important}
+body.seen-light .notif-name,
+body.seen-light .meet-check-card .meet-heading{color:#33232b!important}
+body.seen-light .notif-text,
+body.seen-light .meet-check-card .meet-copy{color:#806c75!important}
+body.seen-light .notif-time,
+body.seen-light .request-status{color:#a58e98!important}
+body.seen-light .request-accept,
+body.seen-light .meet-check-actions button,
+body.seen-light .meet-check-actions a{
+ background:linear-gradient(115deg,#ed83a9,#df5c91)!important;
+ color:#fff!important;border:1px solid #df5c91!important;box-shadow:none!important;
+}
+body.seen-light .request-decline,
+body.seen-light .meet-check-actions button[data-action="decline"]{
+ background:#fff0f5!important;color:#c64d80!important;border:1px solid #f1c5d5!important;
+}
+body.seen-light .request-empty{color:#806c75!important}
+body.seen-light .request-status{color:#a55b78!important}
+body.seen-light #requestOverlay{
+ background:rgba(255,247,250,.98)!important;color:#33232b!important;
+}
+body.seen-light .request-card{
+ background:#fff!important;color:#33232b!important;
+ border:1px solid #f1d1dd!important;box-shadow:0 6px 20px rgba(190,92,132,.08)!important;
+}
+body.seen-light .requests-empty-state{color:#806c75!important}
+body.seen-light #requestBadge{
+ background:#df5d92!important;color:#fff!important;border-color:#fff!important;
+}
+body.seen-light .filter-btn{color:#c64d80!important}
+body.seen-light .chat-tile{
+ background:linear-gradient(115deg,#ffe0eb,#f5a9c4,#e65d91,#f9c5d8,#ffe0eb)!important;
+ background-size:260% 260%!important;
+ animation:seenPinkCardBorder 8s ease-in-out infinite!important;
+ border:1px solid #f0bfd1!important;
+ box-shadow:0 7px 20px rgba(190,92,132,.13)!important;
+}
+body.seen-light .chat-tile-inner{
+ background:linear-gradient(145deg,#fff 0%,#fff7fa 100%)!important;
+ border:1px solid #fff!important;color:#33232b!important;
+}
+body.seen-light .chat-tile .avatar{
+ border:2px solid #f2c5d6!important;box-shadow:0 0 0 3px #fff0f5!important;
+}
+body.seen-light .chat-name{color:#33232b!important}
+body.seen-light .chat-preview{color:#806c75!important}
+body.seen-light .selection-circle{border-color:#efb6cb!important}
+body.seen-light .selected .selection-circle{
+ background:#df5d92!important;border-color:#df5d92!important;
+}
+body.seen-light .header-row h1,
+body.seen-light .header-row h2{color:#33232b!important}
+body.seen-light .nav-bar{
+ background:rgba(255,255,255,.98)!important;
+ border-top:1px solid #f2d2de!important;
+ box-shadow:0 -8px 25px rgba(194,100,139,.10)!important;
+}
+body.seen-light .nav-bar .button-container,
+body.seen-light .nav-bar .button-row{
+ background:transparent!important;
+}
+body.seen-light .nav-bar .button-container>.button,
+body.seen-light .nav-bar .button-container>button,
+body.seen-light .nav-bar .button-container>a,
+body.seen-light .nav-bar .button-row>.button,
+body.seen-light .nav-bar .button-row>button,
+body.seen-light .nav-bar .button-row>a{
+ background:#fff0f5!important;
+ border:1px solid #f2cada!important;
+ border-radius:22px!important;
+ color:#c64d80!important;
+ box-shadow:none!important;
+}
+body.seen-light .nav-bar .active-nav,
+body.seen-light .nav-bar .button.active,
+body.seen-light .nav-bar .nav-btn.active{
+ background:#f8d9e5!important;
+ border:1px solid #eeb3ca!important;
+ color:#bd4277!important;
+ box-shadow:0 3px 12px rgba(214,83,137,.12)!important;
+}
+body.seen-light .nav-bar .home-indicator{background:#33232b!important}
