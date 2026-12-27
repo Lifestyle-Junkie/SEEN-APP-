@@ -1144,12 +1144,8 @@
       }
     }
 
-    function syncProfilePresence(isOnline) {
-      profileStatus.classList.toggle('status-online', isOnline);
-      profileStatus.classList.toggle('status-offline', !isOnline);
-      profileStatusText.textContent = isOnline ? 'Online now' : 'Offline';
-    }
-    syncProfilePresence(presenceIsOnline);
+    // Presence is rendered by renderContactStatus() and refreshed from the SEEN API.
+    // Do not call the removed prototype presenceIsOnline variable during chat startup.
 
     let profileReturnFocus = document.getElementById('contact-name');
     let contactReviewLoadToken = 0;
