@@ -941,7 +941,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         if (!conversationId) throw new Error('The match was saved, but the chat could not be opened.');
         window.location.href = 'Texting.html?id=' + encodeURIComponent(profile.id) +
           '&name=' + encodeURIComponent(profile.name) +
-          '&conversationId=' + encodeURIComponent(conversationId);
+          '&conversationId=' + encodeURIComponent(conversationId) + '&chatBuild=20261228-0015-sticky-contact-header';
         return;
       } catch (error) {
         alert("It's a match! Open Messages to start your conversation.");
