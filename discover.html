@@ -1176,7 +1176,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       avatar: profile.image,
       photos: Array.isArray(profile.photos) && profile.photos.length ? profile.photos.slice() : [profile.image],
       preview: 'You matched! Say hello 👋',
-      href: 'Texting.html?id=' + encodeURIComponent(profile.id) + '&name=' + encodeURIComponent(profile.name) + '&chatBuild=20261228-0015-sticky-contact-header',
+      href: 'Texting.html?id=' + encodeURIComponent(profile.id) + '&name=' + encodeURIComponent(profile.name) + '&chatBuild=20261228-0115-fixed-contact-header',
       demo: true
     };
 
@@ -1257,7 +1257,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         window.setTimeout(() => {
           window.location.href = 'Texting.html?id=' + encodeURIComponent(profile.id) +
             '&name=' + encodeURIComponent(profile.name) +
-            '&conversationId=' + encodeURIComponent(conversationId) + '&chatBuild=20261228-0015-sticky-contact-header';
+            '&conversationId=' + encodeURIComponent(conversationId) + '&chatBuild=20261228-0115-fixed-contact-header';
         },320);
       } catch (error) {
         showToast("It's a match! Open Messages to start your conversation.");
