@@ -695,7 +695,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         if (tile.dataset.railway === 'true' && tile.dataset.conversationId) {
           try {
             if (!window.SEEN_API || !SEEN_API.getToken()) throw new Error('Sign in again to delete this conversation.');
-            await SEEN_API.deleteChatConversation(tile.dataset.conversationId);
+            const deleted = await SEEN_API.deleteChatConversation(tile.dataset.conversationId);
+            if (!deleted || deleted.success !== true) throw new Error('SEEN did not confirm that this conversation was deleted.');
             tile.remove();
           } catch (error) {
             failed.push(error.message || 'A conversation could not be deleted.');
@@ -717,6 +718,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       inboxRefreshPending=false;
       // Confirm the persisted server state rather than relying only on removing DOM nodes.
       await renderSavedChats();
+      const stillVisible = selected.some(tile => tile.dataset.railway === 'true' && tileWrapper.contains(tile));
+      if (stillVisible && !failed.length) failed.push('This conversation is still on the server inbox. Try again or check your connection.');
       window.dispatchEvent(new Event('seen:unread-count-changed'));
       if (failed.length) {
         const status=document.getElementById('chatSyncStatus');
