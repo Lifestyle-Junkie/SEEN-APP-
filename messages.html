@@ -316,7 +316,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <span class="filter-btn" id="editToggle">Edit</span>
           <span class="filter-btn" onclick="toggleRequests(true)">
             Requests
-            <div id="requestBadge">2</div>
+            <div id="requestBadge" hidden></div>
           </span>
         </div>
       </div>
@@ -332,35 +332,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         <span class="filter-btn" onclick="toggleRequests(false)">Done</span>
       </div>
     
-      <div id="requestList">
-        <div class="request-card" id="req-leo" data-request-id="leo" data-name="Leo" data-avatar="https://i.pravatar.cc/150?u=leo" data-preview="Hey, let's catch up!">
-          <div class="flex items-center min-w-0 overflow-hidden">
-            <img class="avatar" src="https://i.pravatar.cc/150?u=leo" style="width: 45px; height: 45px; flex-shrink: 0;">
-            <div class="min-w-0 overflow-hidden">
-              <div class="font-bold">LeoWithAVeryLongNameThatTestsTheLimits</div>
-              <div class="text-xs text-gray-400">Wants to chat – this description is intentionally long to verify containment</div>
-            </div>
-          </div>
-          <div class="flex gap-2 flex-shrink-0">
-            <button class="action-btn deny" onclick="handleRequest('leo', 'deny')">Deny</button>
-            <button class="action-btn approve" onclick="handleRequest('leo', 'approve', 'Leo', 'Hey, let\'s catch up!')">Approve</button>
-          </div>
-        </div>
-        <div class="request-card" id="req-lily" data-request-id="lily" data-name="Lily" data-avatar="https://i.pravatar.cc/150?u=lily" data-preview="Did you see the news?">
-          <div class="flex items-center min-w-0 overflow-hidden">
-            <img class="avatar" src="https://i.pravatar.cc/150?u=lily" style="width: 45px; height: 45px; flex-shrink: 0;">
-            <div class="min-w-0 overflow-hidden">
-              <div class="font-bold">LilySuperLongNameForTestingMobileBubbleFit</div>
-              <div class="text-xs text-gray-400">Wants to chat – another very long line to make sure nothing overflows</div>
-            </div>
-          </div>
-          <div class="flex gap-2 flex-shrink-0">
-            <button class="action-btn deny" onclick="handleRequest('lily', 'deny')">Deny</button>
-            <button class="action-btn approve" onclick="handleRequest('lily', 'approve', 'Lily', 'Did you see the news?')">Approve</button>
-          </div>
-        </div>
+      <div id="requestList" aria-live="polite">
+        <p class="requests-empty-state">Loading connection requests…</p>
       </div>
-      <p id="requestsEmptyState" class="requests-empty-state" hidden>No pending requests right now.</p>
+      <p id="requestsEmptyState" class="requests-empty-state" hidden>No pending connection requests.</p>
     </div>
     <nav class="nav-bar">
       <div class="button-row">
@@ -394,9 +369,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   <script src="api-config.js"></script>
   <script src="api-client.js"></script>
   <script>
-    const REQUESTS_KEY = 'seen_chat_requests';
     const CHATS_KEY = 'seen_chats';
-    const MATCHES_KEY = 'seen_demo_matches';
 
     function readList(key) {
       try {
@@ -409,25 +382,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       catch (error) { console.warn('Could not save ' + key, error); return false; }
     }
 
-    function getPendingRequests() {
-      const saved = localStorage.getItem(REQUESTS_KEY);
-      if (saved !== null) {
-        try {
-          const parsed = JSON.parse(saved);
-          return Array.isArray(parsed) ? parsed : [];
-        } catch (error) { return []; }
-      }
-      const initialRequests = Array.from(document.querySelectorAll('.request-card')).map(card => ({
-        id: card.dataset.requestId,
-        name: card.dataset.name,
-        avatar: card.dataset.avatar,
-        preview: card.dataset.preview
-      })).filter(request => request.id);
-      writeList(REQUESTS_KEY, initialRequests);
-      return initialRequests;
-    }
-
-    function chatHref(chat) {
+local request loader    function chatHref(chat) {
       return 'Texting.html?id=' + encodeURIComponent(chat.id || chat.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')) +
         '&name=' + encodeURIComponent(chat.name);
     }
@@ -548,31 +503,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       });
     }
 
-    function saveAcceptedMatch(id, name, msg, avatar) {
-      const safeId = String(id || name.toLowerCase().replace(/[^a-z0-9]+/g,'-'));
-      const chat = {
-        id: safeId,
-        name: name,
-        avatar: avatar || ('https://i.pravatar.cc/500?u=' + encodeURIComponent(safeId)),
-        preview: msg || 'You matched! Say hello 👋',
-        href: 'Texting.html?id=' + encodeURIComponent(safeId) + '&name=' + encodeURIComponent(name),
-        demo: true
-      };
-      const chats = readList(CHATS_KEY);
-      const existing = chats.findIndex(item => String(item.id || item.name) === safeId);
-      if (existing >= 0) chats[existing] = {...chats[existing], ...chat};
-      else chats.unshift(chat);
-      writeList(CHATS_KEY, chats);
-
-      const matches = readList(MATCHES_KEY);
-      if (!matches.some(item => String(item.id) === safeId)) {
-        matches.unshift({...chat, createdAt: new Date().toISOString()});
-        writeList(MATCHES_KEY, matches);
-      }
-      return chat;
-    }
-
-    const editToggle = document.getElementById('editToggle');
+prototype match saver    const editToggle = document.getElementById('editToggle');
     const deleteBtn = document.getElementById('deleteBtn');
     const headerLogo = document.getElementById('headerLogo');
     const app = document.getElementById('app');
@@ -582,21 +513,136 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     let isEditing = false;
     let inboxRefreshPending = false;
     let inboxRefreshGeneration = 0;
+    let pendingMemberRequests = [];
+    let requestRefreshPromise = null;
 
-    function updateBadge() {
-      const count = getPendingRequests().length;
-      requestBadge.textContent = count > 9 ? '9+' : String(count);
-      requestBadge.style.display = count > 0 ? 'flex' : 'none';
+    function updateBadge(count = pendingMemberRequests.length) {
+      const safeCount = Math.max(0, Number(count) || 0);
+      requestBadge.textContent = safeCount > 9 ? '9+' : String(safeCount);
+      requestBadge.hidden = safeCount === 0;
       const emptyState = document.getElementById('requestsEmptyState');
-      if (emptyState) emptyState.hidden = count > 0;
+      if (emptyState) emptyState.hidden = safeCount > 0;
     }
 
-    function syncRequestCards() {
-      const pendingIds = new Set(getPendingRequests().map(request => String(request.id)));
-      document.querySelectorAll('.request-card').forEach(card => {
-        if (!pendingIds.has(String(card.dataset.requestId))) card.remove();
+    function renderPendingRequests(items, emptyMessage = 'No pending connection requests.') {
+      pendingMemberRequests = Array.isArray(items) ? items : [];
+      requestList.innerHTML = '';
+      if (!pendingMemberRequests.length) {
+        const empty = document.getElementById('requestsEmptyState');
+        if (empty) {
+          empty.textContent = emptyMessage;
+          empty.hidden = false;
+        }
+        updateBadge(0);
+        return;
+      }
+
+      const empty = document.getElementById('requestsEmptyState');
+      if (empty) empty.hidden = true;
+
+      pendingMemberRequests.forEach(match => {
+        const card = document.createElement('div');
+        card.className = 'request-card';
+        card.id = 'req-' + match.id;
+        card.dataset.requestId = String(match.id);
+
+        const identity = document.createElement('div');
+        identity.className = 'flex items-center min-w-0 overflow-hidden';
+        const avatar = document.createElement('img');
+        avatar.className = 'avatar';
+        avatar.style.cssText = 'width:45px;height:45px;flex-shrink:0;object-fit:cover;';
+        avatar.alt = '';
+        if (typeof match.avatar_url === 'string' && /^https:\/\//i.test(match.avatar_url)) {
+          avatar.src = match.avatar_url;
+        } else {
+          avatar.hidden = true;
+        }
+
+        const copy = document.createElement('div');
+        copy.className = 'min-w-0 overflow-hidden';
+        const name = document.createElement('div');
+        name.className = 'font-bold';
+        name.textContent = match.display_name || match.username || 'SEEN member';
+        const description = document.createElement('div');
+        description.className = 'text-xs text-gray-400';
+        description.textContent = 'Liked your profile and wants to connect.';
+        copy.append(name, description);
+        identity.append(avatar, copy);
+
+        const actions = document.createElement('div');
+        actions.className = 'flex gap-2 flex-shrink-0';
+        const decline = document.createElement('button');
+        decline.type = 'button';
+        decline.className = 'action-btn deny';
+        decline.textContent = 'Decline';
+        decline.dataset.requestAction = 'decline';
+        const accept = document.createElement('button');
+        accept.type = 'button';
+        accept.className = 'action-btn approve';
+        accept.textContent = 'Accept';
+        accept.dataset.requestAction = 'accept';
+        actions.append(decline, accept);
+        card.append(identity, actions);
+        requestList.appendChild(card);
+
+        actions.addEventListener('click', event => {
+          const button = event.target.closest('button[data-request-action]');
+          if (button) void handleRequest(match.id, button.dataset.requestAction);
+        });
       });
-      updateBadge();
+
+      updateBadge(pendingMemberRequests.length);
+    }
+
+    async function refreshPendingRequests() {
+      if (requestRefreshPromise) return requestRefreshPromise;
+      requestRefreshPromise = (async () => {
+        if (!window.SEEN_API || !SEEN_API.isConfigured() || !SEEN_API.getToken()) {
+          renderPendingRequests([], 'Sign in to view connection requests.');
+          return;
+        }
+        try {
+          const result = await SEEN_API.getMatches();
+          const all = Array.isArray(result.matches) ? result.matches : [];
+          const incoming = all
+            .filter(match => match.status === 'pending' && match.direction === 'incoming')
+            .sort((a,b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
+          renderPendingRequests(incoming);
+        } catch (error) {
+          console.error('Could not refresh incoming connection requests:', error);
+          renderPendingRequests([], 'Connection requests could not be loaded. Pull to refresh or try again.');
+        }
+      })().finally(() => { requestRefreshPromise = null; });
+      return requestRefreshPromise;
+    }
+
+    async function handleRequest(matchId, action) {
+      const match = pendingMemberRequests.find(item => String(item.id) === String(matchId));
+      if (!match || !window.SEEN_API) return;
+      const card = document.getElementById('req-' + matchId);
+      card?.querySelectorAll('button').forEach(button => { button.disabled = true; });
+      try {
+        if (action === 'decline') {
+          await SEEN_API.rejectMatch(matchId);
+          await refreshPendingRequests();
+          return;
+        }
+        await SEEN_API.acceptMatch(matchId);
+        const conversation = await SEEN_API.createChatConversation(match.member_id);
+        const conversationId = conversation?.conversation?.id;
+        await Promise.all([refreshPendingRequests(), renderSavedChats()]);
+        if (!conversationId) {
+          alert('The request was accepted. Open Messages to start the conversation.');
+          return;
+        }
+        window.location.href = 'Texting.html?id=' + encodeURIComponent(match.member_id) +
+          '&name=' + encodeURIComponent(match.display_name || match.username || 'SEEN member') +
+          '&conversationId=' + encodeURIComponent(conversationId);
+      } catch (error) {
+        console.error('Could not update connection request:', error);
+        await refreshPendingRequests();
+        alert(error.message || 'That connection request could not be updated. Please try again.');
+      }
     }
 
     async function ensureMessagesRailwaySession() {
@@ -623,26 +669,24 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
     (async function loadMessagesPage() {
       const connected = await ensureMessagesRailwaySession();
+      await Promise.all([renderSavedChats(), refreshPendingRequests()]);
       if (connected) {
-        await renderSavedChats();
-        // Live events refresh the inbox immediately; focus refreshes it after returning to the page.
+        // Refresh the inbox and actionable requests when messages change or the page is revisited.
         let inboxRefreshTimer = null;
         window.addEventListener('seen:chat-message', () => {
           clearTimeout(inboxRefreshTimer);
           inboxRefreshTimer = window.setTimeout(renderSavedChats, 120);
         });
-        window.addEventListener('focus', renderSavedChats);
-      } else {
-        renderSavedChats();
+        window.addEventListener('focus', () => {
+          void renderSavedChats();
+          void refreshPendingRequests();
+        });
+        window.setInterval(refreshPendingRequests, 10000);
       }
-      syncRequestCards();
     })();
 
     window.addEventListener('storage', function (event) {
-      if ([REQUESTS_KEY, CHATS_KEY].includes(event.key) || event.key === null) {
-        renderSavedChats();
-        syncRequestCards();
-      }
+      if (event.key === CHATS_KEY || event.key === null) renderSavedChats();
     });
 
     if (editToggle) editToggle.addEventListener('click', () => {
@@ -731,35 +775,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
     function toggleRequests(show) {
       document.getElementById('requestOverlay').style.display = show ? 'flex' : 'none';
-    }
-
-    function handleRequest(id, action, name, msg) {
-      const request = getPendingRequests().find(item => String(item.id) === String(id));
-      const card = document.getElementById('req-' + id);
-      if (!request && !card) return;
-
-      const requestName = name || (request && request.name) || (card && card.dataset.name) || 'New match';
-      const requestAvatar = (request && request.avatar) || (card && card.dataset.avatar) || ('https://i.pravatar.cc/500?u=' + id);
-      const requestMessage = msg || (request && request.preview) || 'You matched! Say hello 👋';
-      writeList(REQUESTS_KEY, getPendingRequests().filter(item => String(item.id) !== String(id)));
-      updateBadge();
-
-      if (card) {
-        card.style.opacity = '0';
-        card.style.pointerEvents = 'none';
-      }
-
-      if (action === 'approve') {
-        const match = saveAcceptedMatch(id, requestName, requestMessage, requestAvatar);
-        renderSavedChats();
-        toggleRequests(false);
-        window.setTimeout(() => {
-          window.location.href = match.href;
-        }, 260);
-      } else if (card) {
-        window.setTimeout(() => card.remove(), 250);
-        updateBadge();
-      }
+      if (show) void refreshPendingRequests();
     }
 
     const searchInput = document.getElementById('searchInput');
