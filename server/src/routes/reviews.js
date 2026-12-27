@@ -117,12 +117,10 @@ router.get('/profiles/:profileId/reviews', async (req, res) => {
     [parsed.data]
   );
   const reviews = await Promise.all(result.rows.map(async row => {
-    // Earlier recorder builds saved 5-byte WebM headers without audio frames.
-    // Omit those damaged voice records instead of showing a player that can only fail.
-    const validMedia = (row.media || []).filter(item =>
-      item.mediaType !== 'voice' || Number(item.sizeBytes) >= 512
-    );
-    const media = await Promise.all(validMedia.map(async item => ({
+    // Keep review voice attachments visible even when an older recording is damaged.
+    // Mark tiny header-only files unavailable instead of silently hiding the attachment.
+    const media = await Promise.all((row.media || []).map(async item => ({
+      unavailable: item.mediaType === 'voice' && Number(item.sizeBytes) < 512,
       id: item.id,
       url: s3 ? await getSignedUrl(s3, new GetObjectCommand({
         Bucket: config.S3_BUCKET,
