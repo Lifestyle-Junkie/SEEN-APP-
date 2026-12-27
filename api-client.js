@@ -202,6 +202,7 @@
     getMeetingCheck: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/meeting-checks'),
     createMeetingCheck: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/meeting-checks',{method:'POST'}),
     confirmMeeting: (matchId, confirmed) => request('/api/matches/' + encodeURIComponent(matchId) + '/meeting-confirmation',{method:'POST',body:JSON.stringify({confirmed})}),
+    getMatchReviewStatus: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/reviews/status'),
     acceptMatch: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/accept',{method:'POST'}),
     rejectMatch: matchId => request('/api/matches/' + encodeURIComponent(matchId) + '/reject',{method:'POST'}),
     getProfile: id => request('/api/profiles/' + encodeURIComponent(id)),
