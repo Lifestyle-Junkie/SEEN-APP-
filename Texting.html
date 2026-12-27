@@ -929,6 +929,46 @@ body{
   .chat-title{flex:0 0 76px!important}
   .message-box .message-input{font-size:16px!important}
 }
+
+/* Keep the contact identity visible when the iOS keyboard is open. */
+.chat{position:fixed!important;overflow:hidden!important}
+.chat-title{
+  position:absolute!important;
+  top:calc(env(safe-area-inset-top,0px) + 8px)!important;
+  left:11px!important;
+  right:11px!important;
+  width:auto!important;
+  height:76px!important;
+  min-height:76px!important;
+  max-height:76px!important;
+  margin:0!important;
+  flex:none!important;
+  z-index:15!important;
+  transform:none!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+}
+.messages{
+  position:relative!important;
+  flex:1 1 0!important;
+  min-height:0!important;
+  padding-top:calc(env(safe-area-inset-top,0px) + 96px)!important;
+  margin-top:0!important;
+  margin-bottom:var(--seen-keyboard-inset,0px)!important;
+  box-sizing:border-box!important;
+  scroll-padding-top:calc(env(safe-area-inset-top,0px) + 100px)!important;
+}
+.message-box{position:relative!important;z-index:12!important}
+@media(max-width:450px){
+  .chat-title{
+    left:11px!important;right:11px!important;
+    top:calc(env(safe-area-inset-top,0px) + 8px)!important;
+  }
+  .messages{
+    padding-top:calc(env(safe-area-inset-top,0px) + 96px)!important;
+  }
+}
 </style>
 </head>
 <body>
@@ -1162,7 +1202,7 @@ body{
       }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
-    const CHAT_BUILD_ID = '20261227-2345-stable-keyboard-layout';
+    const CHAT_BUILD_ID = '20261228-0015-sticky-contact-header';
     const urlParams = new URLSearchParams(window.location.search);
     // Updated build parameter forces WKWebView to fetch fresh Texting.html instead of a cached copy.
     if (urlParams.get('chatBuild') !== CHAT_BUILD_ID) urlParams.set('chatBuild', CHAT_BUILD_ID);
