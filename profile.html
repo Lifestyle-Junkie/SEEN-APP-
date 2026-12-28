@@ -1521,29 +1521,31 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             const comment=String(review.comment||'').trim();
             if(comment){const copy=document.createElement('p');copy.className='discover-review-copy';copy.textContent=comment;item.appendChild(copy);}
             const mediaItems=Array.isArray(review.media)?review.media:[];
-            mediaItems.forEach(mediaItem=>{
+            const photoSources=mediaItems.filter(mediaItem=>mediaItem&&mediaItem.mediaType==='photo'&&typeof mediaItem.url==='string'&&mediaItem.url.startsWith('https://')).map(mediaItem=>mediaItem.url);
+            if(photoSources.length){
+              const wrapper=document.createElement('div');wrapper.className='discover-review-media';
+              const label=document.createElement('span');label.className='discover-review-media-title';label.textContent=photoSources.length+(photoSources.length===1?' Photo':' Photos');
+              const gallery=document.createElement('div');gallery.className='discover-review-photos';
+              photoSources.forEach((url,index)=>{const image=document.createElement('img');image.src=url;image.alt='Photo attached to review '+(index+1);image.loading='lazy';gallery.appendChild(image);});
+              wrapper.append(label,gallery);item.appendChild(wrapper);
+            }
+            mediaItems.filter(mediaItem=>mediaItem&&mediaItem.mediaType==='voice').forEach(mediaItem=>{
               const mediaUrl=typeof mediaItem.url==='string'&&mediaItem.url.startsWith('https://')?mediaItem.url:'';
-              if(mediaItem.mediaType==='photo'){
-                const wrapper=document.createElement('div');wrapper.className='discover-review-media';
-                const label=document.createElement('span');label.className='discover-review-media-title';label.textContent='Review photo';wrapper.appendChild(label);
-                if(mediaUrl){const image=document.createElement('img');image.src=mediaUrl;image.alt='Photo attached to review';image.loading='lazy';wrapper.appendChild(image);}
-                else{const unavailable=document.createElement('span');unavailable.className='discover-review-copy';unavailable.textContent='Photo unavailable.';wrapper.appendChild(unavailable);}
-                item.appendChild(wrapper);
-              }else if(mediaItem.mediaType==='voice'){
-                const wrapper=document.createElement('div');wrapper.className='discover-review-media';
-                const label=document.createElement('span');label.className='discover-review-media-title';label.textContent='Voice note';wrapper.appendChild(label);
-                if(mediaUrl&&!mediaItem.unavailable){
-                  const audio=document.createElement('audio');audio.className='discover-review-audio';audio.controls=true;audio.preload='metadata';audio.playsInline=true;
-                  const source=document.createElement('source');source.src=mediaUrl;if(mediaItem.mimeType)source.type=mediaItem.mimeType;audio.appendChild(source);wrapper.appendChild(audio);audio.load();
-                }else{const unavailable=document.createElement('span');unavailable.className='discover-review-copy';unavailable.textContent='Voice memo unavailable.';wrapper.appendChild(unavailable);}
-                item.appendChild(wrapper);
-              }else if(mediaItem.mediaType==='video'){
-                const wrapper=document.createElement('div');wrapper.className='discover-review-media';
-                const label=document.createElement('span');label.className='discover-review-media-title';label.textContent='Review video';wrapper.appendChild(label);
-                if(mediaUrl){const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.src=mediaUrl;wrapper.appendChild(video);}
-                else{const unavailable=document.createElement('span');unavailable.className='discover-review-copy';unavailable.textContent='Video unavailable.';wrapper.appendChild(unavailable);}
-                item.appendChild(wrapper);
-              }
+              const wrapper=document.createElement('div');wrapper.className='discover-review-media';
+              const label=document.createElement('span');label.className='discover-review-media-title';label.textContent='Voice note';wrapper.appendChild(label);
+              if(mediaUrl&&!mediaItem.unavailable){
+                const audio=document.createElement('audio');audio.className='discover-review-audio';audio.controls=true;audio.preload='metadata';audio.playsInline=true;
+                const source=document.createElement('source');source.src=mediaUrl;if(mediaItem.mimeType)source.type=mediaItem.mimeType;audio.appendChild(source);wrapper.appendChild(audio);audio.load();
+              }else{const unavailable=document.createElement('span');unavailable.className='discover-review-copy';unavailable.textContent='Voice memo unavailable.';wrapper.appendChild(unavailable);}
+              item.appendChild(wrapper);
+            });
+            mediaItems.filter(mediaItem=>mediaItem&&mediaItem.mediaType==='video').forEach(mediaItem=>{
+              const mediaUrl=typeof mediaItem.url==='string'&&mediaItem.url.startsWith('https://')?mediaItem.url:'';
+              const wrapper=document.createElement('div');wrapper.className='discover-review-media';
+              const label=document.createElement('span');label.className='discover-review-media-title';label.textContent='Review video';wrapper.appendChild(label);
+              if(mediaUrl){const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.src=mediaUrl;wrapper.appendChild(video);}
+              else{const unavailable=document.createElement('span');unavailable.className='discover-review-copy';unavailable.textContent='Video unavailable.';wrapper.appendChild(unavailable);}
+              item.appendChild(wrapper);
             });
             reviewsList.appendChild(item);
           });;
