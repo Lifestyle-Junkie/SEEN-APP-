@@ -603,6 +603,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
   if(window.location.hash==='#daily-login-rewards'){
     window.setTimeout(()=>document.getElementById('daily-login-rewards')?.scrollIntoView({behavior:'smooth',block:'start'}),250);
   }
+  if(window.location.hash==='#front-and-center'){
+    window.setTimeout(()=>document.getElementById('front-and-center')?.scrollIntoView({behavior:'smooth',block:'start'}),300);
+  }
   const startGameButton=document.getElementById('start-quick-game');
   const gameArea=document.getElementById('quick-game-area');
   let activeGame=null;
