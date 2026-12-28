@@ -300,6 +300,41 @@ router.post('/me/views/:viewId/reveal', requireAuth, async (req,res) => {
   return res.json({...result,viewer:{...viewer,profileId:userId,avatarUrl}});
 });
 
+// Lightweight boost-state lookup for the Discover deck. This avoids reloading
+// signed profile photos just to learn whether a member's Spotlight timer changed.
+router.get('/boosts', requireAuth, async (req, res) => {
+  const ids = [...new Set(String(req.query.ids || '').split(',').map(id => id.trim()).filter(Boolean))].slice(0, 100);
+  if (!ids.length) return res.json({ boosts: [] });
+
+  const parsed = z.array(z.string().uuid()).safeParse(ids);
+  if (!parsed.success) return res.status(400).json({ error: 'Profile IDs are invalid.' });
+
+  const result = await pool.query(
+    `SELECT DISTINCT ON (b.user_id)
+            b.user_id,b.duration_minutes,b.starts_at,b.ends_at
+       FROM point_boosts b
+       JOIN profiles p ON p.user_id=b.user_id
+       JOIN users u ON u.id=b.user_id
+                  AND u.is_active=TRUE
+                  AND u.account_type='registered'
+                  AND u.email_verified_at IS NOT NULL
+      WHERE b.user_id=ANY($1::uuid[])
+        AND b.starts_at<=NOW()
+        AND b.ends_at>NOW()
+      ORDER BY b.user_id,b.ends_at DESC`,
+    [parsed.data]
+  );
+
+  return res.json({
+    boosts: result.rows.map(row => ({
+      userId: row.user_id,
+      durationMinutes: Number(row.duration_minutes),
+      startsAt: row.starts_at,
+      endsAt: row.ends_at
+    }))
+  });
+});
+
 router.get('/:userId', requireAuth, async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.userId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
