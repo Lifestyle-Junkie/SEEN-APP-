@@ -475,21 +475,43 @@ router.post('/boost', async (req, res) => {
     if (existing.rowCount) return { active:true,endsAt:existing.rows[0].ends_at };
 
     const boostId = newId();
-    const debit = await debitPoints(
-      client,req.user.id,price,'front_and_center_boost',
-      'Front & Center on Explore + Discover',
-      'front-center-boost:'+boostId,{durationMinutes}
-    );
-    if (debit.insufficient) return { insufficient:true,balance:Number(debit.wallet.balance) };
+    let pointsSpent = price;
+    let balance = Number((await ensureWallet(client,req.user.id)).balance);
+    let freeSpotlightUsed = false;
+    if (durationMinutes === 30) {
+      const voucher = await client.query(
+        "SELECT quantity FROM user_reward_inventory WHERE user_id=$1 AND reward_type='free_spotlight_30' FOR UPDATE",
+        [req.user.id]
+      );
+      if (Number(voucher.rows[0]?.quantity || 0) > 0) {
+        const consumed = await client.query(
+          "UPDATE user_reward_inventory SET quantity=quantity-1,updated_at=NOW() WHERE user_id=$1 AND reward_type='free_spotlight_30' AND quantity>0 RETURNING quantity",
+          [req.user.id]
+        );
+        if (consumed.rowCount) {
+          freeSpotlightUsed = true;
+          pointsSpent = 0;
+        }
+      }
+    }
+    if (!freeSpotlightUsed) {
+      const debit = await debitPoints(
+        client,req.user.id,price,'front_and_center_boost',
+        'Front & Center on Explore + Discover',
+        'front-center-boost:'+boostId,{durationMinutes}
+      );
+      if (debit.insufficient) return { insufficient:true,balance:Number(debit.wallet.balance) };
+      balance = Number(debit.wallet.balance);
+    }
 
     const inserted = await client.query(
       "INSERT INTO point_boosts (id,user_id,duration_minutes,points_spent,starts_at,ends_at) VALUES ($1,$2,$3,$4,NOW(),NOW()+($3 * INTERVAL '1 minute')) RETURNING id,duration_minutes,points_spent,starts_at,ends_at",
-      [boostId,req.user.id,durationMinutes,price]
+      [boostId,req.user.id,durationMinutes,pointsSpent]
     );
     const row = inserted.rows[0];
     return {
       boost:{id:row.id,durationMinutes:row.duration_minutes,pointsSpent:row.points_spent,startsAt:row.starts_at,endsAt:row.ends_at},
-      balance:Number(debit.wallet.balance)
+      balance,freeSpotlightUsed,pointsCharged:pointsSpent
     };
   });
 
