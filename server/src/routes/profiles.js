@@ -53,7 +53,10 @@ router.get('/', requireAuth, async (req, res) => {
     `SELECT p.user_id,p.username,p.display_name,p.bio,
             COALESCE(p.age,EXTRACT(YEAR FROM AGE(CURRENT_DATE,u.date_of_birth))::int) AS age,
             p.location,p.avatar_url,p.created_at,
-            review_stats.rating_average,review_stats.review_count
+            review_stats.rating_average,review_stats.review_count,
+            active_boost.duration_minutes AS active_boost_duration_minutes,
+            active_boost.starts_at AS active_boost_starts_at,
+            active_boost.ends_at AS active_boost_ends_at
        FROM profiles p
        JOIN users u ON u.id=p.user_id
                    AND u.is_active=TRUE
@@ -63,6 +66,12 @@ router.get('/', requireAuth, async (req, res) => {
          SELECT ROUND(AVG(r.rating)::numeric,2) AS rating_average,COUNT(*)::int AS review_count
            FROM reviews r WHERE r.subject_user_id=p.user_id
        ) review_stats ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT b.duration_minutes,b.starts_at,b.ends_at
+           FROM point_boosts b
+          WHERE b.user_id=p.user_id AND b.starts_at<=NOW() AND b.ends_at>NOW()
+          ORDER BY b.ends_at DESC LIMIT 1
+       ) active_boost ON TRUE
       WHERE p.user_id <> $1
         AND COALESCE(p.age,EXTRACT(YEAR FROM AGE(CURRENT_DATE,u.date_of_birth))::int) >= 18
         AND ($2='' OR p.display_name ILIKE $3 OR COALESCE(p.username,'') ILIKE $3)
@@ -91,7 +100,12 @@ router.get('/', requireAuth, async (req, res) => {
         photos,
         createdAt: row.created_at,
         ratingAverage: row.rating_average == null ? null : Number(row.rating_average),
-        reviewCount: Number(row.review_count || 0)
+        reviewCount: Number(row.review_count || 0),
+        activeBoost: row.active_boost_ends_at ? {
+          durationMinutes:Number(row.active_boost_duration_minutes),
+          startsAt:row.active_boost_starts_at,
+          endsAt:row.active_boost_ends_at
+        } : null
       };
     })
   });
@@ -290,13 +304,22 @@ router.get('/:userId', requireAuth, async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.userId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
   const result = await pool.query(
-    `SELECT p.*,u.account_type,review_stats.rating_average,review_stats.review_count
+    `SELECT p.*,u.account_type,review_stats.rating_average,review_stats.review_count,
+            active_boost.duration_minutes AS active_boost_duration_minutes,
+            active_boost.starts_at AS active_boost_starts_at,
+            active_boost.ends_at AS active_boost_ends_at
        FROM profiles p
        JOIN users u ON u.id=p.user_id AND u.is_active=TRUE
        LEFT JOIN LATERAL (
          SELECT ROUND(AVG(r.rating)::numeric,2) AS rating_average,COUNT(*)::int AS review_count
            FROM reviews r WHERE r.subject_user_id=p.user_id
        ) review_stats ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT b.duration_minutes,b.starts_at,b.ends_at
+           FROM point_boosts b
+          WHERE b.user_id=p.user_id AND b.starts_at<=NOW() AND b.ends_at>NOW()
+          ORDER BY b.ends_at DESC LIMIT 1
+       ) active_boost ON TRUE
       WHERE p.user_id=$1`,
     [parsed.data]
   );
@@ -316,6 +339,11 @@ router.get('/:userId', requireAuth, async (req, res) => {
   const profile=safePublicProfile(result.rows[0]);
   profile.photos=photos;
   if(photos.length) profile.avatarUrl=photos[0];
+  profile.activeBoost = result.rows[0].active_boost_ends_at ? {
+    durationMinutes:Number(result.rows[0].active_boost_duration_minutes),
+    startsAt:result.rows[0].active_boost_starts_at,
+    endsAt:result.rows[0].active_boost_ends_at
+  } : null;
   return res.json({ profile });
 });
 
