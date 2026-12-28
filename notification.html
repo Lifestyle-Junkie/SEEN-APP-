@@ -159,7 +159,7 @@
     .notification-review-toggle:hover{color:#fff}
     .notification-community-reviews{display:none;flex:1 1 0;min-height:0;overflow:hidden;margin:0;padding:0;border:0}
     .notification-community-review-list{display:flex;flex-direction:column;gap:10px;width:100%;min-height:0;overflow-x:hidden;overflow-y:auto;padding:3px 4px 14px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
-    .notification-profile-card.showing-reviews{display:flex;flex-direction:column;max-height:86dvh;overflow:hidden}
+    .notification-profile-card.showing-reviews{display:flex;flex-direction:column;height:min(82dvh,650px);max-height:86dvh;overflow:hidden}
     .notification-profile-card.showing-reviews .notification-profile-photo,
     .notification-profile-card.showing-reviews .notification-profile-rating,
     .notification-profile-card.showing-reviews .notification-profile-bio{display:none!important}
@@ -459,7 +459,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         <p class="notification-profile-rating-count" id="notification-profile-rating-count">Based on 0 verified reviews</p>
       </div>
       <section class="notification-community-reviews" aria-label="Community reviews" id="notification-community-reviews">
-        <div id="notification-community-review-list" aria-live="polite"><p class="discover-review-empty">Loading reviews…</p></div>
+        <div id="notification-community-review-list" class="notification-community-review-list" aria-live="polite"><p class="discover-review-empty">Loading reviews…</p></div>
       </section>
       <div class="notification-review-toggle-wrap">
         <button type="button" id="notification-review-toggle" class="notification-review-toggle">Reviews (0)</button>
