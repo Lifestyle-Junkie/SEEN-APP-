@@ -1055,6 +1055,9 @@ router.post('/conversations/:id/messages', async (req,res) => {
     }).strict().optional()
   }).strict().safeParse(req.body);
   if(!params.success||!payload.success) return res.status(400).json({error:'Conversation ID and message details are required.'});
+  const ref=chatCollection.doc(params.data), doc=await ref.get();
+  if(!doc.exists||!(doc.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
+  const recipientId=(doc.data().participants||[]).find(id=>id!==req.user.id);
   const media=payload.data.media || null;
   if(media) {
     if(payload.data.type!==media.mediaType) return res.status(400).json({error:'The chat attachment type is invalid.'});
@@ -1075,9 +1078,6 @@ router.post('/conversations/:id/messages', async (req,res) => {
     return res.status(400).json({error:'Write a message before sending.'});
   }
 
-  const ref=chatCollection.doc(params.data), doc=await ref.get();
-  if(!doc.exists||!(doc.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
-  const recipientId=(doc.data().participants||[]).find(id=>id!==req.user.id);
   const now=new Date(Math.max(Date.now(),millis(doc.data().updated_at)+1));
   const message={
     id:newId(),
