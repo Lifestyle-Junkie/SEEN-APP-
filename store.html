@@ -300,9 +300,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
       <div class="card-kicker">Explore + Discover</div><h3>FRONT &amp; CENTER</h3>
       <p>Use your points to boost your profile visibility across Explore + Discover. Choose how long you want to be featured — longer boosts cost more.</p>
       <div class="boost-duration-picker">
-        <div class="boost-duration-value"><strong id="boost-duration-label">1 minute</strong><span id="boost-cost-label">5 points</span></div>
+        <div class="boost-duration-value"><strong id="boost-duration-label">1 minute</strong><span id="boost-cost-label">10 points</span></div>
         <input type="range" id="boost-duration-slider" min="1" max="1440" step="1" value="1" aria-label="Front and Center boost duration in minutes">
-        <div class="boost-slider-labels"><span>1 min</span><span>1,440 min (24 hrs)</span></div>
+        <div class="boost-slider-labels"><span>1 minute</span><span>1,440 minutes</span></div>
         <p class="boost-balance-note">Your wallet: <strong id="boost-balance-label">— points</strong></p>
         <button type="button" class="primary" id="buy-front-center">BUY BOOST WITH POINTS</button>
         <button type="button" id="get-more-boost-points" style="margin-top:8px">GET MORE POINTS</button>
@@ -686,13 +686,29 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
   }
 
 
-  function boostCostForMinutes(minutes){return Math.ceil(Number(minutes)*2700/1440);}
+  const boostPricePoints=[
+    {minutes:1,points:10},
+    {minutes:30,points:300},
+    {minutes:60,points:550},
+    {minutes:180,points:1200},
+    {minutes:360,points:2000},
+    {minutes:720,points:3500},
+    {minutes:1440,points:6000}
+  ];
+  function boostCostForMinutes(minutes){
+    const duration=Math.max(1,Math.min(1440,Number(minutes)||1));
+    for(let index=1;index<boostPricePoints.length;index++){
+      const upper=boostPricePoints[index],lower=boostPricePoints[index-1];
+      if(duration<=upper.minutes){
+        const progress=(duration-lower.minutes)/(upper.minutes-lower.minutes);
+        return Math.ceil(lower.points+progress*(upper.points-lower.points));
+      }
+    }
+    return 6000;
+  }
   function formatBoostDuration(minutes){
-    minutes=Number(minutes);
-    if(minutes<60)return minutes+' minute'+(minutes===1?'':'s');
-    if(minutes%60===0){const hours=minutes/60;return hours+' hour'+(hours===1?'':'s');}
-    const hours=Math.floor(minutes/60),mins=minutes%60;
-    return (hours?hours+'h ':'')+mins+'m';
+    const duration=Math.max(1,Math.min(1440,Number(minutes)||1));
+    return duration.toLocaleString('en-US')+' minute'+(duration===1?'':'s');
   }
   function renderBoostSelection(){
     const slider=document.getElementById('boost-duration-slider');
