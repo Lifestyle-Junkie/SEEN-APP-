@@ -187,7 +187,7 @@ router.get('/me/views', requireAuth, async (req,res) => {
       [req.user.id]
     );
     const rows = await client.query(
-      `SELECT v.id,v.viewed_at,v.revealed_at,
+      `SELECT v.id,v.viewer_id,v.viewed_at,v.revealed_at,
               p.display_name,p.username,p.age,p.location,p.avatar_url
          FROM profile_views v
          JOIN profiles p ON p.user_id=v.viewer_id
@@ -200,19 +200,32 @@ router.get('/me/views', requireAuth, async (req,res) => {
     return {
       balance:Number(wallet.balance),
       total:Number(count.rows[0].total),
-      viewers:rows.rows.map(row => ({
-        id:row.id,
-        viewedAt:row.viewed_at,
-        revealed:Boolean(row.revealed_at),
-        displayName:row.revealed_at ? row.display_name : null,
-        username:row.revealed_at ? row.username : null,
-        age:row.revealed_at ? row.age : null,
-        location:row.revealed_at ? row.location : null,
-        avatarUrl:row.revealed_at ? row.avatar_url : null
-      }))
+      rows:rows.rows
     };
   });
-  return res.json(result);
+
+  // Profile gallery photos live in object storage, not profiles.avatar_url.
+  // Only sign photos for viewers whose identity has already been revealed.
+  const revealedViewerIds=[...new Set(result.rows.filter(row=>row.revealed_at).map(row=>row.viewer_id))];
+  let photoGalleries=new Map();
+  try {
+    photoGalleries=await signedProfilePhotos(revealedViewerIds);
+  } catch(error) {
+    console.warn('Could not sign profile-viewer photos.',error);
+  }
+  const viewers=result.rows.map(row => ({
+    id:row.id,
+    viewedAt:row.viewed_at,
+    revealed:Boolean(row.revealed_at),
+    displayName:row.revealed_at ? row.display_name : null,
+    username:row.revealed_at ? row.username : null,
+    age:row.revealed_at ? row.age : null,
+    location:row.revealed_at ? row.location : null,
+    avatarUrl:row.revealed_at
+      ? (photoGalleries.get(row.viewer_id)?.[0]?.url || row.avatar_url || null)
+      : null
+  }));
+  return res.json({balance:result.balance,total:result.total,viewers});
 });
 
 router.post('/me/views/:viewId/reveal', requireAuth, async (req,res) => {
@@ -222,7 +235,7 @@ router.post('/me/views/:viewId/reveal', requireAuth, async (req,res) => {
     await ensureWallet(client,req.user.id);
     await client.query('SELECT user_id FROM point_wallets WHERE user_id=$1 FOR UPDATE',[req.user.id]);
     const found = await client.query(
-      `SELECT v.id,v.viewed_at,v.revealed_at,
+      `SELECT v.id,v.viewer_id,v.viewed_at,v.revealed_at,
               p.display_name,p.username,p.age,p.location,p.avatar_url
          FROM profile_views v
          JOIN profiles p ON p.user_id=v.viewer_id
@@ -251,7 +264,7 @@ router.post('/me/views/:viewId/reveal', requireAuth, async (req,res) => {
       revealed:true,
       balance,
       viewer:{
-        id:row.id,displayName:row.display_name,username:row.username,
+        id:row.id,userId:row.viewer_id,displayName:row.display_name,username:row.username,
         age:row.age,location:row.location,avatarUrl:row.avatar_url,
         viewedAt:row.viewed_at
       }
@@ -259,7 +272,17 @@ router.post('/me/views/:viewId/reveal', requireAuth, async (req,res) => {
   });
   if(result.notFound) return res.status(404).json({error:'That profile viewer could not be found.'});
   if(result.insufficient) return res.status(402).json({error:'You need 25 points to reveal this viewer.',balance:result.balance});
-  return res.json(result);
+
+  // Return the same primary signed gallery photo used on the member's profile.
+  const {userId,...viewer}=result.viewer;
+  let avatarUrl=viewer.avatarUrl || null;
+  try {
+    const galleries=await signedProfilePhotos([userId]);
+    avatarUrl=galleries.get(userId)?.[0]?.url || avatarUrl;
+  } catch(error) {
+    console.warn('Could not sign the revealed profile-viewer photo.',error);
+  }
+  return res.json({...result,viewer:{...viewer,avatarUrl}});
 });
 
 router.get('/:userId', requireAuth, async (req, res) => {
