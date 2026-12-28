@@ -20,7 +20,7 @@ export async function creditPoints(client, userId, amount, category, description
     [newId(), userId, amount, category, description, idempotencyKey, JSON.stringify(metadata)]
   );
   if (inserted.rowCount) {
-    const lifetimeEligible = ['daily_checkin','profile_completion','verified_review','mini_game','rewarded_ad'].includes(category);
+    const lifetimeEligible = ['daily_checkin','daily_login_reward','profile_completion','verified_review','mini_game','rewarded_ad'].includes(category);
     await client.query(
       'UPDATE point_wallets SET balance=balance+$2,lifetime_earned=lifetime_earned+$3,updated_at=NOW() WHERE user_id=$1',
       [userId, amount, lifetimeEligible ? amount : 0]
