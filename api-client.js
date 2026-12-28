@@ -801,7 +801,8 @@
       float flicker=0.78+0.22*sin(u_time*3.2+fineFlow*12.56+p.y*0.018);
       float alpha=max(edgeCore*0.94,outerGlow+hotGlow)*flicker;
       if(moltenDistance < -5.0 || moltenDistance > 17.0) alpha=0.0;
-      float finalAlpha=clamp(alpha,0.0,0.96);\n      gl_FragColor=vec4(color*finalAlpha,finalAlpha);
+      float finalAlpha=clamp(alpha,0.0,0.96);
+      gl_FragColor=vec4(color*finalAlpha,finalAlpha);
     }
   `;
 
@@ -953,10 +954,15 @@
 
   function syncTargets(){
     const targets=Array.from(document.querySelectorAll(SELECTOR)).filter(isVisibleTarget);
+    const visibleTargets=new Set(targets);
     const allowed=new Set(targets.slice(0,MAX_CONTEXTS));
+    document.querySelectorAll('.seen-molten-fallback').forEach(target=>{
+      if(!visibleTargets.has(target)) target.classList.remove('seen-molten-fallback');
+    });
     for(const [target,renderer] of renderers){
       if(!allowed.has(target)||!target.isConnected){
         if(renderer) removeRenderer(target,renderer);
+        else target.classList.remove('seen-molten-fallback');
         renderers.delete(target);
       }
     }
