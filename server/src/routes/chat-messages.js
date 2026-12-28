@@ -856,11 +856,15 @@ router.post('/open', async (req,res) => {
         [other]
       )
     ]);
-    const messages=snap.docs.map(d=>({
+    // /open is the app's primary chat-reentry path. Re-sign every stored
+    // photo and voice object here as well as in GET /messages, so reopening
+    // a thread never falls back to an expired URL from an earlier session.
+    const messages=await Promise.all(snap.docs.map(d=>presentChatMessage({
       ...d.data(),
+      conversation_id:ref.id,
       created_at:iso(d.data().created_at),
       edited_at:d.data().edited_at?iso(d.data().edited_at):null
-    }));
+    },ref.id)));
     const partner=partnerResult.rows[0] || {};
     const avatarUrl=await firstProfilePhotoUrl(other,partner.avatar_url || null);
     const otherUser={
