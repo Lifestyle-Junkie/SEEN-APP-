@@ -3439,7 +3439,7 @@ body {
       miniGamesToggle?.setAttribute('aria-expanded', 'false');
     }
 
-    if (miniGamesToggle) miniGamesToggle.addEventListener('click', openMiniGames);
+    // The + button now opens the attachment menu. Mini Games opens only from its menu item.
     document.getElementById('close-mini-games')?.addEventListener('click', closeMiniGames);
     miniGamesBackdrop?.addEventListener('click', event => {
       if (event.target === miniGamesBackdrop) closeMiniGames();
