@@ -1404,6 +1404,7 @@ body {
           <p>Change the main conversation area and the outline around the settings button.</p>
           <label class="color-setting" for="container-color-picker"><span>Chat container</span><input type="color" id="container-color-picker" value="#08070d"></label>
           <label class="color-setting" for="settings-border-color-picker"><span>Settings button border</span><input type="color" id="settings-border-color-picker" value="#ffffff"></label>
+          <button type="button" class="wallpaper-clear restore-chat-colors" id="restore-chat-colors"><i class="fas fa-rotate-left" aria-hidden="true"></i> Restore default colors</button>
         </div>
         <div class="settings-section">
           <h4>Chat wallpaper</h4>
@@ -1537,7 +1538,7 @@ body {
       }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
-    const CHAT_BUILD_ID = '20261227-seen-conversation-redesign-2';
+    const CHAT_BUILD_ID = '20261227-seen-conversation-redesign-3';
     const urlParams = new URLSearchParams(window.location.search);
     // Updated build parameter forces WKWebView to fetch fresh Texting.html instead of a cached copy.
     if (urlParams.get('chatBuild') !== CHAT_BUILD_ID) urlParams.set('chatBuild', CHAT_BUILD_ID);
@@ -3462,6 +3463,14 @@ body {
       };
       reader.onerror = () => { alert('That image could not be read. Please choose another one.'); wallpaperUpload.value = ''; };
       reader.readAsDataURL(file);
+    });
+    document.getElementById('restore-chat-colors').addEventListener('click', () => {
+      appearance.outgoing = '#bd6c86';
+      appearance.incoming = '#384658';
+      appearance.container = '#111925';
+      appearance.settingsBorder = '#ffffff';
+      applyAppearance();
+      saveAppearance();
     });
     document.getElementById('clear-wallpaper').addEventListener('click', () => {
       appearance.wallpaper = ''; applyAppearance(); saveAppearance(); wallpaperUpload.value = '';
