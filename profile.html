@@ -593,7 +593,9 @@
     .profile-viewer-copy span { margin-top:3px; color:#9189a2; font-size:7px; }
     .profile-viewer-unlock { width:100%; flex:0 0 auto; padding:6px 5px; border:1px solid rgba(196,181,253,.35); border-radius:9px; background:rgba(167,139,250,.15); color:#e4d9ff; font-size:7px; font-weight:900; cursor:pointer; }
     .profile-viewer-unlock:disabled { opacity:.55; cursor:wait; }
-    .profile-viewers-expand { display:flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:1px solid rgba(196,181,253,.24); border-radius:10px; background:rgba(167,139,250,.14); color:#e4d9ff; font-size:17px; cursor:pointer; }
+    .profile-viewers-expand { display:flex; align-items:center; justify-content:center; flex:0 0 34px; width:34px; height:34px; padding:0; border:1px solid rgba(196,181,253,.38); border-radius:11px; background:linear-gradient(145deg,rgba(167,139,250,.28),rgba(167,139,250,.12)); color:#e4d9ff; box-shadow:0 0 12px rgba(167,139,250,.16),inset 0 1px rgba(255,255,255,.08); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .profile-viewers-expand svg { display:block; width:17px; height:17px; }
+    .profile-viewers-expand:active { transform:scale(.94); background:rgba(167,139,250,.3); }
     .profile-viewers-expand[hidden] { display:none !important; }
     .profile-views-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
     .profile-viewers-modal { position:fixed; inset:0; z-index:99999; display:none; flex-direction:column; padding:18px 16px max(18px,env(safe-area-inset-bottom)); background:rgba(8,7,13,.97); backdrop-filter:blur(18px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
@@ -841,7 +843,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             <h2 id="profile-views-heading">Who viewed you</h2>
             <div class="profile-views-actions">
               <span class="profile-views-count" id="profile-viewers-count">— VIEWERS</span>
-              <button type="button" class="profile-viewers-expand" id="profile-viewers-expand" title="See all viewers" aria-label="See all viewers" hidden>↗</button>
+              <button type="button" class="profile-viewers-expand" id="profile-viewers-expand" title="Expand who viewed you" aria-label="Expand who viewed you" aria-expanded="false" aria-controls="profile-viewers-modal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8 8 3 3M16 8l5-5M8 16l-5 5M16 16l5 5"/></svg></button>
             </div>
           </div>
           <p class="profile-views-copy">Views are recorded when a signed-in member opens a real SEEN profile; demo cards do not count. Unlock hidden identities with your SEEN Store balance.</p>
@@ -1261,93 +1263,170 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   }
 
   async function loadProfileViewers() {
-    const root=byId('profile-viewers-list');
-    const count=byId('profile-viewers-count');
-    const message=byId('profile-viewers-message');
-    const modal=byId('profile-viewers-modal');
-    const modalGrid=byId('profile-viewers-modal-grid');
-    const expand=byId('profile-viewers-expand');
-    const loadMore=byId('profile-viewers-load-more');
-    if(!root||!count) return;
-    if(!window.SEEN_API||!SEEN_API.getToken()) {
-      count.textContent='SIGN IN';
-      root.innerHTML='<div class="profile-viewers-empty">Sign in to see who has viewed your profile.</div>';
+    const root = byId('profile-viewers-list');
+    const count = byId('profile-viewers-count');
+    const message = byId('profile-viewers-message');
+    const modal = byId('profile-viewers-modal');
+    const modalGrid = byId('profile-viewers-modal-grid');
+    const expand = byId('profile-viewers-expand');
+    const loadMore = byId('profile-viewers-load-more');
+    const closeButton = byId('profile-viewers-modal-close');
+    if (!root || !count) return;
+
+    const openModal = () => {
+      if (!modal || !modalGrid) return;
+      modal.classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+      if (expand) expand.setAttribute('aria-expanded', 'true');
+    };
+    const closeModal = () => {
+      if (modal) modal.classList.remove('is-open');
+      document.body.style.overflow = '';
+      if (expand) expand.setAttribute('aria-expanded', 'false');
+    };
+
+    // Keep the expand control available even when there are zero to three viewers.
+    if (expand) {
+      expand.hidden = false;
+      expand.onclick = openModal;
+    }
+    if (closeButton) closeButton.onclick = closeModal;
+    if (modal) modal.onclick = event => {
+      if (event.target === modal) closeModal();
+    };
+
+    if (!window.SEEN_API || !SEEN_API.getToken()) {
+      count.textContent = 'SIGN IN';
+      root.innerHTML = '<div class="profile-viewers-empty">Sign in to see who has viewed your profile.</div>';
+      if (modalGrid) {
+        modalGrid.innerHTML = '<div class="profile-viewers-empty">Sign in to see who has viewed your profile.</div>';
+      }
+      if (loadMore) loadMore.hidden = true;
       return;
     }
+
     try {
-      const result=await SEEN_API.getProfileViews();
-      const viewers=Array.isArray(result.viewers)?result.viewers:[];
-      count.textContent=Number(result.total||0).toLocaleString()+' VIEW'+(Number(result.total)===1?'ER':'ERS');
-      root.innerHTML='';
-      if(modalGrid) modalGrid.innerHTML='';
-      if(expand) expand.hidden=viewers.length<=3;
-      if(loadMore) loadMore.hidden=true;
-      if(!viewers.length) {
-        root.innerHTML='<div class="profile-viewers-empty">No profile views yet. Real member-profile visits will appear here; demo cards do not count.</div>';
-        return;
-      }
-      const makeViewerCard=(viewer)=>{
-        const card=document.createElement('article');
-        card.className='profile-viewer-row';
-        card.tabIndex=0;
-        card.setAttribute('role','button');
-        card.setAttribute('aria-label',viewer.revealed?(viewer.displayName||viewer.username||'View profile'):'Hidden viewer');
-        const avatar=document.createElement('div');
-        avatar.className='profile-viewer-avatar'+(viewer.revealed?'':' is-locked');
-        if(viewer.revealed&&viewer.avatarUrl) {
-          const image=document.createElement('img');image.src=viewer.avatarUrl;image.alt='';image.loading='lazy';avatar.appendChild(image);
-        } else avatar.textContent=viewer.revealed?String(viewer.displayName||'?').trim().charAt(0).toUpperCase():'• • •';
-        const copy=document.createElement('div');copy.className='profile-viewer-copy';
-        const name=document.createElement('strong');
-        name.textContent=viewer.revealed?(viewer.displayName||viewer.username||'SEEN member')+(viewer.age?', '+viewer.age:''):'Hidden member';
-        const meta=document.createElement('span');meta.textContent='Viewed '+new Date(viewer.viewedAt).toLocaleDateString();
-        if(viewer.revealed&&viewer.location)meta.textContent+=' · '+viewer.location;
-        copy.append(name,meta);card.append(avatar,copy);
-        if(!viewer.revealed) {
-          const button=document.createElement('button');button.type='button';button.className='profile-viewer-unlock';button.textContent='REVEAL · 25';
-          button.addEventListener('click',async(event)=>{
-            event.stopPropagation();button.disabled=true;button.textContent='UNLOCKING…';if(message)message.textContent='';
-            try{const unlocked=await SEEN_API.revealProfileViewer(viewer.id);if(message)message.textContent=(unlocked.viewer.displayName||'Viewer')+' revealed.';await refreshPointsWallet();await loadProfileViewers();}
-            catch(error){button.disabled=false;button.textContent='REVEAL · 25';if(message)message.textContent=error.message||'Could not reveal this viewer.';}
-          });card.appendChild(button);
+      const result = await SEEN_API.getProfileViews();
+      const viewers = Array.isArray(result.viewers) ? result.viewers : [];
+      count.textContent = Number(result.total || 0).toLocaleString() + ' VIEW' + (Number(result.total) === 1 ? 'ER' : 'ERS');
+      root.innerHTML = '';
+      if (modalGrid) modalGrid.innerHTML = '';
+      if (loadMore) loadMore.hidden = true;
+
+      const makeViewerCard = viewer => {
+        const card = document.createElement('article');
+        card.className = 'profile-viewer-row';
+        card.tabIndex = 0;
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-label', viewer.revealed ? (viewer.displayName || viewer.username || 'View profile') : 'Hidden viewer');
+
+        const avatar = document.createElement('div');
+        avatar.className = 'profile-viewer-avatar' + (viewer.revealed ? '' : ' is-locked');
+        if (viewer.revealed && viewer.avatarUrl) {
+          const image = document.createElement('img');
+          image.src = viewer.avatarUrl;
+          image.alt = '';
+          image.loading = 'lazy';
+          avatar.appendChild(image);
+        } else {
+          avatar.textContent = viewer.revealed ? String(viewer.displayName || '?').trim().charAt(0).toUpperCase() : '• • •';
         }
-        const openViewer=()=>{
-          if(!viewer.revealed){if(message)message.textContent='Reveal this viewer to see their profile.';return;}
-          if(viewer.profileId) window.location.href='discover.html?profileId='+encodeURIComponent(viewer.profileId);
-          else if(message) message.textContent='This member profile could not be opened. Refresh the viewer list and try again.';
+
+        const copy = document.createElement('div');
+        copy.className = 'profile-viewer-copy';
+        const name = document.createElement('strong');
+        name.textContent = viewer.revealed
+          ? (viewer.displayName || viewer.username || 'SEEN member') + (viewer.age ? ', ' + viewer.age : '')
+          : 'Hidden member';
+        const meta = document.createElement('span');
+        meta.textContent = 'Viewed ' + new Date(viewer.viewedAt).toLocaleDateString();
+        if (viewer.revealed && viewer.location) meta.textContent += ' · ' + viewer.location;
+        copy.append(name, meta);
+        card.append(avatar, copy);
+
+        if (!viewer.revealed) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'profile-viewer-unlock';
+          button.textContent = 'REVEAL · 25';
+          button.addEventListener('click', async event => {
+            event.stopPropagation();
+            button.disabled = true;
+            button.textContent = 'UNLOCKING…';
+            if (message) message.textContent = '';
+            try {
+              const unlocked = await SEEN_API.revealProfileViewer(viewer.id);
+              if (message) message.textContent = (unlocked.viewer.displayName || 'Viewer') + ' revealed.';
+              await refreshPointsWallet();
+              await loadProfileViewers();
+            } catch (error) {
+              button.disabled = false;
+              button.textContent = 'REVEAL · 25';
+              if (message) message.textContent = error.message || 'Could not reveal this viewer.';
+            }
+          });
+          card.appendChild(button);
+        }
+
+        const openViewer = () => {
+          if (!viewer.revealed) {
+            if (message) message.textContent = 'Reveal this viewer to see their profile.';
+            return;
+          }
+          if (viewer.profileId) {
+            window.location.href = 'discover.html?profileId=' + encodeURIComponent(viewer.profileId);
+          } else if (message) {
+            message.textContent = 'This member profile could not be opened. Refresh the viewer list and try again.';
+          }
         };
-        card.addEventListener('click',openViewer);card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openViewer();}});
+        card.addEventListener('click', openViewer);
+        card.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openViewer();
+          }
+        });
         return card;
       };
-      viewers.slice(0,3).forEach(viewer=>root.appendChild(makeViewerCard(viewer)));
-      let modalPage=0;
-      const pageSize=24;
-      const renderModalPage=()=>{
-        if(!modalGrid)return;
-        const start=modalPage*pageSize;
-        viewers.slice(start,start+pageSize).forEach(viewer=>modalGrid.appendChild(makeViewerCard(viewer)));
-        modalPage++;
-        if(loadMore) loadMore.hidden=modalPage*pageSize>=viewers.length;
-      };
-      if(expand) {
-        expand.hidden=viewers.length<=3;
-        expand.onclick=()=>{
-          if(!modal||!modalGrid)return;
-          modalGrid.innerHTML='';
-          modalPage=0;
-          renderModalPage();
-          modal.classList.add('is-open');
-          document.body.style.overflow='hidden';
-        };
+
+      if (!viewers.length) {
+        const emptyMessage = '<div class="profile-viewers-empty">No profile views yet. Real member-profile visits will appear here; demo cards do not count.</div>';
+        root.innerHTML = emptyMessage;
+        if (modalGrid) modalGrid.innerHTML = emptyMessage;
+        return;
       }
-      if(loadMore) loadMore.onclick=renderModalPage;
-      const closeModal=()=>{modal?.classList.remove('is-open');document.body.style.overflow='';};
-      const closeButton=byId('profile-viewers-modal-close');
-      if(closeButton) closeButton.onclick=closeModal;
-      if(modal) modal.onclick=event=>{if(event.target===modal)closeModal();};
-    } catch(error) {
-      count.textContent='UNAVAILABLE';root.innerHTML='';
-      const empty=document.createElement('div');empty.className='profile-viewers-empty';empty.textContent=error.message||'Could not load profile viewers.';root.appendChild(empty);
+
+      viewers.slice(0, 3).forEach(viewer => root.appendChild(makeViewerCard(viewer)));
+
+      let modalPage = 0;
+      const pageSize = 24;
+      const renderModalPage = () => {
+        if (!modalGrid) return;
+        const startIndex = modalPage * pageSize;
+        viewers.slice(startIndex, startIndex + pageSize).forEach(viewer => {
+          modalGrid.appendChild(makeViewerCard(viewer));
+        });
+        modalPage++;
+        if (loadMore) loadMore.hidden = modalPage * pageSize >= viewers.length;
+      };
+
+      renderModalPage();
+      if (loadMore) loadMore.onclick = renderModalPage;
+    } catch (error) {
+      count.textContent = 'UNAVAILABLE';
+      root.innerHTML = '';
+      const empty = document.createElement('div');
+      empty.className = 'profile-viewers-empty';
+      empty.textContent = error.message || 'Could not load profile viewers.';
+      root.appendChild(empty);
+      if (modalGrid) {
+        modalGrid.innerHTML = '';
+        const modalError = document.createElement('div');
+        modalError.className = 'profile-viewers-empty';
+        modalError.textContent = error.message || 'Could not load profile viewers.';
+        modalGrid.appendChild(modalError);
+      }
+      if (loadMore) loadMore.hidden = true;
     }
   }
 
