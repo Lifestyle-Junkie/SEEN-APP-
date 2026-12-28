@@ -711,3 +711,308 @@
     restartHeartbeat();
   }
 })();
+
+
+/**
+ * Premium molten-metal Spotlight border.
+ * One small WebGL canvas is attached to each active card; the existing
+ * card-sheen pseudo-elements remain untouched and continue to animate.
+ */
+(function initSeenMoltenSpotlightBorders() {
+  const SELECTOR = [
+    '.seen-boost-card-frame.is-spotlight',
+    '#main-card.is-front-and-center',
+    '.card-item.is-front-and-center',
+    '.profile-feed-item.is-front-and-center'
+  ].join(',');
+  const MAX_CONTEXTS = 4;
+  const BLEED = 12;
+  const renderers = new Map();
+  let animationFrame = 0;
+  let startedAt = 0;
+  let mutationObserver = null;
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const style = document.createElement('style');
+  style.id = 'seen-molten-spotlight-style';
+  style.textContent = `
+    .seen-molten-target{position:relative!important;isolation:isolate}
+    .seen-molten-border{position:absolute!important;left:-${BLEED}px!important;top:-${BLEED}px!important;width:calc(100% + ${BLEED * 2}px)!important;height:calc(100% + ${BLEED * 2}px)!important;display:block!important;pointer-events:none!important;z-index:80!important;overflow:visible!important;background:transparent!important;border:0!important;padding:0!important;margin:0!important}
+    .seen-molten-fallback{outline:2px solid rgba(255,135,32,.92)!important;outline-offset:-2px!important;box-shadow:0 0 0 1px rgba(255,226,162,.32),0 0 12px rgba(255,143,31,.72),0 0 26px rgba(255,55,7,.3)!important}
+    @media(prefers-reduced-motion:reduce){.seen-molten-fallback{box-shadow:0 0 0 1px rgba(255,226,162,.38),0 0 12px rgba(255,143,31,.35)!important}}
+  `;
+  (document.head || document.documentElement).appendChild(style);
+
+  const vertexSource = `
+    attribute vec2 p;
+    void main(){gl_Position=vec4(p,0.0,1.0);}
+  `;
+  const fragmentSource = `
+    precision mediump float;
+    uniform vec2 u_resolution;
+    uniform vec2 u_halfSize;
+    uniform float u_radius;
+    uniform float u_dpr;
+    uniform float u_time;
+
+    float hash(vec2 p){
+      p=fract(p*vec2(123.34,456.21));
+      p+=dot(p,p+45.32);
+      return fract(p.x*p.y);
+    }
+    float noise(vec2 p){
+      vec2 i=floor(p),f=fract(p);
+      f=f*f*(3.0-2.0*f);
+      float a=hash(i);
+      float b=hash(i+vec2(1.0,0.0));
+      float c=hash(i+vec2(0.0,1.0));
+      float d=hash(i+vec2(1.0,1.0));
+      return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
+    }
+    float roundedBox(vec2 p,vec2 halfSize,float radius){
+      vec2 q=abs(p)-(halfSize-vec2(radius));
+      return length(max(q,0.0))+min(max(q.x,q.y),0.0)-radius;
+    }
+    void main(){
+      vec2 p=(gl_FragCoord.xy/u_dpr)-u_resolution*0.5;
+      float radius=min(u_radius,min(u_halfSize.x,u_halfSize.y));
+      float distanceToEdge=roundedBox(p,u_halfSize,radius);
+
+      float slowFlow=noise(p*vec2(0.048,0.061)+vec2(u_time*0.82,-u_time*1.12));
+      float fineFlow=noise(p*0.135+vec2(-u_time*1.72,u_time*1.31));
+      float wave=sin((p.x+p.y)*0.047+u_time*1.72)*0.48;
+      float distortion=((slowFlow-0.5)*2.0+(fineFlow-0.5)*0.85+wave)*1.45;
+      float moltenDistance=distanceToEdge+distortion;
+
+      float edgeCore=1.0-smoothstep(1.0,4.25,abs(moltenDistance));
+      float hotGlow=exp(-abs(moltenDistance)*0.19)*0.27;
+      float outward=max(moltenDistance,0.0);
+      float outerGlow=exp(-outward*0.17)*(1.0-smoothstep(5.0,17.0,outward))*0.42;
+
+      float heat=clamp(slowFlow*0.63+fineFlow*0.37+0.12*sin(u_time*2.6+p.x*0.025),0.0,1.0);
+      vec3 deep=vec3(0.73,0.035,0.004);
+      vec3 ember=vec3(1.0,0.19,0.008);
+      vec3 gold=vec3(1.0,0.59,0.075);
+      vec3 whiteHot=vec3(1.0,0.93,0.66);
+      vec3 color=mix(deep,ember,smoothstep(0.08,0.62,heat));
+      color=mix(color,gold,smoothstep(0.43,0.82,heat)*0.8);
+      color=mix(color,whiteHot,edgeCore*(0.28+0.58*heat));
+
+      float flicker=0.78+0.22*sin(u_time*3.2+fineFlow*12.56+p.y*0.018);
+      float alpha=max(edgeCore*0.94,outerGlow+hotGlow)*flicker;
+      if(moltenDistance < -5.0 || moltenDistance > 17.0) alpha=0.0;
+      gl_FragColor=vec4(color,clamp(alpha,0.0,0.96));
+    }
+  `;
+
+  function compileShader(gl,type,source){
+    const shader=gl.createShader(type);
+    gl.shaderSource(shader,source);
+    gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
+      const error=gl.getShaderInfoLog(shader)||'Unknown shader compile error';
+      gl.deleteShader(shader);
+      throw new Error(error);
+    }
+    return shader;
+  }
+
+  function createRenderer(target){
+    const canvas=document.createElement('canvas');
+    canvas.className='seen-molten-border';
+    canvas.setAttribute('aria-hidden','true');
+    canvas.setAttribute('role','presentation');
+    target.classList.add('seen-molten-target');
+    target.appendChild(canvas);
+
+    try{
+      const gl=canvas.getContext('webgl',{
+        alpha:true,premultipliedAlpha:true,antialias:false,
+        depth:false,stencil:false,preserveDrawingBuffer:false,
+        powerPreference:'low-power'
+      });
+      if(!gl) throw new Error('WebGL is unavailable on this device.');
+
+      const vertex=compileShader(gl,gl.VERTEX_SHADER,vertexSource);
+      const fragment=compileShader(gl,gl.FRAGMENT_SHADER,fragmentSource);
+      const program=gl.createProgram();
+      gl.attachShader(program,vertex);
+      gl.attachShader(program,fragment);
+      gl.linkProgram(program);
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+        throw new Error(gl.getProgramInfoLog(program)||'Molten border shader failed to link.');
+      }
+
+      const buffer=gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+      gl.useProgram(program);
+      const position=gl.getAttribLocation(program,'p');
+      gl.enableVertexAttribArray(position);
+      gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
+
+      const renderer={
+        target,canvas,gl,program,buffer,position,
+        uniforms:{
+          resolution:gl.getUniformLocation(program,'u_resolution'),
+          halfSize:gl.getUniformLocation(program,'u_halfSize'),
+          radius:gl.getUniformLocation(program,'u_radius'),
+          dpr:gl.getUniformLocation(program,'u_dpr'),
+          time:gl.getUniformLocation(program,'u_time')
+        },
+        width:0,height:0,dpr:1,cssWidth:0,cssHeight:0,radius:18,
+        resizeObserver:null
+      };
+      resizeRenderer(renderer);
+      if(typeof ResizeObserver!=='undefined'){
+        renderer.resizeObserver=new ResizeObserver(()=>resizeRenderer(renderer));
+        renderer.resizeObserver.observe(target);
+      }
+      target.classList.remove('seen-molten-fallback');
+      return renderer;
+    }catch(error){
+      canvas.remove();
+      target.classList.remove('seen-molten-target');
+      target.classList.add('seen-molten-fallback');
+      console.warn('SEEN molten Spotlight border fell back to CSS:',error.message);
+      return null;
+    }
+  }
+
+  function resizeRenderer(renderer){
+    const rect=renderer.target.getBoundingClientRect();
+    if(rect.width<2||rect.height<2) return;
+    const dpr=Math.min(window.devicePixelRatio||1,1.5);
+    const cssWidth=rect.width+BLEED*2;
+    const cssHeight=rect.height+BLEED*2;
+    const width=Math.max(1,Math.round(cssWidth*dpr));
+    const height=Math.max(1,Math.round(cssHeight*dpr));
+    if(width!==renderer.width||height!==renderer.height){
+      renderer.canvas.width=width;
+      renderer.canvas.height=height;
+      renderer.width=width;
+      renderer.height=height;
+      renderer.gl.viewport(0,0,width,height);
+    }
+    renderer.dpr=dpr;
+    renderer.cssWidth=cssWidth;
+    renderer.cssHeight=cssHeight;
+    const stage=renderer.target.matches('.seen-boost-card-frame')
+      ? renderer.target.querySelector('.seen-boost-card-stage')
+      : null;
+    const radiusElement=stage||renderer.target;
+    const computed=getComputedStyle(radiusElement);
+    const radius=parseFloat(computed.borderTopLeftRadius)||(
+      renderer.target.classList.contains('profile-feed-item')?18:20
+    );
+    renderer.radius=radius;
+  }
+
+  function drawRenderer(renderer,time){
+    if(!renderer.target.isConnected||renderer.target.hidden) return;
+    const gl=renderer.gl;
+    gl.useProgram(renderer.program);
+    gl.bindBuffer(gl.ARRAY_BUFFER,renderer.buffer);
+    gl.enableVertexAttribArray(renderer.position);
+    gl.vertexAttribPointer(renderer.position,2,gl.FLOAT,false,0,0);
+    gl.viewport(0,0,renderer.width,renderer.height);
+    gl.clearColor(0,0,0,0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const u=renderer.uniforms;
+    gl.uniform2f(u.resolution,renderer.cssWidth,renderer.cssHeight);
+    gl.uniform2f(u.halfSize,
+      Math.max(1,renderer.cssWidth*0.5-BLEED),
+      Math.max(1,renderer.cssHeight*0.5-BLEED)
+    );
+    gl.uniform1f(u.radius,renderer.radius);
+    gl.uniform1f(u.dpr,renderer.dpr);
+    gl.uniform1f(u.time,time);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }
+
+  function removeRenderer(target,renderer){
+    if(renderer.resizeObserver) renderer.resizeObserver.disconnect();
+    try{
+      const lose=renderer.gl.getExtension('WEBGL_lose_context');
+      if(lose) lose.loseContext();
+    }catch(error){}
+    renderer.canvas.remove();
+    target.classList.remove('seen-molten-target','seen-molten-fallback');
+  }
+
+  function syncTargets(){
+    const targets=Array.from(document.querySelectorAll(SELECTOR));
+    const allowed=new Set(targets.slice(0,MAX_CONTEXTS));
+    for(const [target,renderer] of renderers){
+      if(!allowed.has(target)||!target.isConnected){
+        if(renderer) removeRenderer(target,renderer);
+        renderers.delete(target);
+      }
+    }
+    targets.forEach(target=>{
+      if(renderers.has(target)) return;
+      if(renderers.size>=MAX_CONTEXTS){
+        target.classList.add('seen-molten-fallback');
+        return;
+      }
+      renderers.set(target,createRenderer(target));
+    });
+    if(renderers.size) startAnimation();
+    else stopAnimation();
+  }
+
+  function animate(now){
+    animationFrame=0;
+    if(document.hidden) return;
+    if(!startedAt) startedAt=now;
+    const time=reducedMotion?0:(now-startedAt)/1000;
+    for(const [target,renderer] of renderers){
+      if(renderer) drawRenderer(renderer,time);
+      if(!target.isConnected) syncTargets();
+    }
+    if(!reducedMotion&&renderers.size) animationFrame=requestAnimationFrame(animate);
+  }
+
+  function startAnimation(){
+    if(animationFrame||document.hidden||reducedMotion) {
+      if(reducedMotion){
+        for(const renderer of renderers.values()) if(renderer) drawRenderer(renderer,0);
+      }
+      return;
+    }
+    if(!startedAt) startedAt=performance.now();
+    animationFrame=requestAnimationFrame(animate);
+  }
+
+  function stopAnimation(){
+    if(animationFrame) cancelAnimationFrame(animationFrame);
+    animationFrame=0;
+  }
+
+  function refresh(){
+    for(const renderer of renderers.values()) if(renderer) resizeRenderer(renderer);
+    startAnimation();
+  }
+
+  function init(){
+    syncTargets();
+    mutationObserver=new MutationObserver(()=>syncTargets());
+    mutationObserver.observe(document.documentElement,{
+      subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']
+    });
+    window.addEventListener('resize',refresh,{passive:true});
+    window.addEventListener('orientationchange',()=>window.setTimeout(refresh,120),{passive:true});
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden) stopAnimation();
+      else {refresh();startAnimation();}
+    });
+    window.addEventListener('pagehide',stopAnimation);
+    window.addEventListener('pageshow',()=>{refresh();startAnimation();});
+  }
+
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',init,{once:true});
+  }else{
+    init();
+  }
+})();
