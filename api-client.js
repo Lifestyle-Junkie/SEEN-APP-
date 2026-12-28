@@ -777,8 +777,9 @@
       return v;
     }
     float cardShape(vec2 p) {
-      vec2 q = abs(p) - u_halfSize + u_radius;
-      return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_radius;
+      float radius = min(u_radius, min(u_halfSize.x, u_halfSize.y));
+      vec2 q = abs(p) - u_halfSize + vec2(radius);
+      return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
     }
 
     void main() {
