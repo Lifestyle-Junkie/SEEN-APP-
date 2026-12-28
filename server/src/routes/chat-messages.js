@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -45,7 +45,7 @@ async function presentChatMessage(message) {
   return { ...message, media };
 }
 
-async function createChatMediaUpload(req, conversationId, mimeType, mediaType, sizeBytes) {
+async function createChatMediaUpload(req, conversationId, mimeType, mediaType, sizeBytes, body = null) {
   if (!mediaS3) {
     const error = new Error('Chat photo and voice storage is not configured yet.');
     error.status = 503;
@@ -66,6 +66,16 @@ async function createChatMediaUpload(req, conversationId, mimeType, mediaType, s
     throw error;
   }
   const key = `members/${req.user.id}/chat/${conversationId}/${newId()}.${allowed.extension}`;
+  if (body) {
+    await mediaS3.send(new PutObjectCommand({
+      Bucket: config.S3_BUCKET,
+      Key: key,
+      Body: body,
+      ContentType: mimeType,
+      ContentDisposition: 'inline'
+    }));
+    return { objectKey: key, mediaType, mimeType, sizeBytes };
+  }
   const uploadUrl = await getSignedUrl(mediaS3, new PutObjectCommand({
     Bucket: config.S3_BUCKET,
     Key: key,
@@ -1001,6 +1011,29 @@ router.post('/conversations/:id/media/upload-url', async (req,res) => {
   if(!allowed||allowed.mediaType!==parsed.data.mediaType) return res.status(415).json({error:'That chat attachment type is not supported.'});
   try {
     const upload=await createChatMediaUpload(req,params.data,parsed.data.mimeType,parsed.data.mediaType,parsed.data.sizeBytes);
+    return res.status(201).json(upload);
+  } catch(error) {
+    if(error.status) return res.status(error.status).json({error:error.message});
+    throw error;
+  }
+});
+
+router.post('/conversations/:id/media/upload', express.raw({
+  type: Object.keys(chatMediaTypes),
+  limit: '11mb'
+}), async (req,res) => {
+  const params=z.string().uuid().safeParse(req.params.id);
+  if(!params.success) return res.status(400).json({error:'Conversation ID is invalid.'});
+  const ref=chatCollection.doc(params.data), conversation=await ref.get();
+  if(!conversation.exists||!(conversation.data().participants||[]).includes(req.user.id)) {
+    return res.status(404).json({error:'Conversation not found.'});
+  }
+  const mimeType=String(req.headers['content-type']||'').split(';')[0].trim().toLowerCase();
+  const allowed=chatMediaTypes[mimeType];
+  if(!allowed) return res.status(415).json({error:'That chat attachment type is not supported.'});
+  if(!Buffer.isBuffer(req.body)||!req.body.length) return res.status(400).json({error:'Choose a photo or voice memo before uploading.'});
+  try {
+    const upload=await createChatMediaUpload(req,params.data,mimeType,allowed.mediaType,req.body.length,req.body);
     return res.status(201).json(upload);
   } catch(error) {
     if(error.status) return res.status(error.status).json({error:error.message});
