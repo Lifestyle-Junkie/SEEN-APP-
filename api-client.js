@@ -354,6 +354,44 @@
       void connect();
       return () => { stopped = true; activeController?.abort(); };
     },
+    uploadChatMedia: async (conversationId, blob, mediaType) => {
+      const mimeType = String(blob && blob.type || '').split(';')[0].trim().toLowerCase();
+      if (!mimeType || !['photo','voice'].includes(mediaType)) {
+        throw new Error('Choose a supported photo or voice memo before uploading.');
+      }
+      const base = '/api/chat/conversations/' + encodeURIComponent(conversationId);
+      const signed = await request(base + '/media/upload-url', {
+        method: 'POST',
+        body: JSON.stringify({ mimeType, mediaType, sizeBytes: blob.size })
+      });
+      if (!signed || !signed.uploadUrl || !signed.objectKey) {
+        throw new Error('SEEN could not prepare secure chat media storage.');
+      }
+      try {
+        const uploaded = await fetch(signed.uploadUrl, {
+          method: 'PUT',
+          headers: signed.requiredHeaders || { 'Content-Type': mimeType },
+          body: blob
+        });
+        if (uploaded.ok) {
+          return { objectKey: signed.objectKey, mediaType, mimeType, sizeBytes: blob.size };
+        }
+        console.warn('Direct chat-media upload returned HTTP ' + uploaded.status + '; retrying through the SEEN API.');
+      } catch (error) {
+        // iOS WebViews or bucket CORS may block the storage response; the API fallback
+        // stores the same bytes through the authenticated SEEN server.
+        console.warn('Direct chat-media upload was blocked; retrying through the SEEN API.', error.message);
+      }
+      return request(base + '/media/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': mimeType },
+        body: blob
+      });
+    },
+    sendChatMediaMessage: (conversationId, media) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/messages', {
+      method: 'POST',
+      body: JSON.stringify({ type: media.mediaType, media })
+    }),
     sendChatMessage: (conversationId, body) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/messages', { method: 'POST', body: JSON.stringify({body}) }),
     sendDemoChatReply: (conversationId, body) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/demo-reply', { method: 'POST', body: JSON.stringify({body}) }),
     sendDemoChatExchange: (conversationId, body, reply) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/demo-exchange', { method: 'POST', body: JSON.stringify({body, reply}) }),
