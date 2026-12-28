@@ -466,7 +466,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         if(!conversationId)throw new Error('The connection is accepted. Open Messages to start chatting.');
         window.location.href='Texting.html?id='+encodeURIComponent(match.member_id)+
           '&name='+encodeURIComponent(match.display_name||match.username||'SEEN member')+
-          '&conversationId='+encodeURIComponent(conversationId)+'&chatBuild=20261228-0645-viewport-fit-cover';
+          '&conversationId='+encodeURIComponent(conversationId)+'&chatBuild=20261228-0715-composer-bottom-spacing';
         return;
       } catch(error) {
         alert(error.message||'That connection request could not be updated.');
@@ -510,7 +510,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         const link = document.createElement('a');
         link.className = 'meet-review-link';
         link.textContent = meeting.userReview ? 'View your review' : 'Leave a review';
-        link.href = 'Texting.html?id=' + encodeURIComponent(meeting.matchId) + '&name=' + encodeURIComponent(meeting.name) + '&review=1&chatBuild=20261228-0645-viewport-fit-cover';
+        link.href = 'Texting.html?id=' + encodeURIComponent(meeting.matchId) + '&name=' + encodeURIComponent(meeting.name) + '&review=1&chatBuild=20261228-0715-composer-bottom-spacing';
         actions.appendChild(link);
         if (meeting.userReview && !meeting.otherReview) {
           const note = document.createElement('div');
