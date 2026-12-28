@@ -909,6 +909,16 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
     /* Points and wallet balance belong exclusively on the Store page. */
     #profile-points-card,.profile-points-card,.profile-points,.points-card,.points-balance,.points-wallet,.wallet-balance,.wallet-pill,[data-profile-points]{display:none!important}
+
+    @media (max-width:600px) {
+      .nav-bar{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+      #previewModal{-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important}
+      #previewModal .profile-preview-surface{-webkit-backdrop-filter:blur(8px) saturate(120%)!important;backdrop-filter:blur(8px) saturate(120%)!important}
+      #previewModal .profile-preview-details{-webkit-backdrop-filter:blur(8px) saturate(120%)!important;backdrop-filter:blur(8px) saturate(120%)!important}
+      #previewModal .profile-preview-bio-panel{-webkit-backdrop-filter:blur(6px) saturate(115%)!important;backdrop-filter:blur(6px) saturate(115%)!important}
+      .seen-boost-modal,.viewer-profile-preview{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+      .profile-viewers-modal{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+    }
 </style>
   <link rel="manifest" href="manifest.webmanifest">
   <script>
