@@ -1164,6 +1164,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     return Boolean(boost && boost.endsAt && new Date(boost.endsAt).getTime() > Date.now());
   }
 
+  function syncCurrentFrontAndCenterCard() {
+    card.classList.toggle('is-front-and-center',hasActiveFrontAndCenter(currentProfile?.activeBoost));
+  }
+
   function renderProfile(profile) {
     currentProfile = profile;
     clearReviewObjectUrls();
@@ -1174,7 +1178,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       return;
     }
     card.hidden = false;
-    card.classList.toggle('is-front-and-center',hasActiveFrontAndCenter(profile.activeBoost));
+    syncCurrentFrontAndCenterCard();
     emptyDeck.hidden = true;
     resetCardPanels();
 
@@ -1191,12 +1195,48 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     loadProfileReviews(profile,token);
   }
 
-  window.setInterval(() => {
-    if (currentProfile) {
-      const boostActive = hasActiveFrontAndCenter(currentProfile.activeBoost);
-      card.classList.toggle('is-front-and-center',boostActive);
+  // Keep boost state fresh while a Discover deck remains open. The compact
+  // endpoint updates only timer metadata; it does not reload profile photos.
+  let boostStateRefreshInFlight = false;
+  async function refreshFrontAndCenterStates() {
+    if (boostStateRefreshInFlight || document.hidden || !currentProfile ||
+        !window.SEEN_API || !SEEN_API.isConfigured() || !SEEN_API.getToken()) return;
+
+    const profileIds = profiles.map(profile => profile && profile.id).filter(Boolean).slice(0,100);
+    if (!profileIds.length || typeof SEEN_API.getProfileBoosts !== 'function') return;
+
+    boostStateRefreshInFlight = true;
+    try {
+      const response = await SEEN_API.getProfileBoosts(profileIds);
+      const activeBoosts = new Map(
+        (Array.isArray(response.boosts) ? response.boosts : [])
+          .map(boost => [String(boost.userId), boost])
+      );
+      const knownIds = new Set(profileIds.map(String));
+
+      profiles.forEach(profile => {
+        const id = String(profile.id);
+        if (knownIds.has(id)) profile.activeBoost = activeBoosts.get(id) || null;
+      });
+
+      syncCurrentFrontAndCenterCard();
+    } catch (error) {
+      if (error.status !== 401) {
+        console.warn('Could not refresh live Front & Center states:',error.message);
+      }
+    } finally {
+      boostStateRefreshInFlight = false;
     }
-  }, 15000);
+  }
+
+  // Expire the effect on the exact client-side timer boundary.
+  window.setInterval(syncCurrentFrontAndCenterCard,1000);
+  // A newly activated boost appears for other Discover users within 15 seconds.
+  window.setInterval(refreshFrontAndCenterStates,15000);
+  window.addEventListener('focus',refreshFrontAndCenterStates);
+  document.addEventListener('visibilitychange',() => {
+    if (!document.hidden) refreshFrontAndCenterStates();
+  });
 
   function createMatchedChat(profile) {
     const outgoing = readArray('seen_demo_outgoing_requests');
