@@ -215,6 +215,7 @@ router.get('/me/views', requireAuth, async (req,res) => {
   }
   const viewers=result.rows.map(row => ({
     id:row.id,
+    profileId:row.revealed_at ? row.viewer_id : null,
     viewedAt:row.viewed_at,
     revealed:Boolean(row.revealed_at),
     displayName:row.revealed_at ? row.display_name : null,
@@ -282,7 +283,7 @@ router.post('/me/views/:viewId/reveal', requireAuth, async (req,res) => {
   } catch(error) {
     console.warn('Could not sign the revealed profile-viewer photo.',error);
   }
-  return res.json({...result,viewer:{...viewer,avatarUrl}});
+  return res.json({...result,viewer:{...viewer,profileId:userId,avatarUrl}});
 });
 
 router.get('/:userId', requireAuth, async (req, res) => {
