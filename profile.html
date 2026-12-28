@@ -565,31 +565,18 @@
     .seen-boost-lamp:after{content:"";position:absolute;left:20px;top:34px;width:28px;height:8px;border-radius:50%;background:#ffe7a1;box-shadow:0 0 19px 7px rgba(255,226,161,.55)}
     .seen-boost-card-frame{position:relative;z-index:3;width:118px;height:166px;margin-bottom:25px;isolation:isolate}
 
-    .seen-boost-flames{position:absolute;inset:-22px -30px -20px;z-index:1;pointer-events:none;opacity:0;transition:opacity .35s ease;filter:drop-shadow(0 0 5px rgba(255,104,24,.55))}
-    .seen-boost-flames:before{content:"";position:absolute;inset:-12px;border-radius:34px;background:radial-gradient(ellipse at 50% 85%,rgba(255,159,40,.42),transparent 58%),radial-gradient(ellipse at 50% 48%,rgba(255,85,20,.16),transparent 70%);filter:blur(13px);opacity:0;transition:opacity .35s ease}
-    .seen-boost-card-frame.is-burning .seen-boost-flames,.seen-boost-card-frame.is-igniting .seen-boost-flames{opacity:1}
-    .seen-boost-card-frame.is-burning .seen-boost-flames:before,.seen-boost-card-frame.is-igniting .seen-boost-flames:before{opacity:1}
-    .seen-boost-card-frame.is-igniting .seen-boost-card-stage{animation:seenBoostCardIgnite .85s ease-out}
-    @keyframes seenBoostCardIgnite{0%{transform:scale(.97);filter:brightness(1)}45%{transform:scale(1.035);filter:brightness(1.3)}100%{transform:scale(1);filter:brightness(1)}}
-    @media(prefers-reduced-motion:reduce){.seen-boost-card-frame.is-igniting .seen-boost-card-stage{animation:none}}
-
-    .seen-flame-artwork{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;pointer-events:none;mix-blend-mode:screen}
-    .seen-flame-tongue{transform-box:fill-box;transform-origin:50% 100%;animation:seenFlameLick 1.12s ease-in-out infinite alternate;will-change:transform,opacity}
-    .seen-flame-outer{opacity:.56}
-    .seen-flame-core{opacity:.38}
-    .seen-flame-bottom{opacity:.48}
-    .seen-flame-bottom-core{opacity:.52}
-    .seen-flame-bank{opacity:.82}
-    .seen-flame-tongue:nth-of-type(2n){animation-duration:.88s;animation-delay:-.31s}
-    .seen-flame-tongue:nth-of-type(3n){animation-duration:1.34s;animation-delay:-.57s}
-    .seen-flame-core{animation:seenFlameCore .82s ease-in-out infinite alternate}
-    .seen-flame-ground{transform-box:fill-box;transform-origin:50% 50%;animation:seenFlameGround .82s ease-in-out infinite alternate}
-    .seen-flame-embers{opacity:.68;filter:drop-shadow(0 0 4px rgba(255,163,54,.95));animation:seenFlameEmbers 1.3s ease-in-out infinite alternate}
-    @keyframes seenFlameLick{0%{transform:translateY(3px) scale(.94,.9) skewX(-2deg);opacity:.78}100%{transform:translateY(-4px) scale(1.035,1.12) skewX(2.5deg);opacity:1}}
-    @keyframes seenFlameCore{0%{transform:translateY(2px) scale(.96,.92);opacity:.72}100%{transform:translateY(-3px) scale(1.02,1.08);opacity:1}}
-    @keyframes seenFlameGround{from{opacity:.58;transform:scaleX(.9)}to{opacity:1;transform:scaleX(1.08)}}
-    @keyframes seenFlameEmbers{from{opacity:.42}to{opacity:.86}}
-    @media(prefers-reduced-motion:reduce){.seen-flame-artwork *{animation:none!important}.seen-flame-tongue{opacity:.92}}
+    .seen-boost-card-frame{position:relative;z-index:3;width:118px;height:166px;flex:0 0 118px;margin:0 0 25px;isolation:isolate;box-sizing:border-box}
+    .seen-boost-card-frame::before{content:"";position:absolute;inset:-3px;z-index:1;pointer-events:none;border-radius:20px;padding:1px;background:linear-gradient(115deg,#8e6bdb,#f5e6ff,#d8b977,#b99aff,#8e6bdb);background-size:260% 260%;opacity:0;box-shadow:0 0 0 1px rgba(221,201,255,.14),0 0 18px rgba(169,126,255,.14);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;transition:opacity .35s ease}
+    .seen-boost-card-frame.is-spotlight::before{opacity:1;animation:seenSpotlightBorderFlow 5s ease-in-out infinite}
+    .seen-boost-card-frame.is-spotlight .seen-boost-card-stage{border-color:rgba(225,205,255,.92);box-shadow:0 0 0 1px rgba(195,165,255,.22),0 0 15px rgba(166,124,255,.26),0 0 28px rgba(218,190,255,.12)}
+    .seen-boost-card-frame.is-spotlight-entering::before{animation:seenSpotlightIgnite .9s ease-out,seenSpotlightBorderFlow 5s ease-in-out .9s infinite}
+    .seen-boost-card-stage{box-sizing:border-box;overflow:hidden}
+    .seen-boost-card-stage::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;border-radius:inherit;background:linear-gradient(112deg,transparent 0%,rgba(255,255,255,.025) 36%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.025) 64%,transparent 100%);background-size:230% 100%;background-position:150% 0;opacity:0}
+    .seen-boost-card-frame.is-spotlight .seen-boost-card-stage::after{opacity:.9;animation:seenSpotlightSheen 5.2s ease-in-out infinite}
+    @keyframes seenSpotlightBorderFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+    @keyframes seenSpotlightSheen{0%,18%{background-position:150% 0}55%,100%{background-position:-130% 0}}
+    @keyframes seenSpotlightIgnite{0%{opacity:0;filter:brightness(1)}35%{opacity:1;filter:brightness(1.55)}100%{opacity:1;filter:brightness(1)}}
+    @media(prefers-reduced-motion:reduce){.seen-boost-card-frame.is-spotlight::before,.seen-boost-card-frame.is-spotlight .seen-boost-card-stage::after,.seen-boost-card-frame.is-spotlight-entering::before{animation:none}}
     .seen-boost-card-photo{display:block;width:100%;height:113px;object-fit:cover;object-position:center 30%;border-radius:11px;background:linear-gradient(135deg,#66547d,#211b31)}
     .seen-boost-card-name{display:block;margin:6px 3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:9px;font-weight:900}
     .seen-boost-card-label{display:block;margin:3px 3px 0;color:#d8c7ff;font-size:6px;letter-spacing:1px;font-weight:900}
@@ -1190,12 +1177,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       <div class="seen-boost-beam"></div>
       <div class="seen-boost-lamp"></div>
       <div class="seen-boost-card-frame" id="seen-boost-card-frame">
-        <div class="seen-boost-flames" id="seen-boost-flames" aria-hidden="true">
-          <div class="seen-fire-rail seen-fire-bottom"><div class="seen-fire-lane"></div></div>
-          <div class="seen-fire-rail seen-fire-top"><div class="seen-fire-lane"></div></div>
-          <div class="seen-fire-rail seen-fire-left"><div class="seen-fire-lane"></div></div>
-          <div class="seen-fire-rail seen-fire-right"><div class="seen-fire-lane"></div></div>
-        </div>
         <div class="seen-boost-card-stage" id="seen-boost-card-stage">
           <img class="seen-boost-card-photo" id="seen-boost-preview-avatar" alt="Your profile photo" hidden>
           <span class="seen-boost-card-name" id="seen-boost-preview-name">YOUR PROFILE</span>
@@ -1526,92 +1507,19 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   }
 
 
-  let seenFlameArtworkSequence = 0;
-  function buildSeenFlameArtwork() {
-    const uid = 'seen-flame-' + (++seenFlameArtworkSequence);
-    const outer = uid + '-outer';
-    const core = uid + '-core';
-    const glow = uid + '-glow';
-    const ground = uid + '-ground';
-    const leftOuter = 'M74 382 C52 365 43 347 49 326 C57 302 38 284 31 260 C23 232 34 207 53 180 C48 211 64 229 60 250 C55 274 80 291 68 317 C60 339 66 359 88 379Z';
-    const leftOuterTwo = 'M50 350 C35 332 30 313 40 292 C52 269 37 251 34 229 C31 206 42 184 56 164 C50 190 63 207 59 227 C55 250 75 264 65 289 C57 311 63 331 78 352Z';
-    const leftTall = 'M65 326 C52 305 49 285 59 263 C70 240 59 222 56 204 C53 184 65 166 77 149 C71 173 83 190 79 210 C75 231 91 247 81 271 C74 291 78 309 91 330Z';
-    const leftInner = 'M67 374 C49 356 47 337 56 316 C65 295 51 279 50 259 C49 239 61 220 72 205 C67 228 81 243 77 263 C73 283 91 298 82 321 C76 341 81 359 94 376Z';
-    const topFlame = 'M58 148 C44 132 48 115 59 95 C56 116 70 124 68 138 C66 148 62 154 58 148Z';
-    const topFlameTwo = 'M84 126 C72 110 79 94 91 76 C86 96 101 104 97 118 C94 130 88 135 84 126Z';
-    return `
-      <svg class="seen-flame-artwork" viewBox="0 0 320 420" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="${outer}" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0" stop-color="#fff4ad"/>
-            <stop offset=".16" stop-color="#ffd05b"/>
-            <stop offset=".38" stop-color="#ff8a25"/>
-            <stop offset=".72" stop-color="#f04416"/>
-            <stop offset="1" stop-color="#ed3210" stop-opacity="0"/>
-          </linearGradient>
-          <linearGradient id="${core}" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0" stop-color="#fffde0"/>
-            <stop offset=".2" stop-color="#fff0a0"/>
-            <stop offset=".48" stop-color="#ffc04b"/>
-            <stop offset=".82" stop-color="#ff771d"/>
-            <stop offset="1" stop-color="#ff5718" stop-opacity="0"/>
-          </linearGradient>
-          <radialGradient id="${ground}">
-            <stop offset="0" stop-color="#fff4a8" stop-opacity=".95"/>
-            <stop offset=".32" stop-color="#ffad32" stop-opacity=".65"/>
-            <stop offset="1" stop-color="#f04416" stop-opacity="0"/>
-          </radialGradient>
-          <filter id="${glow}" x="-45%" y="-35%" width="190%" height="180%">
-            <feGaussianBlur stdDeviation="4.5" result="softFire"/>
-            <feMerge><feMergeNode in="softFire"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-
-        <ellipse class="seen-flame-ground" cx="160" cy="383" rx="134" ry="24" fill="url(#${ground})" filter="url(#${glow})"/>
-        <g class="seen-flame-bank">
-          <path class="seen-flame-tongue seen-flame-outer" d="${leftOuter}" fill="url(#${outer})" filter="url(#${glow})"/>
-          <path class="seen-flame-tongue seen-flame-outer" d="${leftOuterTwo}" fill="url(#${outer})" filter="url(#${glow})"/>
-          <path class="seen-flame-tongue seen-flame-outer" d="${leftTall}" fill="url(#${outer})" filter="url(#${glow})"/>
-          <path class="seen-flame-tongue seen-flame-core" d="${leftInner}" fill="url(#${core})"/>
-          <path class="seen-flame-tongue seen-flame-core" d="${topFlame}" fill="url(#${core})"/>
-          <path class="seen-flame-tongue seen-flame-core" d="${topFlameTwo}" fill="url(#${core})"/>
-        </g>
-        <g class="seen-flame-bank" transform="translate(320 0) scale(-1 1)">
-          <path class="seen-flame-tongue seen-flame-outer" d="${leftOuter}" fill="url(#${outer})" filter="url(#${glow})"/>
-          <path class="seen-flame-tongue seen-flame-outer" d="${leftOuterTwo}" fill="url(#${outer})" filter="url(#${glow})"/>
-          <path class="seen-flame-tongue seen-flame-outer" d="${leftTall}" fill="url(#${outer})" filter="url(#${glow})"/>
-          <path class="seen-flame-tongue seen-flame-core" d="${leftInner}" fill="url(#${core})"/>
-          <path class="seen-flame-tongue seen-flame-core" d="${topFlame}" fill="url(#${core})"/>
-          <path class="seen-flame-tongue seen-flame-core" d="${topFlameTwo}" fill="url(#${core})"/>
-        </g>
-        <path class="seen-flame-tongue seen-flame-outer seen-flame-bottom" d="M22 382 C46 360 66 357 89 372 C108 386 127 384 145 366 C157 353 171 354 184 369 C204 389 225 382 246 365 C267 349 289 365 300 383 C273 402 242 405 211 405 H103 C69 404 40 397 22 382Z" fill="url(#${outer})" filter="url(#${glow})"/>
-        <path class="seen-flame-tongue seen-flame-core seen-flame-bottom-core" d="M48 383 C68 370 83 369 100 381 C118 393 132 390 147 376 C157 366 166 367 178 378 C194 392 210 390 227 379 C245 368 259 372 276 384 C250 394 226 397 204 397 H110 C85 396 64 391 48 383Z" fill="url(#${core})"/>
-        <g class="seen-flame-embers" fill="#ffe8a4">
-          <circle cx="34" cy="183" r="2.1"/><circle cx="52" cy="111" r="1.8"/>
-          <circle cx="286" cy="170" r="2"/><circle cx="266" cy="105" r="1.7"/>
-          <circle cx="42" cy="292" r="1.5"/><circle cx="278" cy="287" r="1.6"/>
-          <circle cx="119" cy="36" r="1.4"/><circle cx="202" cy="31" r="1.5"/>
-        </g>
-      </svg>`;
-  }
-
   function renderProfileBoostTimer() {
     const status = byId('profile-boost-status');
     const boost = pointsWallet && pointsWallet.activeBoost;
+    const boostActive = Boolean(boost && boost.endsAt && new Date(boost.endsAt).getTime() > Date.now());
     const compactCard = byId('profile-front-center');
-    if (compactCard) compactCard.classList.toggle('is-active', Boolean(boost));
+    if (compactCard) compactCard.classList.toggle('is-active', boostActive);
     const openButton = byId('profile-open-boost');
     const compactCountdown = byId('profile-front-center-countdown');
     const previewStage = byId('seen-boost-card-stage');
     const previewFrame = byId('seen-boost-card-frame');
-    const flameRoot = byId('seen-boost-flames');
-    if (flameRoot && !flameRoot.dataset.initialized) {
-      flameRoot.innerHTML = buildSeenFlameArtwork();
-      flameRoot.dataset.initialized = 'true';
-    }
-    if (openButton) openButton.textContent = boost ? 'VIEW BOOST' : 'SET UP BOOST';
-    if (previewFrame) previewFrame.classList.toggle('is-burning', Boolean(boost));
-    if (previewStage) previewStage.classList.toggle('is-burning', Boolean(boost));
+    if (openButton) openButton.textContent = boostActive ? 'VIEW BOOST' : 'SET UP BOOST';
+    if (previewFrame) previewFrame.classList.toggle('is-spotlight', boostActive);
+    if (previewStage) previewStage.classList.toggle('is-spotlight', boostActive);
     if (!status) return;
     if (!boost) {
       status.textContent = 'Your profile is not currently boosted. Choose a duration to get featured.';
@@ -1790,9 +1698,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         const previewStage = byId('seen-boost-card-stage');
         const previewFrame = byId('seen-boost-card-frame');
         [previewFrame, previewStage].filter(Boolean).forEach((element) => {
-          element.classList.remove('is-igniting');
+          element.classList.remove('is-spotlight-entering');
           void element.offsetWidth;
-          element.classList.add('is-igniting');
+          element.classList.add('is-spotlight-entering');
+          window.setTimeout(() => element.classList.remove('is-spotlight-entering'), 1100);
         });
         if (profileBoostMessage) profileBoostMessage.textContent = result.freeSpotlightUsed
           ? 'Your free 30-minute Spotlight is now active.'
