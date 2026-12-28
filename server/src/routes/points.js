@@ -267,6 +267,19 @@ router.post('/actions', async (req, res) => {
       }
     }
 
+    // A deliberate Like or Pass is a meaningful profile interaction.
+    // Record it in Who Viewed You, using the same 24-hour de-duplication
+    // window as a direct profile open. Merely loading/scrolling a card does not
+    // create a view because this write only runs after a valid swipe succeeds.
+    await client.query(
+      `INSERT INTO profile_views (id,profile_id,viewer_id)
+       VALUES ($1,$2,$3)
+       ON CONFLICT (profile_id,viewer_id) DO UPDATE
+       SET viewed_at=NOW()
+       WHERE profile_views.viewed_at < NOW()-INTERVAL '24 hours'`,
+      [newId(),targetId,req.user.id]
+    );
+
     return {
       action:inserted.rows[0],
       matchRequest,
