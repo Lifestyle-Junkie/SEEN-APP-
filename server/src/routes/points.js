@@ -38,6 +38,18 @@ const dailyLoginRewardTrack = [
   { day:6, points:5, rewinds:0, spotlightMinutes:0, title:'5 points' },
   { day:7, points:25, rewinds:0, spotlightMinutes:0, title:'25 points' }
 ];
+const dailyRewardTimeZone = process.env.SEEN_DAILY_REWARD_TIME_ZONE || 'America/New_York';
+function dailyRewardDate(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US',{
+    timeZone:dailyRewardTimeZone,year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part=>[part.type,part.value]));
+  return values.year+'-'+values.month+'-'+values.day;
+}
+function previousCalendarDate(dateKey) {
+  const [year,month,day] = dateKey.split('-').map(Number);
+  return new Date(Date.UTC(year,month-1,day-1)).toISOString().slice(0,10);
+}
 
 router.get('/wallet', async (req, res) => {
   const wallet = await withTransaction(async client => {
@@ -50,7 +62,7 @@ router.get('/wallet', async (req, res) => {
       'SELECT id,duration_minutes,points_spent,starts_at,ends_at FROM point_boosts WHERE user_id=$1 AND ends_at>NOW() ORDER BY ends_at DESC LIMIT 1',
       [req.user.id]
     );
-    const today = new Date().toISOString().slice(0,10);
+    const today = dailyRewardDate();
     const keys = await client.query(
       'SELECT idempotency_key FROM point_transactions WHERE user_id=$1 AND idempotency_key IN ($2,$3,$4)',
       [req.user.id,'daily-checkin:'+today,'profile-bio-complete','profile-interests-complete']
@@ -62,7 +74,7 @@ router.get('/wallet', async (req, res) => {
     );
     const loginRow = loginResult.rows[0] || {streak_day:0,last_claim_date:null};
     const lastClaimDate = loginRow.last_claim_date ? String(loginRow.last_claim_date).slice(0,10) : null;
-    const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+    const yesterday = previousCalendarDate(today);
     const claimedToday = lastClaimDate === today;
     const continuedStreak = lastClaimDate === yesterday;
     const streakDay = Number(loginRow.streak_day || 0);
