@@ -2852,7 +2852,7 @@ body {
       return true;
     }
     
-    function renderStoredMessage(message) {
+    function renderStoredMessage(message, appendTarget = null) {
       if (!message) return false;
       const messageId = String(message.id || '');
       if (messageId && renderedChatMessageIds.has(messageId)) return false;
@@ -2866,7 +2866,7 @@ body {
       if (mediaType === 'photo') {
         $bubble.addClass('chat-media-bubble chat-media-photo');
         if (message.media?.url) {
-          const $photo = $('<img class="chat-message-photo" alt="Photo message" loading="lazy">').attr('src', message.media.url);
+          const $photo = $('<img class="chat-message-photo" alt="Photo message" loading="lazy" decoding="async">').attr('src', message.media.url);
           $photo.on('click', () => {
             const lightbox = document.getElementById('chat-photo-lightbox');
             const image = document.getElementById('chat-photo-lightbox-image');
@@ -2901,7 +2901,7 @@ body {
         $bubble.text(messageBody);
       }
       if (!mine) {
-        const $avatar = $('<figure class="avatar"><img alt=""></figure>');
+        const $avatar = $('<figure class="avatar"><img alt="" loading="lazy" decoding="async"></figure>');
         $avatar.find('img').attr('src', contactAvatarUrl).attr('alt', contactName);
         $bubble.prepend($avatar);
       }
@@ -2917,10 +2917,37 @@ body {
         }
       }
       if (messageId) $bubble.attr('data-message-id', messageId);
-      $bubble.appendTo($messages);
-      if ($time) $time.appendTo($messages);
+      const target = appendTarget || $messages[0];
+      if (target) {
+        target.appendChild($bubble[0]);
+        if ($time) target.appendChild($time[0]);
+      }
       return true;
     }
+
+    async function renderChatHistoryInBatches(historyMessages, batchSize = 40) {
+      const messages = Array.isArray(historyMessages) ? historyMessages : [];
+      const container = $messages[0];
+      if (!container || !messages.length) return;
+      for (let start = 0; start < messages.length; start += batchSize) {
+        const fragment = document.createDocumentFragment();
+        const end = Math.min(messages.length, start + batchSize);
+        for (let index = start; index < end; index++) {
+          renderStoredMessage(messages[index], fragment);
+        }
+        container.appendChild(fragment);
+        if (end < messages.length) {
+          await new Promise(resolve => {
+            if (typeof window.requestAnimationFrame === 'function') {
+              window.requestAnimationFrame(() => resolve());
+            } else {
+              window.setTimeout(resolve, 0);
+            }
+          });
+        }
+      }
+    }
+
     async function ensureServerSession() {
       if (!window.SEEN_API || !SEEN_API.isConfigured()) {
         throw new Error('Railway API is not configured for chat history.');
@@ -3132,7 +3159,7 @@ body {
         // the history view cannot cause those messages to be skipped forever.
         $messages.empty();
         renderedChatMessageIds.clear();
-        (history.messages || []).forEach(renderStoredMessage);
+        await renderChatHistoryInBatches(history.messages || []);
         renderMatchDivider(serverMatchAcceptedAt);
         railwayChatReady = true;
         railwayRestoreStage = 'CONNECTED';
