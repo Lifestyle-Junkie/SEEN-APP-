@@ -260,6 +260,15 @@
       border-color:rgba(255,168,76,.42);
       box-shadow:0 20px 48px rgba(0,0,0,.42),0 0 18px rgba(255,106,27,.12),inset 0 0 0 1px rgba(255,255,255,.06);
     }
+    /* Remove the old rotating purple conic-gradient frame while fire is active.
+       Its rotation used to escape the card because the Spotlight effect needs overflow visible. */
+    #main-card.is-front-and-center > .animate-mythic{
+      display:none!important;
+      animation:none!important;
+    }
+    #main-card.is-front-and-center > .swipe-card-surface{
+      inset:0!important;
+    }
     #main-card.is-front-and-center .swipe-card-surface{border-color:rgba(255,194,122,.28)}
     #main-card.is-front-and-center .swipe-card-surface::after{
       content:"";position:absolute;inset:0;z-index:30;pointer-events:none;border-radius:inherit;
