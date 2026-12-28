@@ -801,6 +801,23 @@
       float flicker=0.78+0.22*sin(u_time*3.2+fineFlow*12.56+p.y*0.018);
       float alpha=max(edgeCore*0.94,outerGlow+hotGlow)*flicker;
       if(moltenDistance < -5.0 || moltenDistance > 17.0) alpha=0.0;
+      // Add the user's upgraded fire-border look: surging tongues, hot streams,
+      // ember spray and molten drips around the rounded card perimeter.
+      float angle=atan(p.y/max(u_halfSize.y,1.0),p.x/max(u_halfSize.x,1.0));
+      float surge=pow(0.5+0.5*sin(angle*3.0-u_time*2.6),3.0);
+      float flameNoise=noise(vec2(p.x*0.035,p.y*0.022-u_time*2.4));
+      float flameTongue=smoothstep(0.48,0.78,flameNoise)
+        *exp(-abs(distanceToEdge-10.0-22.0*surge)*0.075);
+      float fireStream=exp(-abs(distanceToEdge-(4.0+8.0*sin(angle*5.0+u_time*2.8)))*0.32)
+        *(0.3+0.7*surge);
+      float dropWave=fract(u_time*0.52+sin(p.x*0.07)*0.2);
+      float dropX=sin(p.x*0.11+u_time*1.7)*5.0;
+      float drops=exp(-length(vec2(p.x*0.08+dropX, p.y+u_halfSize.y+dropWave*28.0))*0.7)
+        *smoothstep(0.2,0.8,dropWave);
+      color+=vec3(1.0,0.25,0.015)*flameTongue*0.85;
+      color+=vec3(1.0,0.5,0.08)*fireStream*0.65;
+      color+=vec3(1.0,0.78,0.28)*drops*0.9;
+      alpha=clamp(max(alpha,flameTongue*0.55+fireStream*0.45+drops*0.6),0.0,0.98);
       float finalAlpha=clamp(alpha,0.0,0.96);
       gl_FragColor=vec4(color*finalAlpha,finalAlpha);
     }
