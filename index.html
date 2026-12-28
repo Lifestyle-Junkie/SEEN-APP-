@@ -380,6 +380,11 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
 
 /* Keep DOB hidden in login mode despite fixed-layout CSS */
 #dob-wrap[hidden]{display:none!important;}
+
+    @media (max-width:600px) {
+      .nav-bar{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+      .login-form{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+    }
 </style>
 </head>
 
