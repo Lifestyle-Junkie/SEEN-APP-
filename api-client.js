@@ -725,15 +725,14 @@
  * card-sheen pseudo-elements remain untouched and continue to animate.
  */
 (function initSeenMoltenSpotlightBorders() {
-  const PREVIEW_SELECTOR = '.seen-boost-card-frame.is-spotlight';
-  const DISCOVER_EXPLORE_SELECTOR = [
+  const SELECTOR = [
+    '.seen-boost-card-frame.is-spotlight',
     '#main-card.is-front-and-center',
     '.card-item.is-front-and-center',
     '.profile-feed-item.is-front-and-center'
   ].join(',');
-  const SELECTOR = [PREVIEW_SELECTOR,DISCOVER_EXPLORE_SELECTOR].join(',');
   const MAX_CONTEXTS = 4;
-  const BLEED = 110;
+  const BLEED = 160;
   const renderers = new Map();
   let animationFrame = 0;
   let startedAt = 0;
@@ -741,93 +740,19 @@
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const style = document.createElement('style');
-  style.id = 'seen-molten-spotlight-style';
-  style.textContent = `
-    .seen-molten-target{position:relative!important;isolation:isolate}
-    .seen-molten-border{position:absolute!important;left:-${BLEED}px!important;top:-${BLEED}px!important;width:calc(100% + ${BLEED * 2}px)!important;height:calc(100% + ${BLEED * 2}px)!important;display:block!important;pointer-events:none!important;z-index:80!important;overflow:visible!important;background:transparent!important;border:0!important;padding:0!important;margin:0!important}
-    .seen-molten-fallback{outline:2px solid rgba(255,135,32,.92)!important;outline-offset:-2px!important;box-shadow:0 0 0 1px rgba(255,226,162,.32),0 0 12px rgba(255,143,31,.72),0 0 26px rgba(255,55,7,.3)!important}
-    @media(prefers-reduced-motion:reduce){.seen-molten-fallback{box-shadow:0 0 0 1px rgba(255,226,162,.38),0 0 12px rgba(255,143,31,.35)!important}}
-  `;
+  style.id = 'seen-galaxy-spotlight-style';
+  style.textContent = [
+    '.seen-galaxy-target{position:relative!important;isolation:isolate}',
+    '.seen-galaxy-border{position:absolute!important;left:-'+BLEED+'px!important;top:-'+BLEED+'px!important;width:calc(100% + '+(BLEED*2)+'px)!important;height:calc(100% + '+(BLEED*2)+'px)!important;display:block!important;pointer-events:none!important;z-index:80!important;overflow:visible!important;background:transparent!important;border:0!important;padding:0!important;margin:0!important}',
+    '.seen-galaxy-fallback{outline:2px solid rgba(151,133,255,.92)!important;outline-offset:-2px!important;box-shadow:0 0 0 1px rgba(196,190,255,.34),0 0 16px rgba(89,104,255,.7),0 0 32px rgba(150,75,255,.36)!important}',
+    '@media(prefers-reduced-motion:reduce){.seen-galaxy-fallback{box-shadow:0 0 0 1px rgba(196,190,255,.36),0 0 12px rgba(89,104,255,.35)!important}}'
+  ].join('');
   (document.head || document.documentElement).appendChild(style);
+
 
   const vertexSource = `
     attribute vec2 p;
     void main(){gl_Position=vec4(p,0.0,1.0);}
-  `;
-  const previewFragmentSource = `
-    precision mediump float;
-    uniform vec2 u_resolution;
-    uniform vec2 u_halfSize;
-    uniform float u_radius;
-    uniform float u_dpr;
-    uniform float u_time;
-
-    float hash(vec2 p){
-      p=fract(p*vec2(123.34,456.21));
-      p+=dot(p,p+45.32);
-      return fract(p.x*p.y);
-    }
-    float noise(vec2 p){
-      vec2 i=floor(p),f=fract(p);
-      f=f*f*(3.0-2.0*f);
-      float a=hash(i);
-      float b=hash(i+vec2(1.0,0.0));
-      float c=hash(i+vec2(0.0,1.0));
-      float d=hash(i+vec2(1.0,1.0));
-      return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
-    }
-    float roundedBox(vec2 p,vec2 halfSize,float radius){
-      vec2 q=abs(p)-(halfSize-vec2(radius));
-      return length(max(q,0.0))+min(max(q.x,q.y),0.0)-radius;
-    }
-    void main(){
-      vec2 p=(gl_FragCoord.xy/u_dpr)-u_resolution*0.5;
-      float radius=min(u_radius,min(u_halfSize.x,u_halfSize.y));
-      float distanceToEdge=roundedBox(p,u_halfSize,radius);
-
-      float slowFlow=noise(p*vec2(0.048,0.061)+vec2(u_time*0.82,-u_time*1.12));
-      float fineFlow=noise(p*0.135+vec2(-u_time*1.72,u_time*1.31));
-      float wave=sin((p.x+p.y)*0.047+u_time*1.72)*0.48;
-      float distortion=((slowFlow-0.5)*2.0+(fineFlow-0.5)*0.85+wave)*1.45;
-      float moltenDistance=distanceToEdge+distortion;
-
-      float edgeCore=1.0-smoothstep(1.0,4.25,abs(moltenDistance));
-      float hotGlow=exp(-abs(moltenDistance)*0.19)*0.27;
-      float outward=max(moltenDistance,0.0);
-      float outerGlow=exp(-outward*0.17)*(1.0-smoothstep(5.0,17.0,outward))*0.42;
-
-      float heat=clamp(slowFlow*0.63+fineFlow*0.37+0.12*sin(u_time*2.6+p.x*0.025),0.0,1.0);
-      vec3 deep=vec3(0.73,0.035,0.004);
-      vec3 ember=vec3(1.0,0.19,0.008);
-      vec3 gold=vec3(1.0,0.59,0.075);
-      vec3 whiteHot=vec3(1.0,0.93,0.66);
-      vec3 color=mix(deep,ember,smoothstep(0.08,0.62,heat));
-      color=mix(color,gold,smoothstep(0.43,0.82,heat)*0.8);
-      color=mix(color,whiteHot,edgeCore*(0.28+0.58*heat));
-
-      float flicker=0.78+0.22*sin(u_time*3.2+fineFlow*12.56+p.y*0.018);
-      float alpha=max(edgeCore*0.94,outerGlow+hotGlow)*flicker;
-      if(moltenDistance < -5.0 || moltenDistance > 17.0) alpha=0.0;
-      // Add the user's upgraded fire-border look: surging tongues, hot streams,
-      // ember spray and molten drips around the rounded card perimeter.
-      float angle=atan(p.y/max(u_halfSize.y,1.0),p.x/max(u_halfSize.x,1.0));
-      float surge=pow(0.5+0.5*sin(angle*3.0-u_time*2.6),3.0);
-      float flameNoise=noise(vec2(p.x*0.035,p.y*0.022-u_time*2.4));
-      float flameTongue=smoothstep(0.48,0.78,flameNoise)
-        *exp(-abs(distanceToEdge-10.0-22.0*surge)*0.075);
-      float fireStream=exp(-abs(distanceToEdge-(4.0+8.0*sin(angle*5.0+u_time*2.8)))*0.32)
-        *(0.3+0.7*surge);
-      float dropWave=fract(u_time*0.52+sin(p.x*0.07)*0.2);
-      float dropX=sin(p.x*0.11+u_time*1.7)*5.0;
-      float drops=exp(-length(vec2(p.x*0.08+dropX, p.y+u_halfSize.y+dropWave*28.0))*0.7)
-        *smoothstep(0.2,0.8,dropWave);
-      color+=vec3(1.0,0.25,0.015)*flameTongue*0.85;
-      color+=vec3(1.0,0.5,0.08)*fireStream*0.65;
-      color+=vec3(1.0,0.78,0.28)*drops*0.9;
-      alpha=clamp(max(alpha,flameTongue*0.55+fireStream*0.45+drops*0.6),0.0,0.98);
-      float finalAlpha=clamp(alpha,0.0,0.96);
-      gl_FragColor=vec4(color*finalAlpha,finalAlpha);
-    }
   `;
   const fragmentSource = `
     precision highp float;
@@ -837,85 +762,58 @@
     uniform float u_radius;
     uniform float u_dpr;
     uniform float u_time;
-
-    float hash(vec2 p) {
-      p = fract(p * vec2(123.34, 456.21));
-      p += dot(p, p + 45.32);
-      return fract(p.x * p.y);
+    uniform float u_kind;
+    uniform vec3 u_c1, u_c2, u_c3;
+    float hash(vec2 p) { p = fract(p * vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+    float noise(vec2 p) { vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+    float fbm(vec2 p) { float v=0.0,a=0.5; for(int i=0;i<4;i++){v+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=0.5;} return v; }
+    float cardShape(vec2 p,vec2 b,float radius){vec2 q=abs(p)-b+vec2(radius);return length(max(q,0.0))+min(max(q.x,q.y),0.0)-radius;}
+    vec3 rainbow(float h){return 0.55+0.45*cos(6.2832*(h+vec3(0.0,0.67,0.33)));}
+    void main(){
+      float k=min(u_halfSize.x/95.0,u_halfSize.y/140.0);
+      vec2 p=(gl_FragCoord.xy/u_dpr-u_mid)/max(k,0.001);
+      vec2 box=u_halfSize/max(k,0.001);
+      float radius=u_radius/max(k,0.001);
+      float d=cardShape(p,box,radius);
+      float a=atan(p.y/max(box.y,1.0),p.x/max(box.x,1.0));
+      float h=clamp((p.y+box.y)/(box.y*2.0),0.0,1.0);
+      float flow=u_kind<0.5?-1.0:1.0;
+      vec2 w=vec2(fbm(p*0.018+vec2(0.0,-u_time*0.8*flow)),fbm(p*0.018+vec2(4.0,-u_time*flow)))-0.47;
+      vec2 s=p+w*vec2(70.0,40.0);
+      float n=fbm(vec2(s.x*0.04,s.y*0.018-u_time*1.8));
+      vec3 A=u_c1,B=u_c2,C=u_c3;
+      if(u_kind>1.5&&u_kind<2.5){float hue=a/6.2832+u_time*0.18+w.x;A=rainbow(hue);B=rainbow(hue+0.33);C=vec3(1.0,0.97,0.8);}
+      float below=cardShape(vec2(s.x,s.y-n*n*115.0),box,radius);
+      float t=exp(-max(below,0.0)/mix(30.0,9.0,h))*smoothstep(0.3,0.72,n)*smoothstep(-8.0,6.0,d);
+      float wisp=pow(1.0-abs(noise(vec2(s.x*0.06,s.y*0.024-u_time*2.4*flow))*2.0-1.0),5.0);
+      t*=0.75+wisp*0.8;
+      t+=exp(-abs(p.y+box.y+8.0)*0.09)*exp(-abs(p.x)/(box.x*1.3))*(0.4+n)*0.8;
+      vec3 col=A*smoothstep(0.0,0.45,t);
+      col=mix(col,B,smoothstep(0.4,0.75,t));
+      col=mix(col,C,smoothstep(0.75,1.15,t));
+      float surge=pow(0.5+0.5*sin(a*3.0-u_time*2.6),3.0);
+      float e=d+w.x*11.0;
+      col+=C*exp(-abs(e)*0.45)*(0.7+surge)+A*exp(-abs(e)*0.08)*0.55;
+      for(int i=0;i<3;i++){float fi=float(i);float line=abs(d-sin(a*(4.0+fi)+u_time*(2.0+fi)+fi*2.1)*(10.0+fi*5.0)-3.0);float on=pow(0.5+0.5*sin(a*2.0-u_time*(3.0+fi)+fi*2.0),2.0);col+=mix(B,C,fi*0.3)*(exp(-line*0.9)+0.2*exp(-line*0.2))*(0.2+on)*0.6;}
+      float dir=(u_kind<0.5||(u_kind>2.5&&u_kind<3.5))?-1.0:1.0;
+      for(int i=0;i<3;i++){float fi=float(i),size=34.0+fi*17.0;vec2 g=p+vec2(sin(p.y*0.02+u_time+fi)*14.0,-u_time*(30.0+fi*22.0)*dir);vec2 id=floor(g/size);float r=hash(id+fi*13.0);vec2 o=g-(id+0.2+0.6*vec2(hash(id+3.1),hash(id+7.7)))*size;float m=smoothstep(2.4,0.4,length(o*vec2(1.0,0.5)));
+        if(u_kind>0.5&&u_kind<2.5){m=(exp(-length(o)*0.9)+exp(-abs(o.x*o.y)*0.7-length(o)*0.3))*(0.5+0.5*sin(u_time*4.0+r*60.0));}
+        if(u_kind>2.5&&u_kind<3.5){float an=u_time*(r-0.5)*5.0;o=mat2(cos(an),-sin(an),sin(an),cos(an))*o;m=1.0-smoothstep(0.8,1.0,length(o/vec2(6.0,2.8)));}
+        if(u_kind>3.5)m=step(abs(o.x),1.5)*step(abs(o.y),6.0);
+        col+=mix(B,C,r)*m*step(0.74,r)*exp(-max(d,0.0)*0.012)*smoothstep(0.0,12.0,d);}
+      col=min(col,1.0);
+      float inside=1.0-smoothstep(-1.0,1.0,d);
+      float lum=max(col.r,max(col.g,col.b));
+      vec3 fill=vec3(0.2,0.11,0.27)*inside*(1.0-lum);
+      col+=fill;
+      col*=mix(0.16,1.0,1.0-inside);
+      float alpha=max(inside*0.14,max(col.r,max(col.g,col.b)));
+      float canvasEdge=min(min(gl_FragCoord.x/u_dpr,u_resolution.x-gl_FragCoord.x/u_dpr),min(gl_FragCoord.y/u_dpr,u_resolution.y-gl_FragCoord.y/u_dpr));
+      col*=smoothstep(0.0,24.0,canvasEdge);
+      alpha*=smoothstep(0.0,24.0,canvasEdge);
+      gl_FragColor=vec4(col*alpha,alpha);
     }
-    float noise(vec2 p) {
-      vec2 i = floor(p), f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-                 mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-    }
-    float fbm(vec2 p) {
-      float v = 0.0, a = 0.5;
-      for (int i = 0; i < 4; i++) {
-        v += a * noise(p);
-        p = mat2(1.6, 1.2, -1.2, 1.6) * p;
-        a *= 0.5;
-      }
-      return v;
-    }
-    float cardShape(vec2 p) {
-      float radius = min(u_radius, min(u_halfSize.x, u_halfSize.y));
-      vec2 q = abs(p) - u_halfSize + vec2(radius);
-      return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
-    }
-
-    void main() {
-      vec2 p = gl_FragCoord.xy / u_dpr - u_mid;
-      float d = cardShape(p);
-      float h = clamp((p.y + u_halfSize.y) / (u_halfSize.y * 2.0), 0.0, 1.0);
-
-      // Wavy, rising flames: tallest and widest near the bottom.
-      vec2 w = vec2(fbm(p * 0.018 + vec2(0.0, -u_time * 0.9)),
-                    fbm(p * 0.018 + vec2(4.0, -u_time * 1.2))) - 0.47;
-      vec2 s = p + w * vec2(70.0, 40.0);
-      float n = fbm(vec2(s.x * 0.04, s.y * 0.016 - u_time * 2.0));
-      float reach = mix(100.0, 28.0, h);
-      float below = cardShape(vec2(s.x * (1.0 - 0.12 * (1.0 - h)), s.y - n * n * 120.0));
-      float flame = exp(-max(below, 0.0) / (reach * 0.3))
-                  * smoothstep(0.3, 0.72, n) * smoothstep(-8.0, 6.0, d);
-      float wisp = pow(1.0 - abs(noise(vec2(s.x * 0.06, s.y * 0.022 - u_time * 2.6)) * 2.0 - 1.0), 5.0);
-      float t = flame * (0.75 + wisp * 0.8);
-
-      // Pool of fire under the card.
-      t += exp(-abs(p.y + u_halfSize.y + 8.0) * 0.09)
-         * exp(-abs(p.x) / (u_halfSize.x * 1.3)) * (0.4 + n) * 0.8;
-
-      vec3 col = vec3(1.0, 0.28, 0.02) * smoothstep(0.0, 0.45, t);
-      col = mix(col, vec3(1.0, 0.66, 0.1), smoothstep(0.4, 0.75, t));
-      col = mix(col, vec3(1.0, 0.94, 0.66), smoothstep(0.75, 1.15, t));
-
-      // Glowing card edge.
-      float e = d + w.x * 9.0;
-      col += vec3(1.0, 0.75, 0.3) * exp(-abs(e) * 0.45)
-           + vec3(1.0, 0.35, 0.05) * exp(-abs(e) * 0.08) * 0.55;
-
-      // Floating embers.
-      for (int i = 0; i < 3; i++) {
-        float fi = float(i), size = 34.0 + fi * 17.0;
-        vec2 g = p + vec2(sin(p.y * 0.02 + u_time + fi) * 14.0, -u_time * (30.0 + fi * 22.0));
-        vec2 id = floor(g / size);
-        float r = hash(id + fi * 13.0);
-        vec2 o = g - (id + 0.2 + 0.6 * vec2(hash(id + 3.1), hash(id + 7.7))) * size;
-        float ember = (1.0 - smoothstep(0.2, 2.2, length(o * vec2(1.0, 0.45))))
-             * step(0.78, r) * exp(-max(d, 0.0) * 0.012) * (1.0 - smoothstep(0.0, 12.0, d))
-             * (0.6 + 0.4 * sin(u_time * 7.0 + r * 40.0));
-        col += vec3(1.0, 0.55, 0.15) * ember;
-      }
-
-      col = min(col, 1.0);
-
-      // The demo's purple card fill is intentionally omitted: SEEN's card
-      // artwork is already rendered underneath this transparent fire overlay.
-      float alpha = max(col.r, max(col.g, col.b));
-      gl_FragColor = vec4(col * alpha, alpha);
-    }`;
-
-
+  `;
   function compileShader(gl,type,source){
     const shader=gl.createShader(type);
     gl.shaderSource(shader,source);
@@ -930,10 +828,10 @@
 
   function createRenderer(target){
     const canvas=document.createElement('canvas');
-    canvas.className='seen-molten-border';
+    canvas.className='seen-galaxy-border';
     canvas.setAttribute('aria-hidden','true');
     canvas.setAttribute('role','presentation');
-    target.classList.add('seen-molten-target');
+    target.classList.add('seen-galaxy-target');
     target.appendChild(canvas);
 
     try{
@@ -945,9 +843,7 @@
       if(!gl) throw new Error('WebGL is unavailable on this device.');
 
       const vertex=compileShader(gl,gl.VERTEX_SHADER,vertexSource);
-      const isActivationPreview=target.matches(PREVIEW_SELECTOR);
-      const selectedFragmentSource=isActivationPreview?previewFragmentSource:fragmentSource;
-      const fragment=compileShader(gl,gl.FRAGMENT_SHADER,selectedFragmentSource);
+      const fragment=compileShader(gl,gl.FRAGMENT_SHADER,fragmentSource);
       const program=gl.createProgram();
       gl.attachShader(program,vertex);
       gl.attachShader(program,fragment);
@@ -960,6 +856,11 @@
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
       gl.useProgram(program);
+      // Galaxy palette: deep indigo, vivid violet-blue, icy star highlights.
+      gl.uniform1f(gl.getUniformLocation(program,'u_kind'),1.0);
+      gl.uniform3f(gl.getUniformLocation(program,'u_c1'),0.08,0.025,0.30);
+      gl.uniform3f(gl.getUniformLocation(program,'u_c2'),0.28,0.19,0.86);
+      gl.uniform3f(gl.getUniformLocation(program,'u_c3'),0.72,0.86,1.0);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
       const position=gl.getAttribLocation(program,'p');
@@ -974,7 +875,11 @@
           mid:gl.getUniformLocation(program,'u_mid'),
           radius:gl.getUniformLocation(program,'u_radius'),
           dpr:gl.getUniformLocation(program,'u_dpr'),
-          time:gl.getUniformLocation(program,'u_time')
+          time:gl.getUniformLocation(program,'u_time'),
+          kind:gl.getUniformLocation(program,'u_kind'),
+          c1:gl.getUniformLocation(program,'u_c1'),
+          c2:gl.getUniformLocation(program,'u_c2'),
+          c3:gl.getUniformLocation(program,'u_c3')
         },
         width:0,height:0,dpr:1,cssWidth:0,cssHeight:0,radius:18,
         resizeObserver:null
@@ -984,12 +889,12 @@
         renderer.resizeObserver=new ResizeObserver(()=>resizeRenderer(renderer));
         renderer.resizeObserver.observe(target);
       }
-      target.classList.remove('seen-molten-fallback');
+      target.classList.remove('seen-galaxy-fallback');
       return renderer;
     }catch(error){
       canvas.remove();
-      target.classList.remove('seen-molten-target');
-      target.classList.add('seen-molten-fallback');
+      target.classList.remove('seen-galaxy-target');
+      target.classList.add('seen-galaxy-fallback');
       console.warn('SEEN molten Spotlight border fell back to CSS:',error.message);
       return null;
     }
@@ -1054,7 +959,7 @@
       if(lose) lose.loseContext();
     }catch(error){}
     renderer.canvas.remove();
-    target.classList.remove('seen-molten-target','seen-molten-fallback');
+    target.classList.remove('seen-galaxy-target','seen-galaxy-fallback');
   }
 
   function isVisibleTarget(target){
@@ -1070,20 +975,20 @@
     const targets=Array.from(document.querySelectorAll(SELECTOR)).filter(isVisibleTarget);
     const visibleTargets=new Set(targets);
     const allowed=new Set(targets.slice(0,MAX_CONTEXTS));
-    document.querySelectorAll('.seen-molten-fallback').forEach(target=>{
-      if(!visibleTargets.has(target)) target.classList.remove('seen-molten-fallback');
+    document.querySelectorAll('.seen-galaxy-fallback').forEach(target=>{
+      if(!visibleTargets.has(target)) target.classList.remove('seen-galaxy-fallback');
     });
     for(const [target,renderer] of renderers){
       if(!allowed.has(target)||!target.isConnected){
         if(renderer) removeRenderer(target,renderer);
-        else target.classList.remove('seen-molten-fallback');
+        else target.classList.remove('seen-galaxy-fallback');
         renderers.delete(target);
       }
     }
     targets.forEach(target=>{
       if(renderers.has(target)) return;
       if(renderers.size>=MAX_CONTEXTS){
-        target.classList.add('seen-molten-fallback');
+        target.classList.add('seen-galaxy-fallback');
         return;
       }
       renderers.set(target,createRenderer(target));
