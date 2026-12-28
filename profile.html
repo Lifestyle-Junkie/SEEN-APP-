@@ -567,8 +567,8 @@
 
     .seen-boost-card-frame{position:relative;z-index:3;width:118px;height:166px;flex:0 0 118px;margin:0 0 25px;isolation:isolate;box-sizing:border-box}
     .seen-boost-card-frame::before{content:"";position:absolute;inset:-3px;z-index:1;pointer-events:none;border-radius:20px;padding:1px;background:linear-gradient(115deg,#8e6bdb,#f5e6ff,#d8b977,#b99aff,#8e6bdb);background-size:260% 260%;opacity:0;box-shadow:0 0 0 1px rgba(221,201,255,.14),0 0 18px rgba(169,126,255,.14);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;transition:opacity .35s ease}
-    .seen-boost-card-frame.is-spotlight::before{opacity:1;animation:seenSpotlightBorderFlow 5s ease-in-out infinite}
-    .seen-boost-card-frame.is-spotlight .seen-boost-card-stage{border-color:rgba(225,205,255,.92);box-shadow:0 0 0 1px rgba(195,165,255,.22),0 0 15px rgba(166,124,255,.26),0 0 28px rgba(218,190,255,.12)}
+    .seen-boost-card-frame.is-spotlight::before{opacity:0!important;animation:none!important}
+    .seen-boost-card-frame.is-spotlight .seen-boost-card-stage{border-color:rgba(255,177,91,.62);box-shadow:0 0 0 1px rgba(255,180,92,.18),0 0 15px rgba(255,105,30,.18),0 0 25px rgba(255,65,12,.1)}
     .seen-boost-card-frame.is-spotlight-entering::before{animation:seenSpotlightIgnite .9s ease-out,seenSpotlightBorderFlow 5s ease-in-out .9s infinite}
     .seen-boost-card-stage{position:absolute;inset:0;z-index:2;box-sizing:border-box;width:118px;height:166px;margin:0;padding:6px;border:1px solid rgba(242,226,255,.62);border-radius:17px;background:linear-gradient(155deg,rgba(190,168,235,.48),rgba(35,27,55,.96));box-shadow:0 0 28px rgba(202,169,255,.25),0 12px 24px rgba(0,0,0,.4);isolation:isolate;overflow:hidden;transition:filter .3s ease,border-color .3s ease,box-shadow .3s ease}
     .seen-boost-card-stage::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;border-radius:inherit;background:linear-gradient(112deg,transparent 0%,rgba(255,255,255,.025) 36%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.025) 64%,transparent 100%);background-size:230% 100%;background-position:150% 0;opacity:0}
