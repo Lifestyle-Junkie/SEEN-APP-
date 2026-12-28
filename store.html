@@ -188,7 +188,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
         <div>
           <div class="login-pass-kicker">SEEN daily rewards</div>
           <h3>Daily Login Bonus</h3>
-          <p>Claim one reward each day. Keep your streak going through all seven days to unlock the full reward track.</p>
+          <p>Claim one reward each day. Missing a day resets your streak to Day 1. After Day 7, the track starts again.</p>
         </div>
         <span class="login-pass-badge">7-DAY TRACK</span>
       </div>
@@ -298,7 +298,10 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
       status.style.display='none';
       document.querySelectorAll('[data-duration]').forEach(button=>{
         if(wallet.guestMode){const costs={30:125,60:225,180:550,360:950,720:1650,1440:2700};button.disabled=wallet.balance<costs[Number(button.dataset.duration)];button.textContent='ACTIVATE TEST BOOST';}
-        else{button.disabled=true;button.textContent='PLACEMENT COMING SOON';}
+        else if(Number(button.dataset.duration)===30&&Number(wallet.rewardInventory&&wallet.rewardInventory.freeSpotlights30)>0){
+          button.disabled=!wallet.spotlightAvailable;
+          button.textContent=wallet.spotlightAvailable?'USE FREE SPOTLIGHT VOUCHER':'VOUCHER SAVED · PLACEMENT COMING SOON';
+        }else{button.disabled=true;button.textContent='PLACEMENT COMING SOON';}
       });
     }
     renderDailyLoginPass();
@@ -534,14 +537,15 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
 
   document.querySelectorAll('[data-duration]').forEach(button=>button.addEventListener('click',async()=>{
     const duration=Number(button.dataset.duration);
-    button.disabled=true;button.textContent='ACTIVATING…';
+    const usingVoucher=duration===30&&Number(wallet&&wallet.rewardInventory&&wallet.rewardInventory.freeSpotlights30)>0;
+    button.disabled=true;button.textContent=usingVoucher?'USING FREE VOUCHER…':'ACTIVATING…';
     try{
       const result=await SEEN_API.startFrontAndCenter(duration);
-      notify('Front & Center is active on Explore and Discover.');
+      notify(result.freeSpotlightUsed?'Your free 30-minute Spotlight is active.':'Front & Center is active on Explore and Discover.');
       await refreshWallet();
     }catch(error){
       notify(error.message||'Your boost could not be activated.');
-      button.disabled=false;button.textContent='ACTIVATE';
+      button.disabled=false;button.textContent=usingVoucher?'USE FREE SPOTLIGHT VOUCHER':'ACTIVATE';
       if(error.message&&/sign in/i.test(error.message))window.location.href='index.html';
     }
   }));
