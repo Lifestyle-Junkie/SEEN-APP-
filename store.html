@@ -34,6 +34,32 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .notice{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.035);color:var(--muted);font-size:11px;line-height:1.6;margin:14px 0}
 .daily{display:flex;align-items:center;gap:12px}.daily-copy{flex:1}.daily-copy strong{display:block;font-size:13px}.daily-copy span{font-size:10px;color:var(--muted)}
 .daily button{width:auto;padding:0 15px;white-space:nowrap}
+.login-pass-card{position:relative;overflow:hidden;border-color:rgba(196,181,253,.32);background:radial-gradient(ellipse at 80% 0%,rgba(139,92,246,.19),transparent 48%),linear-gradient(145deg,#171321,#0d0b12)}
+.login-pass-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.login-pass-heading h3{font-size:21px;font-weight:900;margin:5px 0 2px}
+.login-pass-heading p{font-size:10px;line-height:1.55;color:var(--muted);margin:4px 0 14px}
+.login-pass-kicker{font-size:9px;letter-spacing:1.7px;font-weight:900;color:#c4b5fd;text-transform:uppercase}
+.login-pass-badge{flex:0 0 auto;padding:7px 9px;border:1px solid rgba(196,181,253,.25);border-radius:99px;background:rgba(167,139,250,.1);color:#dcd0ff;font-size:9px;font-weight:900}
+.login-pass-progress-copy{display:flex;justify-content:space-between;gap:10px;margin:5px 1px 7px;font-size:9px;font-weight:800;color:#c8c0d8}
+.login-pass-progress{height:8px;border-radius:99px;background:rgba(255,255,255,.11);overflow:hidden}
+.login-pass-progress span{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#9b78ff,#d8c5ff);transition:width .25s ease}
+.login-pass-track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+.login-day-tile{min-width:0;min-height:128px;display:flex;flex-direction:column;gap:7px;padding:11px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.018))}
+.login-day-tile.available{border-color:rgba(196,181,253,.75);background:linear-gradient(145deg,rgba(139,92,246,.24),rgba(255,255,255,.04));box-shadow:0 0 18px rgba(139,92,246,.12)}
+.login-day-tile.claimed{border-color:rgba(134,239,172,.27);background:linear-gradient(145deg,rgba(34,197,94,.09),rgba(255,255,255,.02))}
+.login-day-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.login-day-number{font-size:9px;letter-spacing:1px;font-weight:900;color:#c4b5fd}
+.login-day-state{font-size:8px;letter-spacing:.7px;font-weight:900;color:#aaa2b8}
+.login-day-tile.claimed .login-day-state{color:#86efac}
+.login-day-tile.available .login-day-state{color:#e2d6ff}
+.login-day-reward{font-size:12px;line-height:1.35;font-weight:900;color:#fff;min-height:32px}
+.login-day-detail{font-size:9px;line-height:1.4;color:var(--muted);margin:0}
+.login-day-claim{margin-top:auto;min-height:34px!important;border-radius:10px!important;font-size:9px!important}
+.login-day-lock{margin-top:auto;color:#777184;font-size:9px;font-weight:800}
+.login-pass-status{font-size:10px;line-height:1.6;color:#d6cafa;margin:14px 0 0}
+.login-pass-inventory{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.login-pass-inventory span{padding:7px 9px;border:1px solid rgba(196,181,253,.2);border-radius:10px;background:rgba(196,181,253,.07);font-size:9px;color:#e7ddff;font-weight:800}
+@media(min-width:560px){.login-pass-track{grid-template-columns:repeat(4,minmax(0,1fr))}.login-day-tile{min-height:142px}}
 .boost-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .boost-card{position:relative}.boost-card .duration{font-size:17px;font-weight:900}.boost-card .cost{font-size:12px;color:var(--purple);font-weight:800;margin:3px 0 11px}
 .boost-card button{margin-top:0}.boost-note{font-size:10px;color:var(--muted);line-height:1.6;margin-top:14px}
@@ -157,33 +183,28 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
   <section class="panel" id="redeem-points">
     <h2 class="section-title">Use your points</h2>
     <p class="section-sub">Spend points on tools that help you get another chance or get noticed.</p>
-    <article class="card daily" style="margin-bottom:12px">
-      <div class="daily-copy"><strong>Daily check-in · +10 points</strong><span>Claim once per day. Points are added directly to your account wallet.</span></div>
-      <button class="primary" id="claim-daily-points" type="button">CLAIM +10</button>
-    </article>
-    <article class="card" style="margin-bottom:12px">
-      <div class="card-kicker">Play and earn · up to twice daily</div>
-      <h3>Quick Quiz · +5 points</h3>
-      <p>Answer three quick questions. Complete a round to earn 5 points. You can play twice per day.</p>
-      <button class="primary" id="start-quick-game" type="button">PLAY QUICK QUIZ</button>
-      <div id="quick-game-area" hidden></div>
+    <article class="card login-pass-card" id="daily-login-rewards" style="margin-bottom:14px">
+      <div class="login-pass-heading">
+        <div>
+          <div class="login-pass-kicker">SEEN daily rewards</div>
+          <h3>Daily Login Bonus</h3>
+          <p>Claim one reward each day. Keep your streak going through all seven days to unlock the full reward track.</p>
+        </div>
+        <span class="login-pass-badge">7-DAY TRACK</span>
+      </div>
+      <div class="login-pass-progress-copy"><span>YOUR PROGRESS</span><strong id="login-pass-progress-label">0 / 7 DAYS</strong></div>
+      <div class="login-pass-progress" aria-label="Daily reward progress"><span id="login-pass-progress-fill"></span></div>
+      <div class="login-pass-track" id="daily-login-track" aria-live="polite">
+        <div class="empty">Sign in to load your daily rewards.</div>
+      </div>
+      <p class="login-pass-status" id="daily-login-status">Sign in to claim your daily award.</p>
+      <div class="login-pass-inventory" id="daily-login-inventory"></div>
     </article>
     <article class="card" style="margin-bottom:12px">
       <div class="card-kicker">Rewarded video</div>
       <h3>Watch an ad · +10 points</h3>
       <p>Rewarded ads will be available as an optional way to earn points once SEEN's ad provider is connected.</p>
       <button type="button" disabled>REWARDED ADS COMING SOON</button>
-    </article>
-    <article class="card" style="margin-bottom:12px">
-      <div class="card-kicker">Profile insights</div>
-      <h3>Who viewed you · 25 points each</h3>
-      <p>Reveal the identity of a hidden SEEN member who viewed your profile.</p>
-      <button class="secondary" type="button" onclick="window.location.href='profile.html'">VIEW PROFILE VISITORS</button>
-    </article>
-    <article class="card" style="margin-bottom:12px">
-      <div class="card-kicker">Undo your last pass</div><h3>Rewind · 100 points</h3>
-      <p>Undo your most recent NOPE in Explore or Discover. Rewind is available from the swipe screen and only works on your latest NOPE.</p>
-      <button class="secondary" type="button" onclick="window.location.href='discover.html'">OPEN DISCOVER</button>
     </article>
     <div class="card featured" style="margin-bottom:12px">
       <div class="card-kicker">Explore + Discover</div><h3>FRONT &amp; CENTER</h3>
@@ -204,7 +225,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
   </section>
 
   <div class="notice" id="earn-note">
-    Earn points: daily check-in (+10), Quick Quiz (+5 per completed game, twice daily), complete your bio (+40 once), add 3 interests (+25 once), verified meetup reviews (+25, up to 4 eligible reviews per month), and rewarded ads (+10 once daily when the provider is connected).
+    Earn points through the 7-day Daily Login Bonus, completing your bio (+40 once), adding 3 interests (+25 once), verified meetup reviews (+25, up to 4 eligible reviews per month), and optional rewarded ads when the provider is connected.
   </div>
 </main>
 
@@ -280,12 +301,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
         else{button.disabled=true;button.textContent='PLACEMENT COMING SOON';}
       });
     }
-    const dailyButton=document.getElementById('claim-daily-points');
-    if(dailyButton){
-      const claimed=Boolean(wallet.rewards&&wallet.rewards.dailyCheckin);
-      dailyButton.disabled=claimed;
-      dailyButton.textContent=claimed?'CLAIMED TODAY':'CLAIM +10';
-    }
+    renderDailyLoginPass();
     renderTransactions();
   }
   function renderBoostTimer(){
@@ -301,6 +317,90 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     status.textContent='✦ FRONT & CENTER ACTIVE ON EXPLORE + DISCOVER · '+[hours,minutes,seconds].map(v=>String(v).padStart(2,'0')).join(':')+' remaining';
     document.querySelectorAll('[data-duration]').forEach(button=>{button.disabled=true;button.textContent='BOOST ACTIVE';});
   }
+  async function claimLoginReward(button){
+    if(!window.SEEN_API||!SEEN_API.getToken()){notify('Sign in to claim your daily reward.');return;}
+    if(button)button.disabled=true;
+    try{
+      const result=await SEEN_API.claimDailyLoginReward();
+      const parts=[];
+      if(result.pointsAwarded)parts.push('+'+result.pointsAwarded+' points');
+      if(result.freeRewindsAwarded)parts.push(result.freeRewindsAwarded+' free Rewinds');
+      if(result.freeSpotlightMinutesAwarded)parts.push(result.freeSpotlightMinutesAwarded+'-minute free Spotlight voucher');
+      notify('Day '+result.day+' claimed · '+(parts.join(' + ')||result.reward)+'.');
+      await refreshWallet();
+    }catch(error){
+      notify(error.message||'Could not claim your daily login reward.');
+      if(button)button.disabled=false;
+    }
+  }
+
+  function renderDailyLoginPass(){
+    const track=document.getElementById('daily-login-track');
+    const status=document.getElementById('daily-login-status');
+    const progressFill=document.getElementById('login-pass-progress-fill');
+    const progressLabel=document.getElementById('login-pass-progress-label');
+    const inventory=document.getElementById('daily-login-inventory');
+    if(!track||!status)return;
+    const daily=wallet&&wallet.dailyLogin;
+    if(!daily){
+      track.innerHTML='<div class="empty">Sign in to load your daily rewards.</div>';
+      status.textContent='Sign in to claim your daily award.';
+      if(progressFill)progressFill.style.width='0%';
+      if(progressLabel)progressLabel.textContent='0 / 7 DAYS';
+      if(inventory)inventory.innerHTML='';
+      return;
+    }
+    const rewards=Array.isArray(daily.rewards)?daily.rewards:[];
+    const claimableDay=Number(daily.claimableDay)||0;
+    const completed=Math.max(0,Math.min(7,Number(daily.completedDays)||0));
+    if(progressFill)progressFill.style.width=(completed/7*100)+'%';
+    if(progressLabel)progressLabel.textContent=completed+' / 7 DAYS';
+    track.innerHTML='';
+    rewards.forEach(reward=>{
+      const day=Number(reward.day);
+      const claimed=day<=completed;
+      const available=day===claimableDay;
+      const tile=document.createElement('article');
+      tile.className='login-day-tile '+(claimed?'claimed':available?'available':'locked');
+      const top=document.createElement('div');top.className='login-day-top';
+      const number=document.createElement('span');number.className='login-day-number';number.textContent='DAY '+day;
+      const state=document.createElement('span');state.className='login-day-state';state.textContent=claimed?'CLAIMED':available?'READY':'LOCKED';
+      top.append(number,state);
+      const title=document.createElement('strong');title.className='login-day-reward';title.textContent=reward.title;
+      const detail=document.createElement('p');detail.className='login-day-detail';
+      detail.textContent=day===5?'A 30-minute Spotlight voucher is saved to your rewards inventory.':day===3?'Includes five Rewinds and five points.':day===4?'Ten Rewinds are added to your account.':'Claim this reward once the day becomes available.';
+      tile.append(top,title,detail);
+      if(available){
+        const button=document.createElement('button');button.type='button';button.className='primary login-day-claim';button.textContent='CLAIM DAY '+day;
+        button.addEventListener('click',()=>claimLoginReward(button));
+        tile.appendChild(button);
+      }else if(claimed){
+        const locked=document.createElement('span');locked.className='login-day-lock';locked.textContent='Added to your account';tile.appendChild(locked);
+      }else{
+        const locked=document.createElement('span');locked.className='login-day-lock';locked.textContent='Unlocks after the previous day';tile.appendChild(locked);
+      }
+      track.appendChild(tile);
+    });
+    if(daily.claimedToday){
+      status.textContent='Today’s Day '+daily.streakDay+' reward has been claimed. Come back tomorrow for the next reward.';
+    }else if(claimableDay){
+      const reward=rewards.find(item=>Number(item.day)===claimableDay);
+      status.textContent='Day '+claimableDay+' is ready to claim'+(reward?' · '+reward.title:'')+'.';
+    }else{
+      status.textContent='Your next daily reward will be available tomorrow.';
+    }
+    if(inventory){
+      inventory.innerHTML='';
+      const counts=wallet.rewardInventory||{};
+      if(Number(counts.freeRewinds)>0){
+        const rewind=document.createElement('span');rewind.textContent='✦ '+formatNumber(counts.freeRewinds)+' FREE REWINDS';inventory.appendChild(rewind);
+      }
+      if(Number(counts.freeSpotlights30)>0){
+        const spotlight=document.createElement('span');spotlight.textContent='✦ '+formatNumber(counts.freeSpotlights30)+' FREE 30-MIN SPOTLIGHT VOUCHER';inventory.appendChild(spotlight);
+      }
+    }
+  }
+
   function renderTransactions(){
     const root=document.getElementById('transactions');
     const entries=wallet.transactions||[];
@@ -323,8 +423,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
       document.getElementById('wallet-meta').textContent='Sign in from the SEEN login page to connect your account wallet.';
       document.getElementById('account-state').textContent='SIGN IN REQUIRED';
       document.querySelectorAll('[data-duration]').forEach(button=>button.disabled=true);
-      const dailyButton=document.getElementById('claim-daily-points');
-      if(dailyButton){dailyButton.disabled=true;dailyButton.textContent='SIGN IN TO CLAIM';}
+      wallet=null;
+      renderDailyLoginPass();
       return;
     }
     try{
@@ -341,6 +441,14 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     tabs.forEach(item=>item.classList.toggle('active',item===tab));
     panels.forEach(panel=>panel.classList.toggle('active',panel.id===tab.dataset.panel));
   }));
+  const requestedTab=new URLSearchParams(window.location.search).get('tab');
+  if(requestedTab){
+    const requested=document.querySelector('.tab[data-panel="'+requestedTab.replace(/[^a-z-]/gi,'')+'"]');
+    if(requested)requested.click();
+  }
+  if(window.location.hash==='#daily-login-rewards'){
+    window.setTimeout(()=>document.getElementById('daily-login-rewards')?.scrollIntoView({behavior:'smooth',block:'start'}),250);
+  }
   const startGameButton=document.getElementById('start-quick-game');
   const gameArea=document.getElementById('quick-game-area');
   let activeGame=null;
@@ -442,13 +550,6 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     const button=document.getElementById('grant-guest-test-points');button.disabled=true;
     try{const result=SEEN_API.grantGuestTestPoints();notify('+'+formatNumber(result.awarded)+' guest test points added.');await refreshWallet();}
     catch(error){notify(error.message||'Could not add guest test points.');button.disabled=false;}
-  });
-
-  document.getElementById('claim-daily-points').addEventListener('click',async()=>{
-    const button=document.getElementById('claim-daily-points');
-    button.disabled=true;
-    try{await SEEN_API.claimPoints('daily');notify('+10 points added to your wallet.');await refreshWallet();}
-    catch(error){notify(error.message||'Could not claim daily points.');button.disabled=false;}
   });
 
   refreshWallet();
