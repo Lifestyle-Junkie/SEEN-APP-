@@ -1463,6 +1463,24 @@ body {
 }
 @media(max-width:360px){.chat-attach-menu{width:min(260px,calc(100vw - 38px))}}
 
+
+    /* iPhone rendering fast path: keep the glass look without repeatedly
+       blurring every message bubble and animating a full-screen gradient. */
+    @media (max-width:600px) {
+      .bg{animation:none!important;background-position:50% 50%!important;background-size:100% 100%!important}
+      .chat-title{-webkit-backdrop-filter:blur(10px) saturate(130%)!important;backdrop-filter:blur(10px) saturate(130%)!important}
+      .chat-settings-toggle{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+      .message,.message.typing-indicator,.chat-match-divider,
+      .message-box .message-input,.message-box .message-games-toggle{
+        -webkit-backdrop-filter:none!important;backdrop-filter:none!important
+      }
+      .contact-profile-card,.mini-games-panel,.meet-check-panel{
+        -webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important
+      }
+    }
+    @media (max-width:600px) and (prefers-reduced-motion:reduce) {
+      .bg{animation:none!important}
+    }
 </style>
 </head>
 <body>
@@ -1812,7 +1830,7 @@ body {
       // determines when a disconnected/backgrounded contact becomes Offline.
       contactPresencePollTimer = window.setInterval(() => {
         if (!document.hidden) void refreshContactPresence();
-      }, 5000);
+      }, 20000);
     }
 
     window.addEventListener('focus', () => { void refreshContactPresence(); });
@@ -2910,15 +2928,9 @@ body {
 
       // Validate a cached token before trusting it. Expired/revoked tokens can
       // otherwise block the chat from restoring its persistent guest thread.
-      if (SEEN_API.getToken()) {
-        try {
-          await SEEN_API.me();
-          return;
-        } catch (error) {
-          console.warn('Cached SEEN session is invalid; attempting guest recovery:', error.message);
-          SEEN_API.clearSession();
-        }
-      }
+      // Do not block opening the conversation on a separate /me request.
+      // The first authenticated conversation request validates the token directly.
+      if (SEEN_API.getToken()) return;
 
       // Registered SEEN sessions cannot be silently replaced with guest identities.
       // Leave the signed-in account intact and ask the member to authenticate again.
@@ -3247,7 +3259,7 @@ body {
             railwayChatReady && railwayConversationId) {
           refreshMiniGameState(false);
         }
-      }, 3000);
+      }, 6000);
       refreshMiniGameState(true);
     }
 
