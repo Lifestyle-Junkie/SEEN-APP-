@@ -272,6 +272,7 @@
 
     .seen-flame-artwork{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;pointer-events:none;mix-blend-mode:screen}
     .seen-flame-tongue{transform-box:fill-box;transform-origin:50% 100%;animation:seenFlameLick 1.12s ease-in-out infinite alternate;will-change:transform,opacity}
+    .seen-flame-outer{opacity:.56}.seen-flame-core{opacity:.38}.seen-flame-bottom{opacity:.48}.seen-flame-bottom-core{opacity:.52}.seen-flame-bank{opacity:.82}
     .seen-flame-tongue:nth-of-type(2n){animation-duration:.88s;animation-delay:-.31s}
     .seen-flame-tongue:nth-of-type(3n){animation-duration:1.34s;animation-delay:-.57s}
     .seen-flame-core{animation:seenFlameCore .82s ease-in-out infinite alternate}
@@ -1171,12 +1172,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const core = uid + '-core';
     const glow = uid + '-glow';
     const ground = uid + '-ground';
-    const leftOuter = 'M112 381 C79 363 58 343 64 312 C70 282 43 266 34 238 C23 205 42 177 65 146 C58 183 82 199 79 226 C76 255 108 266 95 301 C85 329 98 354 124 378Z';
-    const leftOuterTwo = 'M79 347 C54 329 42 306 54 278 C67 251 48 232 44 210 C39 184 52 157 72 132 C64 165 84 182 82 207 C80 233 105 247 94 275 C84 301 94 324 112 350Z';
-    const leftTall = 'M95 323 C78 300 70 279 81 254 C94 227 78 210 74 191 C69 167 83 146 98 127 C90 160 110 178 106 203 C102 229 125 245 113 273 C105 294 110 310 121 330Z';
-    const leftInner = 'M101 368 C79 351 76 328 86 302 C97 276 78 258 76 236 C74 212 90 190 105 171 C99 199 118 215 113 240 C108 263 133 282 119 311 C111 333 115 352 130 371Z';
-    const topFlame = 'M96 110 C80 91 83 71 98 47 C94 72 113 79 111 96 C110 108 102 119 96 110Z';
-    const topFlameTwo = 'M128 92 C114 75 122 58 137 37 C130 63 149 72 145 88 C142 101 134 104 128 92Z';
+    const leftOuter = 'M74 382 C52 365 43 347 49 326 C57 302 38 284 31 260 C23 232 34 207 53 180 C48 211 64 229 60 250 C55 274 80 291 68 317 C60 339 66 359 88 379Z';
+    const leftOuterTwo = 'M50 350 C35 332 30 313 40 292 C52 269 37 251 34 229 C31 206 42 184 56 164 C50 190 63 207 59 227 C55 250 75 264 65 289 C57 311 63 331 78 352Z';
+    const leftTall = 'M65 326 C52 305 49 285 59 263 C70 240 59 222 56 204 C53 184 65 166 77 149 C71 173 83 190 79 210 C75 231 91 247 81 271 C74 291 78 309 91 330Z';
+    const leftInner = 'M67 374 C49 356 47 337 56 316 C65 295 51 279 50 259 C49 239 61 220 72 205 C67 228 81 243 77 263 C73 283 91 298 82 321 C76 341 81 359 94 376Z';
+    const topFlame = 'M58 148 C44 132 48 115 59 95 C56 116 70 124 68 138 C66 148 62 154 58 148Z';
+    const topFlameTwo = 'M84 126 C72 110 79 94 91 76 C86 96 101 104 97 118 C94 130 88 135 84 126Z';
     return `
       <svg class="seen-flame-artwork" viewBox="0 0 320 420" preserveAspectRatio="none" aria-hidden="true">
         <defs>
@@ -1222,8 +1223,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <path class="seen-flame-tongue seen-flame-core" d="${topFlame}" fill="url(#${core})"/>
           <path class="seen-flame-tongue seen-flame-core" d="${topFlameTwo}" fill="url(#${core})"/>
         </g>
-        <path class="seen-flame-tongue seen-flame-outer seen-flame-bottom" d="M30 376 C44 346 61 338 83 354 C99 368 113 380 133 351 C145 329 159 329 173 351 C190 382 205 369 224 348 C245 327 269 345 290 375 C267 402 236 407 205 408 H104 C70 407 44 398 30 376Z" fill="url(#${outer})" filter="url(#${glow})"/>
-        <path class="seen-flame-tongue seen-flame-core seen-flame-bottom-core" d="M52 378 C69 357 83 357 99 373 C116 390 130 387 145 366 C153 352 165 353 175 369 C190 393 208 388 224 368 C239 352 257 357 272 378 C250 392 226 395 204 396 H110 C84 394 65 390 52 378Z" fill="url(#${core})"/>
+        <path class="seen-flame-tongue seen-flame-outer seen-flame-bottom" d="M22 382 C46 360 66 357 89 372 C108 386 127 384 145 366 C157 353 171 354 184 369 C204 389 225 382 246 365 C267 349 289 365 300 383 C273 402 242 405 211 405 H103 C69 404 40 397 22 382Z" fill="url(#${outer})" filter="url(#${glow})"/>
+        <path class="seen-flame-tongue seen-flame-core seen-flame-bottom-core" d="M48 383 C68 370 83 369 100 381 C118 393 132 390 147 376 C157 366 166 367 178 378 C194 392 210 390 227 379 C245 368 259 372 276 384 C250 394 226 397 204 397 H110 C85 396 64 391 48 383Z" fill="url(#${core})"/>
         <g class="seen-flame-embers" fill="#ffe8a4">
           <circle cx="34" cy="183" r="2.1"/><circle cx="52" cy="111" r="1.8"/>
           <circle cx="286" cy="170" r="2"/><circle cx="266" cy="105" r="1.7"/>
