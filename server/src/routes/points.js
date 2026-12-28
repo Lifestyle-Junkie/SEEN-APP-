@@ -160,8 +160,8 @@ router.post('/login-rewards/claim', async (req,res) => {
       [req.user.id]
     );
     const state = stateResult.rows[0];
-    const today = new Date().toISOString().slice(0,10);
-    const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+    const today = dailyRewardDate();
+    const yesterday = previousCalendarDate(today);
     const lastClaimDate = state.last_claim_date ? String(state.last_claim_date).slice(0,10) : null;
     if (lastClaimDate === today) return {alreadyClaimed:true};
     const day = lastClaimDate === yesterday ? (Number(state.streak_day)%7)+1 : 1;
