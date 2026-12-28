@@ -725,12 +725,13 @@
  * card-sheen pseudo-elements remain untouched and continue to animate.
  */
 (function initSeenMoltenSpotlightBorders() {
-  const SELECTOR = [
-    '.seen-boost-card-frame.is-spotlight',
+  const PREVIEW_SELECTOR = '.seen-boost-card-frame.is-spotlight';
+  const DISCOVER_EXPLORE_SELECTOR = [
     '#main-card.is-front-and-center',
     '.card-item.is-front-and-center',
     '.profile-feed-item.is-front-and-center'
   ].join(',');
+  const SELECTOR = [PREVIEW_SELECTOR,DISCOVER_EXPLORE_SELECTOR].join(',');
   const MAX_CONTEXTS = 4;
   const BLEED = 110;
   const renderers = new Map();
@@ -753,6 +754,117 @@
     attribute vec2 p;
     void main(){gl_Position=vec4(p,0.0,1.0);}
   `;
+  const previewFragmentSource = `
+    precision highp float;
+    uniform vec2 u_resolution;
+    uniform vec2 u_halfSize;
+    uniform float u_radius;
+    uniform float u_dpr;
+    uniform float u_time;
+
+    float hash(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                 mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    float fbm(vec2 p) {
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += a * noise(p);
+        p = mat2(1.6, 1.2, -1.2, 1.6) * p;
+        a *= 0.5;
+      }
+      return v;
+    }
+    float sdRoundBox(vec2 p, vec2 b, float radius) {
+      vec2 q = abs(p) - (b - vec2(radius));
+      return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+    }
+
+    void main() {
+      vec2 p = gl_FragCoord.xy / u_dpr - u_resolution * 0.5;
+      vec2 q = p * 0.018;
+      vec2 w = vec2(fbm(q + vec2(u_time * 0.5, -u_time * 0.9)),
+                    fbm(q + vec2(5.2, -u_time * 1.2))) - 0.47;
+      float radius = min(u_radius, min(u_halfSize.x, u_halfSize.y));
+      float d = sdRoundBox(p + w * 30.0, u_halfSize, radius);
+      float a = atan(p.y / max(u_halfSize.y, 1.0), p.x / max(u_halfSize.x, 1.0));
+
+      // Big surging body.
+      float surge = pow(0.5 + 0.5 * sin(a * 3.0 - u_time * 2.6), 3.0);
+      float width = 7.0 + 10.0 * fbm(p * 0.03 + u_time) + 14.0 * surge;
+      float body = 1.0 - smoothstep(width * 0.3, width, abs(d));
+      float n = noise(p * 0.06 + w * 7.0 - vec2(0.0, u_time * 1.8));
+      float glint = pow(1.0 - abs(n * 2.0 - 1.0), 6.0);
+      float foam = smoothstep(0.45, 0.8, fbm(p * 0.09 - vec2(0.0, u_time * 3.0)))
+                 * exp(-abs(d - width * 0.8) * 0.2);
+
+      vec3 col = mix(vec3(0.5, 0.02, 0.0), vec3(1.0, 0.35, 0.0), fbm(q * 2.0 - u_time * 0.4)) * body;
+      col += vec3(1.0, 0.85, 0.4) * glint * body;
+      col += vec3(1.0, 0.8, 0.35) * foam * (0.35 + surge);
+
+      // Three streams twisting around the rounded frame.
+      for (int i = 0; i < 3; i++) {
+        float fi = float(i);
+        float offset = sin(a * (4.0 + fi) + u_time * (2.0 + fi) + fi * 2.1) * (13.0 + fi * 5.0);
+        float line = abs(d - offset - 3.0);
+        float pulse = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(a * 2.0 - u_time * (3.0 + fi) + fi * 2.0), 2.0);
+        col += vec3(1.0, 0.45, 0.05) * (exp(-line * 0.9) + 0.25 * exp(-line * 0.2)) * pulse * 0.7;
+      }
+
+      // Spray flung outward.
+      float out_d = sdRoundBox(p, u_halfSize, radius);
+      vec2 g = p - normalize(p) * u_time * 45.0;
+      vec2 id = floor(g / 22.0);
+      float r = hash(id);
+      vec2 c = (id + 0.2 + 0.6 * vec2(hash(id + 3.1), hash(id + 7.7))) * 22.0;
+      float spray = smoothstep(2.8, 0.6, length(g - c)) * step(0.72, r)
+                  * smoothstep(6.0, 24.0, out_d) * exp(-max(out_d, 0.0) * 0.03);
+      col += vec3(1.0, 0.7, 0.25) * spray * (0.6 + surge);
+
+      // Caustic light rippling inside the card.
+      float inside = smoothstep(0.0, -30.0, d);
+      float c1 = noise(p * 0.03 + w * 4.0 + u_time * 0.5);
+      float c2 = noise(p * 0.04 - w * 4.0 - u_time * 0.6);
+      float caustic = pow(1.0 - abs(c1 - c2), 14.0);
+      col += vec3(0.55, 0.14, 0.0) * inside * (0.12 + caustic * 0.4);
+
+      col += vec3(0.9, 0.2, 0.0) * exp(-abs(d) * 0.04) * 0.3;
+
+      // Rising flames.
+      float fl = fbm(vec2(p.x * 0.035, p.y * 0.022 - u_time * 2.4) + w * 2.0);
+      float below = sdRoundBox(p - vec2(0.0, 12.0 + 60.0 * fl * fl), u_halfSize, radius);
+      col += vec3(1.0, 0.4, 0.03) * exp(-max(abs(below) - 2.0, 0.0) * 0.1)
+             * smoothstep(0.36, 0.74, fl) * smoothstep(-14.0, 3.0, d);
+
+      // Molten fire drops falling from the bottom edge.
+      float col_id = floor(p.x / 34.0);
+      for (int k = 0; k < 2; k++) {
+        float h = hash(vec2(col_id, 4.0 + float(k) * 9.0));
+        float phase = fract(u_time * (0.45 + h * 0.4) + h * 7.0);
+        vec2 at = vec2((col_id + 0.5) * 34.0 + (h - 0.5) * 14.0,
+                       -u_halfSize.y - 8.0 - phase * phase * 95.0);
+        vec2 rel = p - at;
+        rel.y *= rel.y > 0.0 ? 0.35 : 1.0;
+        float len = length(rel);
+        float on = step(abs(at.x), u_halfSize.x - 6.0) * (1.0 - phase * phase);
+        col += (vec3(1.0, 0.8, 0.3) * smoothstep(4.5, 1.5, len)
+              + vec3(1.0, 0.25, 0.0) * exp(-len * 0.25) * 0.7) * on;
+      }
+
+      vec2 edge = u_resolution * 0.5 - abs(p);
+      col *= smoothstep(0.0, 40.0, min(edge.x, edge.y));
+      col = min(col, 1.0);
+      float alpha = max(col.r, max(col.g, col.b));
+      // The existing canvas renderer uses premultiplied-alpha blending.
+      gl_FragColor = vec4(col * alpha, alpha);
+    }`;
   const fragmentSource = `
     precision highp float;
     uniform vec2 u_resolution;
@@ -761,7 +873,6 @@
     uniform float u_radius;
     uniform float u_dpr;
     uniform float u_time;
-    uniform float u_discoverMode;
 
     float hash(vec2 p) {
       p = fract(p * vec2(123.34, 456.21));
@@ -797,20 +908,18 @@
       // Wavy, rising flames: tallest and widest near the bottom.
       vec2 w = vec2(fbm(p * 0.018 + vec2(0.0, -u_time * 0.9)),
                     fbm(p * 0.018 + vec2(4.0, -u_time * 1.2))) - 0.47;
-      // Discover uses a shorter flame envelope to keep the member photo readable.
-      vec2 s = p + w * vec2(70.0, 40.0) * mix(1.0, 0.78, u_discoverMode);
+      vec2 s = p + w * vec2(70.0, 40.0);
       float n = fbm(vec2(s.x * 0.04, s.y * 0.016 - u_time * 2.0));
-      float reach = mix(100.0, 28.0, h) * mix(1.0, 0.65, u_discoverMode);
+      float reach = mix(100.0, 28.0, h);
       float below = cardShape(vec2(s.x * (1.0 - 0.12 * (1.0 - h)), s.y - n * n * 120.0));
       float flame = exp(-max(below, 0.0) / (reach * 0.3))
-                  * smoothstep(0.3, 0.72, n) * smoothstep(3.0, 17.0, d) * mix(1.0, 0.72, u_discoverMode);
+                  * smoothstep(0.3, 0.72, n) * smoothstep(-8.0, 6.0, d);
       float wisp = pow(1.0 - abs(noise(vec2(s.x * 0.06, s.y * 0.022 - u_time * 2.6)) * 2.0 - 1.0), 5.0);
       float t = flame * (0.75 + wisp * 0.8);
 
       // Pool of fire under the card.
       t += exp(-abs(p.y + u_halfSize.y + 8.0) * 0.09)
-         * exp(-abs(p.x) / (u_halfSize.x * 1.3)) * (0.4 + n) * 0.8
-         * mix(1.0, 0.65, u_discoverMode);
+         * exp(-abs(p.x) / (u_halfSize.x * 1.3)) * (0.4 + n) * 0.8;
 
       vec3 col = vec3(1.0, 0.28, 0.02) * smoothstep(0.0, 0.45, t);
       col = mix(col, vec3(1.0, 0.66, 0.1), smoothstep(0.4, 0.75, t));
@@ -818,8 +927,8 @@
 
       // Glowing card edge.
       float e = d + w.x * 9.0;
-      col += vec3(1.0, 0.75, 0.3) * exp(-abs(e) * 0.45) * mix(1.0, 0.82, u_discoverMode)
-           + vec3(1.0, 0.35, 0.05) * exp(-abs(e) * 0.08) * 0.55 * mix(1.0, 0.38, u_discoverMode);
+      col += vec3(1.0, 0.75, 0.3) * exp(-abs(e) * 0.45)
+           + vec3(1.0, 0.35, 0.05) * exp(-abs(e) * 0.08) * 0.55;
 
       // Floating embers.
       for (int i = 0; i < 3; i++) {
@@ -831,7 +940,7 @@
         float ember = (1.0 - smoothstep(0.2, 2.2, length(o * vec2(1.0, 0.45))))
              * step(0.78, r) * exp(-max(d, 0.0) * 0.012) * (1.0 - smoothstep(0.0, 12.0, d))
              * (0.6 + 0.4 * sin(u_time * 7.0 + r * 40.0));
-        col += vec3(1.0, 0.55, 0.15) * ember * mix(1.0, 0.42, u_discoverMode);
+        col += vec3(1.0, 0.55, 0.15) * ember;
       }
 
       col = min(col, 1.0);
@@ -840,8 +949,8 @@
       // artwork is already rendered underneath this transparent fire overlay.
       float alpha = max(col.r, max(col.g, col.b));
       gl_FragColor = vec4(col * alpha, alpha);
-    }
-`;
+    }`;
+
 
   function compileShader(gl,type,source){
     const shader=gl.createShader(type);
@@ -872,7 +981,9 @@
       if(!gl) throw new Error('WebGL is unavailable on this device.');
 
       const vertex=compileShader(gl,gl.VERTEX_SHADER,vertexSource);
-      const fragment=compileShader(gl,gl.FRAGMENT_SHADER,fragmentSource);
+      const isActivationPreview=target.matches(PREVIEW_SELECTOR);
+      const selectedFragmentSource=isActivationPreview?previewFragmentSource:fragmentSource;
+      const fragment=compileShader(gl,gl.FRAGMENT_SHADER,selectedFragmentSource);
       const program=gl.createProgram();
       gl.attachShader(program,vertex);
       gl.attachShader(program,fragment);
@@ -899,8 +1010,7 @@
           mid:gl.getUniformLocation(program,'u_mid'),
           radius:gl.getUniformLocation(program,'u_radius'),
           dpr:gl.getUniformLocation(program,'u_dpr'),
-          time:gl.getUniformLocation(program,'u_time'),
-          discoverMode:gl.getUniformLocation(program,'u_discoverMode')
+          time:gl.getUniformLocation(program,'u_time')
         },
         width:0,height:0,dpr:1,cssWidth:0,cssHeight:0,radius:18,
         resizeObserver:null
@@ -970,7 +1080,6 @@
     gl.uniform1f(u.radius,renderer.radius);
     gl.uniform1f(u.dpr,renderer.dpr);
     gl.uniform1f(u.time,time);
-    gl.uniform1f(u.discoverMode,renderer.target.matches('#main-card.is-front-and-center')?1.0:0.0);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   }
 
