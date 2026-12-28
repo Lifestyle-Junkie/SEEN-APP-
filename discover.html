@@ -864,6 +864,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   let profiles = [];
   let currentIndex = 0;
   const requestedRewindProfile = new URLSearchParams(window.location.search).get('rewindProfile');
+  const requestedProfileId = new URLSearchParams(window.location.search).get('profileId');
     let currentProfile = null;
   let currentPhotoIndex = 0;
   let profilePhotoUrls = [];
@@ -1296,19 +1297,42 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     emptyDeck.querySelector('p').textContent = 'Loading verified SEEN profiles.';
     resetDeckButton.hidden = true;
     try {
-      const response = await SEEN_API.getProfiles({limit:100});
-      profiles = (Array.isArray(response.profiles) ? response.profiles : []).map(member => ({
-        id:member.id,
-        name:member.displayName || member.username || 'SEEN Member',
-        username:member.username || '',
-        age:member.age == null ? null : Number(member.age),
-        location:member.location || '',
-        image:member.avatarUrl || (Array.isArray(member.photos)&&member.photos[0]) || '',
-        photos:Array.isArray(member.photos)&&member.photos.length ? member.photos : (member.avatarUrl ? [member.avatarUrl] : []),
-        bio:member.bio || 'This member has not added a bio yet.',
-        ratingAverage:member.ratingAverage,
-        reviewCount:Number(member.reviewCount || 0)
-      })).filter(member => member.id);
+      if (requestedProfileId) {
+        // Open the exact member selected from Who viewed you using their UUID.
+        const response = await SEEN_API.getProfile(requestedProfileId);
+        const member = response && response.profile;
+        if (!member || String(member.id) !== String(requestedProfileId)) {
+          throw new Error('That member profile could not be found.');
+        }
+        const photos = Array.isArray(member.photos) ? member.photos.filter(Boolean) : [];
+        const avatarUrl = member.avatarUrl || photos[0] || '';
+        profiles = [{
+          id:member.id,
+          name:member.displayName || member.username || 'SEEN Member',
+          username:member.username || '',
+          age:member.age == null ? null : Number(member.age),
+          location:member.location || '',
+          image:avatarUrl,
+          photos:photos.length ? photos : (avatarUrl ? [avatarUrl] : []),
+          bio:member.bio || 'This member has not added a bio yet.',
+          ratingAverage:member.ratingAverage,
+          reviewCount:Number(member.reviewCount || 0)
+        }];
+      } else {
+        const response = await SEEN_API.getProfiles({limit:100});
+        profiles = (Array.isArray(response.profiles) ? response.profiles : []).map(member => ({
+          id:member.id,
+          name:member.displayName || member.username || 'SEEN Member',
+          username:member.username || '',
+          age:member.age == null ? null : Number(member.age),
+          location:member.location || '',
+          image:member.avatarUrl || (Array.isArray(member.photos)&&member.photos[0]) || '',
+          photos:Array.isArray(member.photos)&&member.photos.length ? member.photos : (member.avatarUrl ? [member.avatarUrl] : []),
+          bio:member.bio || 'This member has not added a bio yet.',
+          ratingAverage:member.ratingAverage,
+          reviewCount:Number(member.reviewCount || 0)
+        })).filter(member => member.id);
+      }
 
       if (restoreProfileId) {
         const restored = profiles.findIndex(member => String(member.id) === String(restoreProfileId));
