@@ -543,6 +543,13 @@
     .dashboard-heading h1 { color:#fff; font-size:25px; line-height:1.15; font-weight:900; letter-spacing:-.7px; margin-top:5px; }
     .dash-subtitle { color:#918da2; font-size:10px; margin-top:6px; max-width:235px; line-height:1.5; }
     .dashboard-tag,.editor-live-tag { flex-shrink:0; border:1px solid rgba(196,181,253,.24); border-radius:999px; padding:6px 9px; color:#c4b5fd; background:rgba(167,139,250,.08); font-size:8px; font-weight:800; letter-spacing:1px; }
+    .profile-boost-card{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0;padding:15px 16px;border:1px solid rgba(196,181,253,.3);border-radius:18px;background:linear-gradient(120deg,rgba(139,92,246,.2),rgba(18,15,28,.96) 72%);box-shadow:0 10px 24px rgba(0,0,0,.2)}
+    .profile-boost-copy{min-width:0}
+    .profile-boost-copy .dash-eyebrow{display:block}
+    .profile-boost-copy h2{font-size:16px;line-height:1.2;font-weight:900;color:#fff;margin:5px 0}
+    .profile-boost-copy p{font-size:10px;line-height:1.5;color:#b7b0c8;margin:0}
+    .profile-boost-action{flex:0 0 auto;min-height:39px;padding:0 13px;border:1px solid rgba(196,181,253,.5);border-radius:11px;background:linear-gradient(135deg,#c4b5fd,#8b5cf6);color:#100b1b;font-size:9px;font-weight:900;letter-spacing:.35px;cursor:pointer}
+    @media(max-width:380px){.profile-boost-card{align-items:flex-start;flex-direction:column}.profile-boost-action{width:100%}}
     .profile-identity-card { position:relative; padding:16px; border:1px solid rgba(196,181,253,.25); border-radius:22px; background:linear-gradient(135deg,rgba(43,34,66,.9),rgba(14,13,22,.98) 66%); box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08); overflow:hidden; }
     .profile-identity-card:after { content:""; position:absolute; width:140px; height:140px; right:-66px; top:-78px; border-radius:50%; background:rgba(167,139,250,.13); filter:blur(2px); pointer-events:none; }
     .identity-topline,.identity-main,.section-heading-row { display:flex; align-items:center; justify-content:space-between; }
@@ -896,6 +903,15 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             <p id="profile-rating-count">No reviews yet. Your rating will appear after your first verified review.</p>
           </div>
 
+        </section>
+
+        <section class="profile-boost-card" aria-labelledby="profile-boost-heading">
+          <div class="profile-boost-copy">
+            <span class="dash-eyebrow">EXPLORE + DISCOVER VISIBILITY</span>
+            <h2 id="profile-boost-heading">Front &amp; Center</h2>
+            <p>Put your profile in the spotlight. Choose any boost from 1 to 1,440 minutes, starting at 10 points.</p>
+          </div>
+          <button type="button" class="profile-boost-action" onclick="window.location.href='store.html?tab=redeem-points#front-and-center'">SET UP BOOST</button>
         </section>
 
         <section class="dashboard-stats" aria-label="Profile progress">
