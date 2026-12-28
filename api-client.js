@@ -4,6 +4,15 @@
   const TOKEN_KEY = 'seen_api_token';
   const USER_KEY = 'seen_api_user';
 
+
+  (function installSeenTouchFastPath() {
+    if (document.getElementById('seen-touch-fast-path')) return;
+    const style = document.createElement('style');
+    style.id = 'seen-touch-fast-path';
+    style.textContent = 'button,a,[role="button"],input[type="button"],input[type="submit"],input[type="reset"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}';
+    (document.head || document.documentElement).appendChild(style);
+  })();
+
   function baseUrl() {
     return String(window.SEEN_API_BASE_URL || '').trim().replace(/\/+$/, '');
   }
@@ -12,7 +21,7 @@
     return /^https:\/\//i.test(baseUrl()) && !/YOUR-SERVICE|example\.com/i.test(baseUrl());
   }
 
-  async function request(path, options = {}) {
+  async function performRequest(path, options = {}) {
     const skipAuth = options.skipAuth === true;
     if (skipAuth) options = { ...options };
     delete options.skipAuth;
@@ -50,6 +59,25 @@
       throw error;
     }
     return payload;
+  }
+
+
+  // Share an identical in-flight GET instead of sending duplicate requests
+  // when multiple page widgets ask for the same data during startup.
+  const inFlightGetRequests = new Map();
+  function request(path, options = {}) {
+    const method = String(options.method || 'GET').toUpperCase();
+    if (method !== 'GET' || options.signal) return performRequest(path, options);
+    const token = options.skipAuth === true ? '' : getToken();
+    const key = baseUrl() + '|' + path + '|' + token;
+    const existing = inFlightGetRequests.get(key);
+    if (existing) return existing;
+    let pending;
+    pending = performRequest(path, options).finally(() => {
+      if (inFlightGetRequests.get(key) === pending) inFlightGetRequests.delete(key);
+    });
+    inFlightGetRequests.set(key, pending);
+    return pending;
   }
 
   function getToken() {
@@ -462,9 +490,9 @@
   window.addEventListener('focus',checkDailyLoginReward);
   document.addEventListener('visibilitychange',() => { if (!document.hidden) checkDailyLoginReward(); });
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded',() => window.setTimeout(checkDailyLoginReward,1200),{once:true});
+    document.addEventListener('DOMContentLoaded',() => window.setTimeout(checkDailyLoginReward,4500),{once:true});
   } else {
-    window.setTimeout(checkDailyLoginReward,1200);
+    window.setTimeout(checkDailyLoginReward,4500);
   }
 })();
 
@@ -643,7 +671,7 @@
     if (!document.hidden) void sendHeartbeat();
     heartbeatTimer = window.setInterval(() => {
       if (!document.hidden) void sendHeartbeat();
-    }, 25000);
+    }, 45000);
   }
 
   window.addEventListener('seen:session-updated', restartHeartbeat);
