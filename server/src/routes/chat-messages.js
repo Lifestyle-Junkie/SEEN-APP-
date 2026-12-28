@@ -29,18 +29,28 @@ const chatMediaTypes = {
   'audio/mpeg': { extension: 'mp3', mediaType: 'voice' }
 };
 
-async function presentChatMessage(message) {
+async function presentChatMessage(message, conversationId = message?.conversation_id) {
   if (!message || !message.media || !message.media.objectKey) return message;
   const media = { ...message.media, url: null };
   const allowed = chatMediaTypes[media.mimeType];
-  const expectedPrefix = `members/${message.sender_id}/chat/${message.conversation_id}/`;
+  // Older message snapshots may omit the conversation field. Use the route's
+  // verified conversation ID when rehydrating history, but still enforce that
+  // the stored object belongs to the actual sender and conversation.
+  const resolvedConversationId = conversationId || message.conversation_id;
+  const expectedPrefix = `members/${message.sender_id}/chat/${resolvedConversationId}/`;
   if (mediaS3 && allowed && allowed.mediaType === media.mediaType && media.objectKey.startsWith(expectedPrefix)) {
-    media.url = await getSignedUrl(mediaS3, new GetObjectCommand({
-      Bucket: config.S3_BUCKET,
-      Key: media.objectKey,
-      ResponseContentType: media.mimeType,
-      ResponseContentDisposition: 'inline'
-    }), { expiresIn: 3600 });
+    try {
+      // The database stores the permanent object key, never this temporary URL.
+      // Re-sign every history/live response so reopening chat gets a fresh link.
+      media.url = await getSignedUrl(mediaS3, new GetObjectCommand({
+        Bucket: config.S3_BUCKET,
+        Key: media.objectKey,
+        ResponseContentType: media.mimeType,
+        ResponseContentDisposition: 'inline'
+      }), { expiresIn: 604800 });
+    } catch (error) {
+      console.error('[SEEN_CHAT_MEDIA] Could not refresh attachment URL:', error?.message || error);
+    }
   }
   return { ...message, media };
 }
@@ -635,9 +645,10 @@ router.get('/events', (req, res) => {
 
           const message = await presentChatMessage({
             ...rawMessage,
+            conversation_id: conversationId,
             created_at: iso(rawMessage.created_at),
             edited_at: rawMessage.edited_at ? iso(rawMessage.edited_at) : null
-          });
+          }, conversationId);
           send('message', {
             conversationId,
             senderId: rawMessage.sender_id,
@@ -963,7 +974,7 @@ router.get('/conversations/:id/messages', async (req,res) => {
   const ref=chatCollection.doc(parsed.data), conversation=await ref.get();
   if(!conversation.exists||!(conversation.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
   const snap=await messageCollection(parsed.data).orderBy('created_at','asc').limit(2000).get();
-  const messages=await Promise.all(snap.docs.map(async d=>presentChatMessage({...d.data(),created_at:iso(d.data().created_at),edited_at:d.data().edited_at?iso(d.data().edited_at):null})));
+  const messages=await Promise.all(snap.docs.map(async d=>presentChatMessage({...d.data(),conversation_id:parsed.data,created_at:iso(d.data().created_at),edited_at:d.data().edited_at?iso(d.data().edited_at):null},parsed.data)));
   chatLog('load_messages_success', {uid:req.user.id,conversationId:parsed.data,messageCount:messages.length});
   return res.json({messages});
 });
