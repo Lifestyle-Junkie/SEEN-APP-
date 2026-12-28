@@ -1340,24 +1340,27 @@ body {
 
 
 /* SEEN direct-message media attachments */
-.message-box .message-input { padding-right: 214px !important; }
-.message-box .message-attach-photo,
-.message-box .message-record-voice {
-  position:absolute!important;z-index:3;top:50%!important;transform:translateY(-50%)!important;
-  display:grid!important;place-items:center!important;width:38px!important;height:38px!important;padding:0!important;
-  border:1px solid rgba(255,255,255,.16)!important;border-radius:50%!important;color:#eef3fb!important;
-  background:rgba(255,255,255,.08)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)!important;
-  font-size:15px!important;cursor:pointer!important;
+.message-box .message-input { padding-right: 62px !important; }
+.chat-attach-menu {
+  position:absolute;z-index:35;left:0;bottom:calc(100% + 12px);width:min(270px,calc(100vw - 42px));
+  padding:12px;border:1px solid rgba(255,255,255,.15);border-radius:22px;
+  background:rgba(24,25,38,.96);background:linear-gradient(155deg,rgba(34,35,51,.97),rgba(13,15,25,.98));
+  box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 24px rgba(124,58,237,.15);
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
 }
-.message-box .message-attach-photo { right:165px!important; }
-.message-box .message-record-voice { right:117px!important; }
-.message-box .message-record-voice.is-recording {
-  color:#fff!important;background:rgba(211,73,101,.9)!important;border-color:rgba(255,170,185,.7)!important;
-  box-shadow:0 0 0 5px rgba(211,73,101,.16)!important;
-}
-.message-box .message-attach-photo:disabled,
-.message-box .message-record-voice:disabled,
-.message-box .message-submit:disabled { opacity:.45!important;cursor:not-allowed!important; }
+.chat-attach-menu[hidden]{display:none!important}
+.chat-attach-menu-heading{padding:5px 10px 9px;color:#a5a5bd;font-size:10px;font-weight:800;letter-spacing:1.3px}
+.chat-attach-menu-item{display:flex;align-items:center;gap:12px;width:100%;padding:10px;border:0;border-radius:14px;background:transparent;color:#f5f5fb;text-align:left;cursor:pointer}
+.chat-attach-menu-item:active,.chat-attach-menu-item:hover{background:rgba(255,255,255,.09)}
+.chat-attach-menu-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:14px;background:linear-gradient(140deg,#7563ed,#a52ce0);color:white;font-size:18px}
+.chat-voice-icon{background:linear-gradient(140deg,#e16ab7,#9a35dc)}
+.chat-games-icon{background:linear-gradient(140deg,#536b98,#6b4cc4)}
+.chat-attach-menu-item strong{display:block;font-size:14px;font-weight:700}
+.chat-attach-menu-item small{display:block;margin-top:3px;color:#a8a8bc;font-size:11px}
+.chat-attach-menu-divider{height:1px;margin:8px 5px;background:rgba(255,255,255,.1)}
+.chat-attach-menu-item:disabled{opacity:.45;cursor:not-allowed}
+.chat-recording-status{left:0;right:0}
+.message-box .message-submit:disabled{opacity:.45!important;cursor:not-allowed!important}
 .chat-media-draft {
   position:absolute;z-index:20;left:0;right:0;bottom:calc(100% + 9px);padding:10px 12px;
   border:1px solid rgba(255,255,255,.16);border-radius:17px;
@@ -1394,11 +1397,7 @@ body {
   border:1px solid rgba(255,255,255,.24);border-radius:50%;background:rgba(255,255,255,.12);
   color:#fff;font-size:27px;line-height:1;cursor:pointer
 }
-@media(max-width:360px){
-  .message-box .message-input{padding-right:205px!important}
-  .message-box .message-attach-photo{right:157px!important}
-  .message-box .message-record-voice{right:112px!important}
-}
+@media(max-width:360px){.chat-attach-menu{width:min(260px,calc(100vw - 38px))}}
 
 </style>
 </head>
@@ -1548,11 +1547,16 @@ body {
       <div class="chat-recording-status" id="chat-recording-status" hidden>Recording voice memo… Tap the microphone again to stop.</div>
       <input type="file" id="chat-photo-input" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden>
       <textarea type="text" class="message-input" placeholder="Type message..." aria-label="Write a message"></textarea>
-      <button type="button" class="message-attach-photo" id="chat-attach-photo" aria-label="Attach photo" title="Send a photo"><i class="fas fa-image" aria-hidden="true"></i></button>
-      <button type="button" class="message-record-voice" id="chat-record-voice" aria-label="Record voice memo" title="Record a voice memo"><i class="fas fa-microphone" aria-hidden="true"></i></button>
-      <button type="button" class="message-games-toggle" id="open-mini-games" aria-label="Open games" title="Games and invitations" aria-expanded="false">
+      <button type="button" class="message-games-toggle" id="open-mini-games" aria-label="Open attachments and games" title="More chat options" aria-expanded="false">
         <i class="fas fa-plus" aria-hidden="true"></i>
       </button>
+      <div class="chat-attach-menu" id="chat-attach-menu" hidden role="dialog" aria-label="Chat attachments">
+        <div class="chat-attach-menu-heading">SEND SOMETHING</div>
+        <button type="button" class="chat-attach-menu-item" id="chat-attach-photo"><span class="chat-attach-menu-icon"><i class="fas fa-image"></i></span><span><strong>Photo</strong><small>Choose from your photos</small></span></button>
+        <button type="button" class="chat-attach-menu-item" id="chat-record-voice"><span class="chat-attach-menu-icon chat-voice-icon"><i class="fas fa-microphone"></i></span><span><strong>Voice memo</strong><small>Record a message</small></span></button>
+        <div class="chat-attach-menu-divider"></div>
+        <button type="button" class="chat-attach-menu-item" id="chat-attach-menu-games"><span class="chat-attach-menu-icon chat-games-icon"><i class="fas fa-gamepad"></i></span><span><strong>Mini games</strong><small>Play together in chat</small></span></button>
+      </div>
       <button type="button" class="message-submit" aria-label="Send message" title="Send message"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
     </form>
     <div class="chat-photo-lightbox" id="chat-photo-lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo preview">
@@ -3740,8 +3744,29 @@ body {
       }
     }
 
+    const chatAttachMenu = document.getElementById('chat-attach-menu');
+    const chatPlusButton = document.getElementById('open-mini-games');
+    function closeChatAttachMenu() {
+      if (chatAttachMenu) chatAttachMenu.hidden = true;
+      chatPlusButton?.setAttribute('aria-expanded','false');
+    }
+    chatPlusButton?.addEventListener('click', event => {
+      event.stopPropagation();
+      const open = chatAttachMenu && chatAttachMenu.hidden;
+      if (chatAttachMenu) chatAttachMenu.hidden = !open;
+      chatPlusButton.setAttribute('aria-expanded',open ? 'true' : 'false');
+    });
+    document.addEventListener('click', event => {
+      if (chatAttachMenu && !chatAttachMenu.hidden &&
+          !chatAttachMenu.contains(event.target) && event.target !== chatPlusButton) closeChatAttachMenu();
+    });
     document.getElementById('chat-attach-photo')?.addEventListener('click', () => {
+      closeChatAttachMenu();
       if (!chatMediaSending) chatPhotoInput?.click();
+    });
+    document.getElementById('chat-attach-menu-games')?.addEventListener('click', () => {
+      closeChatAttachMenu();
+      openMiniGames();
     });
     chatPhotoInput?.addEventListener('change', () => {
       const file = chatPhotoInput.files?.[0];
@@ -3832,6 +3857,7 @@ body {
     }
 
     chatRecordVoiceButton?.addEventListener('click', () => {
+      closeChatAttachMenu();
       if (chatMediaSending) return;
       if (chatVoiceRecorder && chatVoiceRecorder.state !== 'inactive') stopChatVoiceRecording();
       else if (!pendingChatMedia) void startChatVoiceRecording();
