@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { config } from '../config.js';
 import { pool } from '../db.js';
@@ -16,6 +16,72 @@ const mediaS3 = config.objectStorageEnabled ? new S3Client({
   forcePathStyle: config.S3_FORCE_PATH_STYLE,
   credentials: { accessKeyId: config.S3_ACCESS_KEY_ID, secretAccessKey: config.S3_SECRET_ACCESS_KEY }
 }) : null;
+
+const chatMediaTypes = {
+  'image/jpeg': { extension: 'jpg', mediaType: 'photo' },
+  'image/png': { extension: 'png', mediaType: 'photo' },
+  'image/webp': { extension: 'webp', mediaType: 'photo' },
+  'image/heic': { extension: 'heic', mediaType: 'photo' },
+  'image/heif': { extension: 'heif', mediaType: 'photo' },
+  'audio/mp4': { extension: 'm4a', mediaType: 'voice' },
+  'audio/webm': { extension: 'webm', mediaType: 'voice' },
+  'audio/ogg': { extension: 'ogg', mediaType: 'voice' },
+  'audio/mpeg': { extension: 'mp3', mediaType: 'voice' }
+};
+
+async function presentChatMessage(message) {
+  if (!message || !message.media || !message.media.objectKey) return message;
+  const media = { ...message.media, url: null };
+  const allowed = chatMediaTypes[media.mimeType];
+  const expectedPrefix = `members/${message.sender_id}/chat/${message.conversation_id}/`;
+  if (mediaS3 && allowed && allowed.mediaType === media.mediaType && media.objectKey.startsWith(expectedPrefix)) {
+    media.url = await getSignedUrl(mediaS3, new GetObjectCommand({
+      Bucket: config.S3_BUCKET,
+      Key: media.objectKey,
+      ResponseContentType: media.mimeType,
+      ResponseContentDisposition: 'inline'
+    }), { expiresIn: 3600 });
+  }
+  return { ...message, media };
+}
+
+async function createChatMediaUpload(req, conversationId, mimeType, mediaType, sizeBytes) {
+  if (!mediaS3) {
+    const error = new Error('Chat photo and voice storage is not configured yet.');
+    error.status = 503;
+    throw error;
+  }
+  const allowed = chatMediaTypes[mimeType];
+  if (!allowed || allowed.mediaType !== mediaType) {
+    const error = new Error('That chat attachment type is not supported.');
+    error.status = 415;
+    throw error;
+  }
+  const limit = mediaType === 'photo' ? config.S3_MAX_PHOTO_BYTES : config.S3_MAX_AUDIO_BYTES;
+  if (!Number.isInteger(sizeBytes) || sizeBytes < (mediaType === 'voice' ? 512 : 1) || sizeBytes > limit) {
+    const error = new Error(mediaType === 'voice'
+      ? 'Voice memos must contain audio and be no larger than the allowed limit.'
+      : 'That photo is larger than the allowed limit.');
+    error.status = sizeBytes > limit ? 413 : 400;
+    throw error;
+  }
+  const key = `members/${req.user.id}/chat/${conversationId}/${newId()}.${allowed.extension}`;
+  const uploadUrl = await getSignedUrl(mediaS3, new PutObjectCommand({
+    Bucket: config.S3_BUCKET,
+    Key: key,
+    ContentType: mimeType,
+    ContentDisposition: 'inline'
+  }), { expiresIn: 300 });
+  return {
+    uploadUrl,
+    objectKey: key,
+    mediaType,
+    mimeType,
+    sizeBytes,
+    requiredHeaders: { 'Content-Type': mimeType },
+    expiresIn: 300
+  };
+}
 
 async function firstProfilePhotoUrl(userId, fallbackUrl) {
   if (!mediaS3 || !userId) return fallbackUrl || null;
@@ -558,11 +624,11 @@ router.get('/events', (req, res) => {
             senderName = await senderNamePromises.get(senderId);
           }
 
-          const message = {
+          const message = await presentChatMessage({
             ...rawMessage,
             created_at: iso(rawMessage.created_at),
             edited_at: rawMessage.edited_at ? iso(rawMessage.edited_at) : null
-          };
+          });
           send('message', {
             conversationId,
             senderId: rawMessage.sender_id,
@@ -888,7 +954,7 @@ router.get('/conversations/:id/messages', async (req,res) => {
   const ref=chatCollection.doc(parsed.data), conversation=await ref.get();
   if(!conversation.exists||!(conversation.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
   const snap=await messageCollection(parsed.data).orderBy('created_at','asc').limit(2000).get();
-  const messages=snap.docs.map(d=>({...d.data(),created_at:iso(d.data().created_at),edited_at:d.data().edited_at?iso(d.data().edited_at):null}));
+  const messages=await Promise.all(snap.docs.map(async d=>presentChatMessage({...d.data(),created_at:iso(d.data().created_at),edited_at:d.data().edited_at?iso(d.data().edited_at):null})));
   chatLog('load_messages_success', {uid:req.user.id,conversationId:parsed.data,messageCount:messages.length});
   return res.json({messages});
 });
@@ -918,6 +984,29 @@ async function hideConversationForUser(req,res) {
 router.delete('/conversations/:id', hideConversationForUser);
 // POST alias works consistently with the app's same-origin mobile web views.
 router.post('/conversations/:id/delete', hideConversationForUser);
+
+router.post('/conversations/:id/media/upload-url', async (req,res) => {
+  const params=z.string().uuid().safeParse(req.params.id);
+  const parsed=z.object({
+    mimeType:z.string().min(1).max(100),
+    mediaType:z.enum(['photo','voice']),
+    sizeBytes:z.number().int().positive()
+  }).strict().safeParse(req.body);
+  if(!params.success||!parsed.success) return res.status(400).json({error:'Conversation and upload details are required.'});
+  const ref=chatCollection.doc(params.data), conversation=await ref.get();
+  if(!conversation.exists||!(conversation.data().participants||[]).includes(req.user.id)) {
+    return res.status(404).json({error:'Conversation not found.'});
+  }
+  const allowed=chatMediaTypes[parsed.data.mimeType];
+  if(!allowed||allowed.mediaType!==parsed.data.mediaType) return res.status(415).json({error:'That chat attachment type is not supported.'});
+  try {
+    const upload=await createChatMediaUpload(req,params.data,parsed.data.mimeType,parsed.data.mediaType,parsed.data.sizeBytes);
+    return res.status(201).json(upload);
+  } catch(error) {
+    if(error.status) return res.status(error.status).json({error:error.message});
+    throw error;
+  }
+});
 
 router.post('/conversations/:id/messages', async (req,res) => {
   chatLog('message_send_received', {uid:req.user.id,conversationId:req.params.id});
