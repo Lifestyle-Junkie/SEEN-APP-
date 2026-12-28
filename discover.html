@@ -254,12 +254,17 @@
                   0 0 24px rgba(124,58,237,0.12);
     }
     #main-card[hidden] { display:none !important; }
-    #main-card.is-front-and-center{border:2px solid rgba(255,213,150,.88);box-shadow:0 0 10px rgba(255,151,48,.84),0 0 24px rgba(239,68,24,.52),0 20px 48px rgba(0,0,0,.42)}
-    #main-card.is-front-and-center .animate-mythic{background:conic-gradient(from 0deg,#fff0b8,#ff9e39,#f0441c,#ffdd91,#ee3218,#fff0b8)!important;filter:drop-shadow(0 0 7px rgba(255,107,25,.9));animation:seenDiscoverFireSpin 1.25s linear infinite!important}
-    #main-card.is-front-and-center .swipe-card-surface{border-color:rgba(255,213,150,.52)}
-    @keyframes seenDiscoverFireSpin{to{transform:rotate(360deg)}}
-    @media(prefers-reduced-motion:reduce){#main-card.is-front-and-center .animate-mythic{animation:none!important}}
-
+        #main-card.is-front-and-center{border:2px solid #ffe2a0;box-shadow:0 0 9px #ffb34c,0 0 22px rgba(239,68,24,.75),0 20px 48px rgba(0,0,0,.42);position:relative}
+    #main-card.is-front-and-center::before{content:"";position:absolute;inset:-9px;pointer-events:none;border-radius:inherit;z-index:3;background:
+      radial-gradient(ellipse 13px 28px at 7% 0%,#fff3b0 0 10%,#ff8a29 40%,transparent 75%),
+      radial-gradient(ellipse 10px 24px at 23% 0%,#ffe9a0 0 10%,#ff4c20 40%,transparent 75%),
+      radial-gradient(ellipse 15px 32px at 42% 0%,#fff0b2 0 10%,#ff7626 40%,transparent 75%),
+      radial-gradient(ellipse 11px 26px at 61% 0%,#ffe7a0 0 10%,#ef391b 40%,transparent 75%),
+      radial-gradient(ellipse 14px 30px at 80% 0%,#fff1ae 0 10%,#ff7224 40%,transparent 75%),
+      radial-gradient(ellipse 12px 27px at 97% 0%,#ffe8a0 0 10%,#f0441c 40%,transparent 75%);
+      mix-blend-mode:screen;filter:blur(1px);animation:seenDiscoverFlames .45s ease-in-out infinite alternate}
+    #main-card.is-front-and-center .animate-mythic{background:linear-gradient(135deg,#fff0b8,#ff9e39,#f0441c,#ffdd91)!important;filter:drop-shadow(0 0 7px rgba(255,107,25,.9))}
+    @keyframes seenDiscoverFlames{from{transform:translateY(2px) scaleY(.9) skewX(-2deg);filter:blur(1px) brightness(1)}to{transform:translateY(-4px) scaleY(1.16) skewX(3deg);filter:blur(1.6px) brightness(1.45)}}
     .swipe-card-surface {
       background: linear-gradient(155deg, rgba(27,23,42,0.48), rgba(6,6,12,0.76)) !important;
       border: 1px solid rgba(255,255,255,0.17);
