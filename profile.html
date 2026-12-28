@@ -563,19 +563,29 @@
     .seen-boost-lamp{position:absolute;top:12px;left:50%;width:68px;height:47px;transform:translateX(-50%);z-index:2}
     .seen-boost-lamp:before{content:"";position:absolute;left:11px;top:13px;width:46px;height:29px;border-radius:50% 50% 12px 12px;background:linear-gradient(180deg,#9c96ae,#373144 65%,#d8c99b);box-shadow:0 0 18px rgba(255,226,151,.38)}
     .seen-boost-lamp:after{content:"";position:absolute;left:20px;top:34px;width:28px;height:8px;border-radius:50%;background:#ffe7a1;box-shadow:0 0 19px 7px rgba(255,226,161,.55)}
-    .seen-boost-card-stage{position:relative;z-index:3;width:118px;height:166px;margin-bottom:25px;padding:6px;border:1px solid rgba(242,226,255,.62);border-radius:17px;background:linear-gradient(155deg,rgba(190,168,235,.48),rgba(35,27,55,.96));box-shadow:0 0 28px rgba(202,169,255,.25),0 12px 24px rgba(0,0,0,.4)}
-        .seen-boost-card-stage{isolation:isolate;overflow:visible;transition:filter .3s ease,transform .3s ease}
-    .seen-boost-card-stage .seen-fire-particle{position:absolute;z-index:5;pointer-events:none;left:var(--fire-x);top:var(--fire-y);width:var(--fire-w);height:var(--fire-h);border-radius:50% 50% 35% 65%;opacity:0;transform-origin:50% 100%;background:radial-gradient(ellipse at 50% 75%,#fffbd2 0 8%,#fff2a2 17%,#ffb52e 38%,#ff5a16 62%,rgba(225,30,5,.1) 78%,transparent 85%);filter:blur(.35px) drop-shadow(0 0 3px rgba(255,116,24,.8));mix-blend-mode:screen}
-    .seen-boost-card-stage .seen-fire-particle:nth-child(3n){background:radial-gradient(ellipse at 50% 75%,#fff 0 7%,#ffe9a0 18%,#ff8c24 42%,#f33112 65%,transparent 85%)}
-    .seen-boost-card-stage .seen-fire-particle:nth-child(4n){filter:blur(1px) drop-shadow(0 0 5px rgba(255,68,12,.9))}
-    .seen-boost-card-stage.is-burning{border-color:#ffd58b;box-shadow:0 0 8px #ffb34c,0 0 20px rgba(255,75,24,.88),0 0 36px rgba(255,119,36,.52)}
-    .seen-boost-card-stage.is-burning .seen-fire-particle{opacity:.95;animation:seenRealFireRise var(--fire-speed) var(--fire-delay) infinite ease-out}
-    .seen-boost-card-stage.is-igniting .seen-fire-particle{opacity:1;animation:seenRealFireRise var(--fire-speed) var(--fire-delay) infinite ease-out,seenBoostIgnite .9s ease-out}
-    .seen-boost-card-stage.is-burning::after,.seen-boost-card-stage.is-igniting::after{content:"";position:absolute;inset:-5px;z-index:4;pointer-events:none;border:1px solid rgba(255,190,90,.85);border-radius:20px;box-shadow:0 0 8px #ff8b2b,0 0 19px rgba(244,63,24,.75);animation:seenBoostEmbers .65s ease-in-out infinite alternate}
-    @keyframes seenRealFireRise{0%{transform:translate3d(0,8px,0) scale(.55,.75) rotate(-8deg);opacity:0}12%{opacity:.95}35%{transform:translate3d(calc(var(--fire-drift) * .45),-12px,0) scale(1,.9) rotate(8deg);opacity:1}70%{transform:translate3d(var(--fire-drift),-30px,0) scale(.7,1.2) rotate(-10deg);opacity:.7}100%{transform:translate3d(calc(var(--fire-drift) * -0.3),-45px,0) scale(.2,.65) rotate(20deg);opacity:0}}
-    @keyframes seenBoostEmbers{from{filter:brightness(.9);box-shadow:0 0 6px #ff8c2b,0 0 12px rgba(244,63,24,.55)}to{filter:brightness(1.25);box-shadow:0 0 11px #ffb14a,0 0 24px rgba(244,63,24,.9)}}
-    @keyframes seenBoostIgnite{0%{opacity:0;transform:scale(.75)}45%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
-    @media(prefers-reduced-motion:reduce){.seen-boost-card-stage.is-burning .seen-fire-particle,.seen-boost-card-stage.is-igniting .seen-fire-particle{animation:none;opacity:.8}}
+    .seen-boost-card-frame{position:relative;z-index:3;width:118px;height:166px;margin-bottom:25px;isolation:isolate}
+    .seen-boost-flames{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .35s ease;filter:drop-shadow(0 0 5px rgba(255,104,24,.85))}
+    .seen-boost-flames:before{content:"";position:absolute;inset:-17px;border-radius:30px;background:radial-gradient(ellipse at 50% 50%,rgba(255,104,24,.18),transparent 68%),radial-gradient(ellipse at 50% 100%,rgba(255,180,65,.2),transparent 58%);filter:blur(13px);opacity:0;transition:opacity .35s ease}
+    .seen-boost-card-frame.is-burning .seen-boost-flames,.seen-boost-card-frame.is-igniting .seen-boost-flames{opacity:1}
+    .seen-boost-card-frame.is-burning .seen-boost-flames:before,.seen-boost-card-frame.is-igniting .seen-boost-flames:before{opacity:1}
+    .seen-fire-rail{position:absolute;pointer-events:none}
+    .seen-fire-rail .seen-fire-lane{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+    .seen-fire-rail.seen-fire-bottom,.seen-fire-rail.seen-fire-top{left:-25px;width:168px;height:78px}
+    .seen-fire-rail.seen-fire-bottom{bottom:-39px}
+    .seen-fire-rail.seen-fire-top{top:-39px;transform:rotate(180deg)}
+    .seen-fire-rail.seen-fire-left,.seen-fire-rail.seen-fire-right{top:50%;width:76px;height:200px;transform:translateY(-50%)}
+    .seen-fire-rail.seen-fire-left{left:-51px}
+    .seen-fire-rail.seen-fire-right{right:-51px}
+    .seen-fire-rail.seen-fire-left .seen-fire-lane,.seen-fire-rail.seen-fire-right .seen-fire-lane{width:200px;height:76px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg)}
+    .seen-fire-rail.seen-fire-right .seen-fire-lane{transform:translate(-50%,-50%) rotate(90deg)}
+    .seen-fire-ball{position:absolute;bottom:0;left:calc((100% - 20px) * var(--seen-fire-x));width:20px;height:20px;background:radial-gradient(closest-side,#fff,#f50,#f00,#f300);border-radius:0 100%;translate:-7px 0;transform-origin:50% 100%;opacity:0;filter:drop-shadow(0 0 4px rgba(255,105,16,.8));animation:seenUiverseBallWee 2s var(--seen-fire-launch) infinite linear,seenUiverseBallBf 1.756s var(--seen-fire-sway) ease-in-out infinite}
+    .seen-boost-card-stage{position:absolute;inset:0;z-index:2;width:118px;height:166px;margin:0;padding:6px;border:1px solid rgba(242,226,255,.62);border-radius:17px;background:linear-gradient(155deg,rgba(190,168,235,.48),rgba(35,27,55,.96));box-shadow:0 0 28px rgba(202,169,255,.25),0 12px 24px rgba(0,0,0,.4);isolation:isolate;overflow:visible;transition:filter .3s ease,transform .3s ease}
+    .seen-boost-card-frame.is-burning .seen-boost-card-stage{border-color:#ffd58b;box-shadow:0 0 9px #ffb34c,0 0 22px rgba(255,75,24,.78),0 0 38px rgba(255,119,36,.45)}
+    .seen-boost-card-frame.is-igniting .seen-boost-card-stage{animation:seenBoostCardIgnite .85s ease-out}
+    @keyframes seenUiverseBallWee{from{scale:0;opacity:0}5%{opacity:1}15%{scale:1}to{left:calc(50% - 10px);bottom:calc(100% - 20px);scale:0;opacity:0;rotate:180deg}}
+    @keyframes seenUiverseBallBf{50%{translate:7px 0}}
+    @keyframes seenBoostCardIgnite{0%{transform:scale(.97);filter:brightness(1)}45%{transform:scale(1.035);filter:brightness(1.3)}100%{transform:scale(1);filter:brightness(1)}}
+    @media(prefers-reduced-motion:reduce){.seen-fire-ball{animation:none;opacity:.75;scale:.7}.seen-boost-card-frame.is-igniting .seen-boost-card-stage{animation:none}}
     .seen-boost-card-photo{display:block;width:100%;height:113px;object-fit:cover;object-position:center 30%;border-radius:11px;background:linear-gradient(135deg,#66547d,#211b31)}
     .seen-boost-card-name{display:block;margin:6px 3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:9px;font-weight:900}
     .seen-boost-card-label{display:block;margin:3px 3px 0;color:#d8c7ff;font-size:6px;letter-spacing:1px;font-weight:900}
@@ -1175,11 +1185,18 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       <div class="seen-boost-aura"></div>
       <div class="seen-boost-beam"></div>
       <div class="seen-boost-lamp"></div>
-      <div class="seen-boost-card-stage" id="seen-boost-card-stage">
-        <div class="seen-fire-particles" id="seen-fire-particles" aria-hidden="true"></div>
-        <img class="seen-boost-card-photo" id="seen-boost-preview-avatar" alt="Your profile photo" hidden>
-        <span class="seen-boost-card-name" id="seen-boost-preview-name">YOUR PROFILE</span>
-        <span class="seen-boost-card-label">FRONT &amp; CENTER</span>
+      <div class="seen-boost-card-frame" id="seen-boost-card-frame">
+        <div class="seen-boost-flames" id="seen-boost-flames" aria-hidden="true">
+          <div class="seen-fire-rail seen-fire-bottom"><div class="seen-fire-lane"></div></div>
+          <div class="seen-fire-rail seen-fire-top"><div class="seen-fire-lane"></div></div>
+          <div class="seen-fire-rail seen-fire-left"><div class="seen-fire-lane"></div></div>
+          <div class="seen-fire-rail seen-fire-right"><div class="seen-fire-lane"></div></div>
+        </div>
+        <div class="seen-boost-card-stage" id="seen-boost-card-stage">
+          <img class="seen-boost-card-photo" id="seen-boost-preview-avatar" alt="Your profile photo" hidden>
+          <span class="seen-boost-card-name" id="seen-boost-preview-name">YOUR PROFILE</span>
+          <span class="seen-boost-card-label">FRONT &amp; CENTER</span>
+        </div>
       </div>
       <div class="seen-boost-stage-base"></div>
     </div>
@@ -1512,25 +1529,24 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const openButton = byId('profile-open-boost');
     const compactCountdown = byId('profile-front-center-countdown');
     const previewStage = byId('seen-boost-card-stage');
-    const fireParticles = byId('seen-fire-particles');
-    if (fireParticles && previewStage && !fireParticles.childElementCount) {
-      for (let n = 0; n < 44; n++) {
-        const particle = document.createElement('span');
-        particle.className = 'seen-fire-particle';
-        const edge = n % 4;
-        const x = edge < 2 ? Math.random() * 100 : edge === 2 ? -5 + Math.random() * 10 : 95 + Math.random() * 10;
-        const y = edge === 0 ? -4 + Math.random() * 9 : edge === 1 ? 90 + Math.random() * 10 : Math.random() * 100;
-        particle.style.setProperty('--fire-x', x + '%');
-        particle.style.setProperty('--fire-y', y + '%');
-        particle.style.setProperty('--fire-w', (5 + Math.random() * 8) + 'px');
-        particle.style.setProperty('--fire-h', (12 + Math.random() * 20) + 'px');
-        particle.style.setProperty('--fire-speed', (0.75 + Math.random() * 0.9) + 's');
-        particle.style.setProperty('--fire-delay', (-Math.random() * 1.8) + 's');
-        particle.style.setProperty('--fire-drift', (-10 + Math.random() * 20) + 'px');
-        fireParticles.appendChild(particle);
-      }
+    const previewFrame = byId('seen-boost-card-frame');
+    const flameRoot = byId('seen-boost-flames');
+    if (flameRoot && !flameRoot.dataset.initialized) {
+      const flameLanes = flameRoot.querySelectorAll('.seen-fire-lane');
+      flameLanes.forEach((lane) => {
+        for (let n = 0; n < 22; n++) {
+          const ball = document.createElement('span');
+          ball.className = 'seen-fire-ball';
+          ball.style.setProperty('--seen-fire-x', Math.random());
+          ball.style.setProperty('--seen-fire-launch', (-Math.random() * 2) + 's');
+          ball.style.setProperty('--seen-fire-sway', (-Math.random() * 1.756) + 's');
+          lane.appendChild(ball);
+        }
+      });
+      flameRoot.dataset.initialized = 'true';
     }
     if (openButton) openButton.textContent = boost ? 'VIEW BOOST' : 'SET UP BOOST';
+    if (previewFrame) previewFrame.classList.toggle('is-burning', Boolean(boost));
     if (previewStage) previewStage.classList.toggle('is-burning', Boolean(boost));
     if (!status) return;
     if (!boost) {
@@ -1708,11 +1724,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       try {
         const result = await SEEN_API.startFrontAndCenter(durationMinutes);
         const previewStage = byId('seen-boost-card-stage');
-        if (previewStage) {
-          previewStage.classList.remove('is-igniting');
-          void previewStage.offsetWidth;
-          previewStage.classList.add('is-igniting');
-        }
+        const previewFrame = byId('seen-boost-card-frame');
+        [previewFrame, previewStage].filter(Boolean).forEach((element) => {
+          element.classList.remove('is-igniting');
+          void element.offsetWidth;
+          element.classList.add('is-igniting');
+        });
         if (profileBoostMessage) profileBoostMessage.textContent = result.freeSpotlightUsed
           ? 'Your free 30-minute Spotlight is now active.'
           : 'Your Front & Center boost is now active.';
