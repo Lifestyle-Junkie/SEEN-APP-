@@ -2832,6 +2832,7 @@ body {
       });
     }
     const renderedChatMessageIds = new Set();
+    const pendingChatStreamMessages = [];
     function formatChatTime(value) {
       const date = value instanceof Date ? value : new Date(value);
       if (!Number.isFinite(date.getTime())) return '';
@@ -3162,6 +3163,9 @@ body {
         await renderChatHistoryInBatches(history.messages || []);
         renderMatchDivider(serverMatchAcceptedAt);
         railwayChatReady = true;
+        // Any live messages that arrived while history was being restored are
+        // appended after the history snapshot, preserving chronological order.
+        pendingChatStreamMessages.splice(0).forEach(renderStoredMessage);
         railwayRestoreStage = 'CONNECTED';
         if (chatSendButton) chatSendButton.disabled = false;
         try {
@@ -3204,9 +3208,11 @@ body {
     window.addEventListener('seen:chat-message', async event => {
       const detail = event.detail;
       if (!detail || String(detail.conversationId || '') !== String(railwayConversationId || '') || !detail.message) return;
-      const added = renderStoredMessage(detail.message);
-      if (added) {
-        updateScrollbar();
+      if (!railwayChatReady) {
+        pendingChatStreamMessages.push(detail.message);
+      } else {
+        const added = renderStoredMessage(detail.message);
+        if (added) updateScrollbar();
       }
       const currentUserId = window.SEEN_API && SEEN_API.getUser()?.id;
       if (String(detail.senderId || detail.message.sender_id || '') !== String(currentUserId || '')) {
