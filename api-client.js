@@ -247,6 +247,7 @@
     },
     createReview: data => request('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
     getWallet: () => isGuestMode() ? Promise.resolve(guestGetWallet()) : request('/api/points/wallet'),
+    claimDailyLoginReward: () => request('/api/points/login-rewards/claim', { method: 'POST' }),
     chargeLocalAI: async (action, requestId) => {
       const costs={analyze:25,regenerate:10,change_style:5,refine:10};
       const cost=costs[action];
@@ -397,6 +398,75 @@
     sendDemoChatExchange: (conversationId, body, reply) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/demo-exchange', { method: 'POST', body: JSON.stringify({body, reply}) }),
     updateMyProfile: data => request('/api/profiles/me', { method: 'PATCH', body: JSON.stringify(data) })
   });
+
+/**
+ * A once-per-day in-app reminder for the Daily Login Rewards track.
+ * The same item also remains in Notifications until the daily reward is claimed.
+ */
+(function initSeenDailyLoginReminder() {
+  let checking = false;
+
+  function ensureDailyRewardToast() {
+    if (document.getElementById('seen-daily-login-toast')) return;
+    const style = document.createElement('style');
+    style.id = 'seen-daily-login-toast-styles';
+    style.textContent = `
+      #seen-daily-login-toast{position:fixed;left:14px;right:14px;bottom:calc(94px + env(safe-area-inset-bottom,0px));z-index:12001;display:flex;align-items:center;gap:12px;padding:14px 15px;border:1px solid rgba(196,181,253,.5);border-radius:17px;background:rgba(17,15,25,.98);box-shadow:0 12px 36px rgba(0,0,0,.48),0 0 22px rgba(124,58,237,.22);color:#fff;text-align:left;font:inherit;cursor:pointer;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);animation:seenDailyToastIn .22s ease-out}
+      #seen-daily-login-toast[hidden]{display:none!important}
+      #seen-daily-login-toast .seen-daily-copy{display:flex;flex-direction:column;min-width:0;flex:1;gap:3px}
+      #seen-daily-login-toast .seen-daily-title{font-size:12px;font-weight:900;color:#d8ccff}
+      #seen-daily-login-toast .seen-daily-message{font-size:11px;color:#f3f0fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #seen-daily-login-toast .seen-daily-arrow{font-size:22px;color:#c4b5fd;line-height:1}
+      @keyframes seenDailyToastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+      @media(prefers-reduced-motion:reduce){#seen-daily-login-toast{animation:none}}
+    `;
+    document.head.appendChild(style);
+    const toast = document.createElement('button');
+    toast.type = 'button';
+    toast.id = 'seen-daily-login-toast';
+    toast.hidden = true;
+    toast.innerHTML = '<span class="seen-daily-copy"><span class="seen-daily-title">Your daily SEEN reward is ready</span><span class="seen-daily-message"></span></span><span class="seen-daily-arrow" aria-hidden="true">›</span>';
+    toast.addEventListener('click',() => {
+      window.location.href = 'store.html?tab=redeem-points#daily-login-rewards';
+    });
+    document.body.appendChild(toast);
+  }
+
+  async function checkDailyLoginReward() {
+    if (checking || !window.SEEN_API || !SEEN_API.getToken() || !SEEN_API.isConfigured()) return;
+    checking = true;
+    try {
+      const response = await SEEN_API.getWallet();
+      const daily = response && response.wallet && response.wallet.dailyLogin;
+      if (!daily || daily.claimedToday || !daily.claimableDay) return;
+      const dateKey = String(daily.today || new Date().toISOString().slice(0,10));
+      const storageKey = 'seen_daily_login_reminder_shown:' + dateKey;
+      if (localStorage.getItem(storageKey) === '1') return;
+      ensureDailyRewardToast();
+      const toast = document.getElementById('seen-daily-login-toast');
+      const reward = (daily.rewards || []).find(item => Number(item.day) === Number(daily.claimableDay));
+      toast.querySelector('.seen-daily-message').textContent =
+        'Day ' + daily.claimableDay + ' is ready — ' + (reward ? reward.title : 'claim your free daily award') + '. Tap to claim.';
+      toast.hidden = false;
+      localStorage.setItem(storageKey,'1');
+      window.setTimeout(() => { if (toast.isConnected) toast.hidden = true; },8000);
+    } catch (error) {
+      // Keep the shared shell quiet if the wallet is temporarily unavailable.
+      if (error.status !== 401) console.warn('Could not check the daily SEEN reward reminder:',error.message);
+    } finally {
+      checking = false;
+    }
+  }
+
+  window.addEventListener('seen:session-updated',checkDailyLoginReward);
+  window.addEventListener('focus',checkDailyLoginReward);
+  document.addEventListener('visibilitychange',() => { if (!document.hidden) checkDailyLoginReward(); });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded',() => window.setTimeout(checkDailyLoginReward,1200),{once:true});
+  } else {
+    window.setTimeout(checkDailyLoginReward,1200);
+  }
+})();
 
 /**
  * Shared live messaging runtime. Every SEEN page loads api-client.js, so a
