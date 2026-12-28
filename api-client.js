@@ -726,7 +726,7 @@
     '.profile-feed-item.is-front-and-center'
   ].join(',');
   const MAX_CONTEXTS = 4;
-  const BLEED = 12;
+  const BLEED = 20;
   const renderers = new Map();
   let animationFrame = 0;
   let startedAt = 0;
