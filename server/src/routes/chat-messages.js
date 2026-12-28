@@ -79,8 +79,7 @@ async function createChatMediaUpload(req, conversationId, mimeType, mediaType, s
   const uploadUrl = await getSignedUrl(mediaS3, new PutObjectCommand({
     Bucket: config.S3_BUCKET,
     Key: key,
-    ContentType: mimeType,
-    ContentDisposition: 'inline'
+    ContentType: mimeType
   }), { expiresIn: 300 });
   return {
     uploadUrl,
