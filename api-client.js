@@ -801,7 +801,7 @@
       float flicker=0.78+0.22*sin(u_time*3.2+fineFlow*12.56+p.y*0.018);
       float alpha=max(edgeCore*0.94,outerGlow+hotGlow)*flicker;
       if(moltenDistance < -5.0 || moltenDistance > 17.0) alpha=0.0;
-      gl_FragColor=vec4(color,clamp(alpha,0.0,0.96));
+      float finalAlpha=clamp(alpha,0.0,0.96);\n      gl_FragColor=vec4(color*finalAlpha,finalAlpha);
     }
   `;
 
@@ -847,6 +847,8 @@
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
       gl.useProgram(program);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
       const position=gl.getAttribLocation(program,'p');
       gl.enableVertexAttribArray(position);
       gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
@@ -902,10 +904,10 @@
       : null;
     const radiusElement=stage||renderer.target;
     const computed=getComputedStyle(radiusElement);
-    const radius=parseFloat(computed.borderTopLeftRadius)||(
-      renderer.target.classList.contains('profile-feed-item')?18:20
+    const radiusValue=parseFloat(computed.borderTopLeftRadius);
+    renderer.radius=Number.isFinite(radiusValue)?radiusValue:(
+      renderer.target.classList.contains('profile-feed-item')?0:20
     );
-    renderer.radius=radius;
   }
 
   function drawRenderer(renderer,time){
