@@ -106,6 +106,18 @@
     .request-decline { background:rgba(255,255,255,.08); color:#d6d0e5; }
     .request-empty { color:#817b91; font-size:12px; padding:12px 2px 20px; line-height:1.5; }
     .request-status { color:#b9add8; font-size:10px; margin-top:5px; }
+    .member-profile-modal{position:fixed;inset:0;z-index:7000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.78);backdrop-filter:blur(12px)}
+    .member-profile-modal.open{display:flex}
+    .member-profile-sheet{width:min(100%,430px);max-height:82dvh;overflow:auto;border:1px solid rgba(196,181,253,.28);border-radius:24px;background:#101014;padding:20px;color:#fff}
+    .member-profile-close{float:right;border:0;border-radius:50%;width:36px;height:36px;background:#29252f;color:#fff;font-size:22px}
+    .member-profile-hero{display:flex;gap:14px;align-items:center;margin:12px 0 18px}
+    .member-profile-hero img{width:86px;height:86px;border-radius:20px;object-fit:cover;border:2px solid #a78bfa}
+    .member-profile-bio{color:#c9c2d5;font-size:13px;line-height:1.55;white-space:pre-wrap}
+    .member-profile-rating{color:#c4b5fd;font-weight:800;margin:12px 0}
+    .member-profile-review{padding:12px;margin-top:10px;border:1px solid #302a3b;border-radius:14px;background:#17151d}
+    .member-profile-review p{color:#c9c2d5;font-size:12px;line-height:1.5;margin-top:5px}
+    .notif-avatar{cursor:pointer}
+    .notif-avatar:focus-visible{outline:2px solid #a78bfa;outline-offset:3px}
     .meet-check-card {
       background:linear-gradient(135deg,rgba(167,139,250,.15),rgba(255,255,255,.045));
       border:1px solid rgba(196,181,253,.26);
@@ -301,6 +313,13 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   <div class="header-spacer"></div>
 </header>
 
+<div id="member-profile-modal" class="member-profile-modal" role="dialog" aria-modal="true" aria-label="Member profile preview">
+  <section class="member-profile-sheet">
+    <button class="member-profile-close" id="member-profile-close" aria-label="Close profile">×</button>
+    <div id="member-profile-body">Loading profile…</div>
+  </section>
+</div>
+
 <div class="content">
   <div class="section-title" style="margin-top:0">Recent Activity</div>
   <div id="member-like-notifications" aria-live="polite"></div>
@@ -349,6 +368,43 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     return Math.floor(hours/24)+'d ago';
   }
 
+  const memberProfileModal=document.getElementById('member-profile-modal');
+  const memberProfileBody=document.getElementById('member-profile-body');
+  function closeMemberProfile(){memberProfileModal?.classList.remove('open');}
+  document.getElementById('member-profile-close')?.addEventListener('click',closeMemberProfile);
+  memberProfileModal?.addEventListener('click',event=>{if(event.target===memberProfileModal)closeMemberProfile();});
+  async function openNotificationMemberProfile(memberId){
+    if(!memberId||!window.SEEN_API?.getProfile)return;
+    memberProfileBody.innerHTML='<p class="request-empty">Loading member profile…</p>';
+    memberProfileModal.classList.add('open');
+    try{
+      const result=await SEEN_API.getProfile(memberId);
+      const profile=result.profile||result;
+      const photos=Array.isArray(profile.photos)?profile.photos:[];
+      const avatar=profile.avatarUrl||profile.avatar_url||photos[0]||'';
+      const name=profile.displayName||profile.display_name||profile.username||'SEEN member';
+      const bio=profile.bio||'No bio added yet.';
+      const rating=profile.ratingAverage??profile.rating_average;
+      const reviewCount=profile.reviewCount??profile.review_count??0;
+      memberProfileBody.innerHTML='';
+      const hero=document.createElement('div');hero.className='member-profile-hero';
+      if(avatar){const img=document.createElement('img');img.src=avatar;img.alt=name+' profile photo';hero.appendChild(img);}
+      const identity=document.createElement('div');const heading=document.createElement('h2');heading.textContent=name;heading.style.cssText='font-size:22px;font-weight:900';
+      const meta=document.createElement('div');meta.style.cssText='color:#9b93aa;font-size:12px';meta.textContent=[profile.age,profile.location].filter(Boolean).join(' · ');
+      identity.append(heading,meta);hero.appendChild(identity);memberProfileBody.appendChild(hero);
+      const ratingLine=document.createElement('div');ratingLine.className='member-profile-rating';ratingLine.textContent=rating!=null?'★ '+Number(rating).toFixed(1)+' · '+reviewCount+' reviews':'No reviews yet';memberProfileBody.appendChild(ratingLine);
+      const bioEl=document.createElement('p');bioEl.className='member-profile-bio';bioEl.textContent=bio;memberProfileBody.appendChild(bioEl);
+      photos.slice(1).forEach(url=>{const img=document.createElement('img');img.src=url;img.alt='Profile photo';img.style.cssText='width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin-top:10px';memberProfileBody.appendChild(img);});
+      if(window.SEEN_API.getReviews){
+        const reviewsResult=await SEEN_API.getReviews(memberId);
+        const reviews=Array.isArray(reviewsResult.reviews)?reviewsResult.reviews:[];
+        const title=document.createElement('h3');title.textContent='Reviews';title.style.cssText='font-weight:900;margin-top:18px';memberProfileBody.appendChild(title);
+        if(!reviews.length){const empty=document.createElement('p');empty.className='request-empty';empty.textContent='No verified reviews yet.';memberProfileBody.appendChild(empty);}
+        reviews.forEach(review=>{const card=document.createElement('article');card.className='member-profile-review';const author=document.createElement('strong');author.textContent=review.reviewerName||review.reviewer_name||'Verified member';const stars=document.createElement('div');stars.style.color='#c4b5fd';stars.textContent=review.rating?'★'.repeat(Math.max(0,Math.min(5,Number(review.rating)))):'';const text=document.createElement('p');text.textContent=review.comment||review.text||'';card.append(author,stars,text);memberProfileBody.appendChild(card);});
+      }
+    }catch(error){memberProfileBody.innerHTML='<p class="request-empty">Could not load this member profile. Please try again.</p>';}
+  }
+
   function buildMemberRequestCard(match) {
     const accepted=match.status==='accepted';
     const card=document.createElement('article');
@@ -358,6 +414,11 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const avatar=document.createElement('img');
     avatar.className='notif-avatar';
     avatar.alt='';
+    avatar.tabIndex=0;
+    avatar.setAttribute('role','button');
+    avatar.setAttribute('aria-label','Open '+(match.display_name||match.username||'member')+' profile and reviews');
+    avatar.addEventListener('click',()=>openNotificationMemberProfile(match.member_id));
+    avatar.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotificationMemberProfile(match.member_id);}});
     if (match.avatar_url) {
       avatar.src=match.avatar_url;
     } else {
