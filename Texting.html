@@ -1309,6 +1309,11 @@ body {
     left: 12px !important;
     padding: 0 !important;
   }
+  /* Bring the composer closer to the keyboard while typing, without shifting
+     the resting chat layout or letting the input overlap the keyboard. */
+  html.seen-keyboard-open .message-box {
+    bottom: calc(-7px + env(safe-area-inset-bottom, 0px)) !important;
+  }
   .message-box .message-input {
     height: 54px !important;
     min-height: 54px !important;
@@ -1497,9 +1502,9 @@ body {
  if(input){
   input.addEventListener('focus',()=>{
    if(messages){const gap=messages.scrollHeight-messages.clientHeight-messages.scrollTop;keepBottom=gap<=96;}else keepBottom=true;
-   focused=true;schedule();setTimeout(schedule,80);setTimeout(schedule,220);setTimeout(schedule,420);
+   focused=true;root.classList.add('seen-keyboard-open');schedule();setTimeout(schedule,80);setTimeout(schedule,220);setTimeout(schedule,420);
   });
-  input.addEventListener('blur',()=>{focused=false;schedule();setTimeout(schedule,120);});
+  input.addEventListener('blur',()=>{focused=false;root.classList.remove('seen-keyboard-open');schedule();setTimeout(schedule,120);});
  }
  root.style.setProperty('--seen-layout-height',Math.round(layoutHeight)+'px');
  root.style.setProperty('--seen-visual-top','0px');
@@ -1538,7 +1543,7 @@ body {
       }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
-    const CHAT_BUILD_ID = '20261227-seen-conversation-redesign-3';
+    const CHAT_BUILD_ID = '20261227-seen-conversation-redesign-4';
     const urlParams = new URLSearchParams(window.location.search);
     // Updated build parameter forces WKWebView to fetch fresh Texting.html instead of a cached copy.
     if (urlParams.get('chatBuild') !== CHAT_BUILD_ID) urlParams.set('chatBuild', CHAT_BUILD_ID);
