@@ -177,7 +177,6 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
 <main class="page">
   <header class="topline">
     <div><div class="eyebrow">SEEN REWARDS</div><h1>The Store</h1></div>
-    <span class="wallet-pill" id="account-state">ACCOUNT WALLET</span>
   </header>
 
   <section class="wallet" aria-live="polite">
@@ -347,23 +346,17 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     toastTimer=setTimeout(()=>toast.classList.remove('show'),2600);
   }
   function formatNumber(value){return Number(value||0).toLocaleString();}
-  function rankFor(total){
-    const ranks=[['NEWCOMER',0],['RISING',250],['FRONT & CENTER',750],['ICON',1500],['LEGEND',2500]];
-    let current=ranks[0][0];
-    ranks.forEach(([name,floor])=>{if(Number(total)>=floor)current=name;});
-    return current;
-  }
   function renderWallet(){
     if(!wallet)return;
     document.getElementById('wallet-balance').textContent=formatNumber(wallet.balance);
-    document.getElementById('wallet-rank').textContent=rankFor(wallet.lifetimeEarned);
+    const membership=wallet.membership||{plan:'free',active:false};
+    const memberLabel=membership.active&&membership.plan==='ultra'?'SEEN ULTRA'
+      :membership.active&&membership.plan==='plus'?'SEEN PLUS':'MEMBER';
+    document.getElementById('wallet-rank').textContent=memberLabel;
     document.getElementById('wallet-meta').textContent=wallet.guestMode ? formatNumber(wallet.lifetimeEarned)+' guest test points earned · stored on this browser only' : formatNumber(wallet.lifetimeEarned)+' lifetime points earned · synced to your SEEN account';
     document.getElementById('guest-test-tools').style.display=wallet.guestMode?'block':'none';
-    document.getElementById('account-state').textContent=wallet.guestMode?'GUEST TEST WALLET':'WALLET CONNECTED';
     const testGrant=document.getElementById('grant-guest-test-points');
     if(testGrant){testGrant.disabled=Boolean(wallet.testGrantUsed);testGrant.textContent=wallet.testGrantUsed?'TEST GRANT ALREADY USED':'ADD 1,000 TEST POINTS';}
-    document.getElementById('account-state').textContent='WALLET CONNECTED';
-    const membership=wallet.membership||{plan:'free',active:false};
     const swipeInfo=wallet.swipes||{used:0,limit:25,remaining:25,unlimited:false};
     const membershipStatus=document.getElementById('membership-status');
     if(membershipStatus) {
@@ -575,7 +568,6 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     if(!window.SEEN_API||!SEEN_API.getToken()){
       document.getElementById('wallet-balance').textContent='—';
       document.getElementById('wallet-meta').textContent='Sign in from the SEEN login page to connect your account wallet.';
-      document.getElementById('account-state').textContent='SIGN IN REQUIRED';
       document.querySelectorAll('[data-duration]').forEach(button=>button.disabled=true);
       wallet=null;
       renderDailyLoginPass();
@@ -587,7 +579,6 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
       timerId=setInterval(renderBoostTimer,1000);
     }catch(error){
       document.getElementById('wallet-meta').textContent=error.message||'Could not load your points wallet.';
-      document.getElementById('account-state').textContent='WALLET UNAVAILABLE';
     }
   }
 
