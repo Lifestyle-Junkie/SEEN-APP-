@@ -111,6 +111,14 @@ button:disabled{opacity:.48;cursor:not-allowed}
   .login-day-tile{min-width:126px;padding:9px}
 }
 @media(prefers-reduced-motion:reduce){.seen-profile-card-3d{transition:none}.login-pass-progress span{transition:none}}
+.boost-duration-picker{margin-top:18px;padding:16px;border:1px solid rgba(196,181,253,.24);border-radius:18px;background:linear-gradient(145deg,rgba(139,92,246,.15),rgba(255,255,255,.025))}
+.boost-duration-value{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.boost-duration-value strong{font-size:18px;font-weight:950;color:#fff}
+.boost-duration-value span{font-size:13px;font-weight:900;color:#c4b5fd}
+#boost-duration-slider{width:100%;accent-color:#a78bfa;min-height:30px;cursor:pointer}
+.boost-slider-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);font-weight:800;letter-spacing:.5px}
+.boost-balance-note{font-size:11px;color:var(--muted);margin:13px 0}
+.boost-balance-note strong{color:#fff}
 .boost-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .boost-card{position:relative}.boost-card .duration{font-size:17px;font-weight:900}.boost-card .cost{font-size:12px;color:var(--purple);font-weight:800;margin:3px 0 11px}
 .boost-card button{margin-top:0}.boost-note{font-size:10px;color:var(--muted);line-height:1.6;margin-top:14px}
@@ -290,16 +298,16 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     </article>
     <div class="card featured" style="margin-bottom:12px">
       <div class="card-kicker">Explore + Discover</div><h3>FRONT &amp; CENTER</h3>
-      <p>One boost is designed to increase your visibility across both Explore and Discover. Activation is temporarily locked until both pages use live member profiles, so no points can be spent before the visibility placement is active.</p>
-      <div class="boost-grid">
-        <article class="card boost-card"><div class="duration">30 minutes</div><div class="cost">125 points</div><button data-duration="30" disabled>PLACEMENT COMING SOON</button></article>
-        <article class="card boost-card"><div class="duration">1 hour</div><div class="cost">225 points</div><button data-duration="60" disabled>PLACEMENT COMING SOON</button></article>
-        <article class="card boost-card"><div class="duration">3 hours</div><div class="cost">550 points</div><button data-duration="180" disabled>PLACEMENT COMING SOON</button></article>
-        <article class="card boost-card"><div class="duration">6 hours</div><div class="cost">950 points</div><button data-duration="360" disabled>PLACEMENT COMING SOON</button></article>
-        <article class="card boost-card"><div class="duration">12 hours</div><div class="cost">1,650 points</div><button data-duration="720" disabled>PLACEMENT COMING SOON</button></article>
-        <article class="card boost-card"><div class="duration">24 hours</div><div class="cost">2,700 points</div><button data-duration="1440" disabled>PLACEMENT COMING SOON</button></article>
+      <p>Use your points to boost your profile visibility across Explore + Discover. Choose how long you want to be featured — longer boosts cost more.</p>
+      <div class="boost-duration-picker">
+        <div class="boost-duration-value"><strong id="boost-duration-label">30 minutes</strong><span id="boost-cost-label">125 points</span></div>
+        <input type="range" id="boost-duration-slider" min="0" max="5" step="1" value="0" aria-label="Front and Center boost duration">
+        <div class="boost-slider-labels"><span>30 min</span><span>24 hours</span></div>
+        <p class="boost-balance-note">Your wallet: <strong id="boost-balance-label">— points</strong></p>
+        <button type="button" class="primary" id="buy-front-center">BUY BOOST WITH POINTS</button>
+        <button type="button" id="get-more-boost-points" style="margin-top:8px">GET MORE POINTS</button>
       </div>
-      <div class="boost-note">Only one Front &amp; Center boost can run at a time. Activating starts the clock immediately.</div>
+      <div class="boost-note">Only one Front &amp; Center boost can run at a time. Activating starts the timer immediately.</div>
     </div>
     <h2 class="section-title" style="margin-top:22px">Your activity</h2>
     <p class="section-sub">Recent point credits and spending from your account ledger.</p>
@@ -367,19 +375,19 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     }
 
     const status=document.getElementById('boost-status');
+    const boostBalance=document.getElementById('boost-balance-label');
+    if(boostBalance)boostBalance.textContent=formatNumber(wallet.balance)+' points';
     if(wallet.activeBoost){
       status.style.display='block';
       renderBoostTimer();
+      const buyButton=document.getElementById('buy-front-center');
+      if(buyButton){buyButton.disabled=true;buyButton.textContent='BOOST ALREADY ACTIVE';}
     }else{
       status.style.display='none';
-      document.querySelectorAll('[data-duration]').forEach(button=>{
-        if(wallet.guestMode){const costs={30:125,60:225,180:550,360:950,720:1650,1440:2700};button.disabled=wallet.balance<costs[Number(button.dataset.duration)];button.textContent='ACTIVATE TEST BOOST';}
-        else if(Number(button.dataset.duration)===30&&Number(wallet.rewardInventory&&wallet.rewardInventory.freeSpotlights30)>0){
-          button.disabled=!wallet.spotlightAvailable;
-          button.textContent=wallet.spotlightAvailable?'USE FREE SPOTLIGHT VOUCHER':'VOUCHER SAVED · PLACEMENT COMING SOON';
-        }else{button.disabled=true;button.textContent='PLACEMENT COMING SOON';}
-      });
+      const buyButton=document.getElementById('buy-front-center');
+      if(buyButton){buyButton.disabled=false;buyButton.textContent='BUY BOOST WITH POINTS';}
     }
+    renderBoostSelection();
     renderDailyLoginPass();
     renderTransactions();
   }
@@ -394,7 +402,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     const minutes=Math.floor((remaining%3600000)/60000);
     const seconds=Math.floor((remaining%60000)/1000);
     status.textContent='✦ FRONT & CENTER ACTIVE ON EXPLORE + DISCOVER · '+[hours,minutes,seconds].map(v=>String(v).padStart(2,'0')).join(':')+' remaining';
-    document.querySelectorAll('[data-duration]').forEach(button=>{button.disabled=true;button.textContent='BOOST ACTIVE';});
+    const buyButton=document.getElementById('buy-front-center');
+    if(buyButton){buyButton.disabled=true;buyButton.textContent='BOOST ACTIVE';}
   }
   async function claimLoginReward(button){
     if(!window.SEEN_API||!SEEN_API.getToken()){notify('Sign in to claim your daily reward.');return;}
@@ -677,20 +686,48 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
   }
 
 
-  document.querySelectorAll('[data-duration]').forEach(button=>button.addEventListener('click',async()=>{
-    const duration=Number(button.dataset.duration);
-    const usingVoucher=duration===30&&Number(wallet&&wallet.rewardInventory&&wallet.rewardInventory.freeSpotlights30)>0;
-    button.disabled=true;button.textContent=usingVoucher?'USING FREE VOUCHER…':'ACTIVATING…';
+  const boostChoices=[{duration:30,cost:125,label:'30 minutes'},{duration:60,cost:225,label:'1 hour'},{duration:180,cost:550,label:'3 hours'},{duration:360,cost:950,label:'6 hours'},{duration:720,cost:1650,label:'12 hours'},{duration:1440,cost:2700,label:'24 hours'}];
+  function renderBoostSelection(){
+    const slider=document.getElementById('boost-duration-slider');
+    if(!slider)return;
+    const choice=boostChoices[Number(slider.value)]||boostChoices[0];
+    document.getElementById('boost-duration-label').textContent=choice.label;
+    document.getElementById('boost-cost-label').textContent=formatNumber(choice.cost)+' points';
+    const balance=Number(wallet&&wallet.balance||0);
+    const button=document.getElementById('buy-front-center');
+    if(button&&!wallet?.activeBoost){button.disabled=balance<choice.cost;button.textContent=balance<choice.cost?'NOT ENOUGH POINTS · GET MORE':'BUY BOOST WITH POINTS';}
+  }
+  document.getElementById('boost-duration-slider')?.addEventListener('input',renderBoostSelection);
+  document.getElementById('get-more-boost-points')?.addEventListener('click',()=>{
+    document.querySelector('[data-panel="buy-points"]')?.click();
+    document.getElementById('buy-points')?.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  document.getElementById('buy-front-center')?.addEventListener('click',async()=>{
+    const choice=boostChoices[Number(document.getElementById('boost-duration-slider')?.value)||0];
+    if(!window.SEEN_API||!SEEN_API.getToken()){notify('Sign in to buy a Front & Center boost.');window.location.href='index.html';return;}
+    if(Number(wallet&&wallet.balance||0)<choice.cost){
+      notify('You need '+formatNumber(choice.cost)+' points. Opening the Buy Points store.');
+      document.querySelector('[data-panel="buy-points"]')?.click();
+      document.getElementById('buy-points')?.scrollIntoView({behavior:'smooth',block:'start'});
+      return;
+    }
+    const button=document.getElementById('buy-front-center');
+    button.disabled=true;button.textContent='ACTIVATING BOOST…';
     try{
-      const result=await SEEN_API.startFrontAndCenter(duration);
+      const result=await SEEN_API.startFrontAndCenter(choice.duration);
       notify(result.freeSpotlightUsed?'Your free 30-minute Spotlight is active.':'Front & Center is active on Explore and Discover.');
       await refreshWallet();
     }catch(error){
-      notify(error.message||'Your boost could not be activated.');
-      button.disabled=false;button.textContent=usingVoucher?'USE FREE SPOTLIGHT VOUCHER':'ACTIVATE';
+      const insufficient=/not enough points|insufficient/i.test(error.message||'');
+      if(insufficient){
+        notify('Not enough points. Opening the Buy Points store.');
+        document.querySelector('[data-panel="buy-points"]')?.click();
+        document.getElementById('buy-points')?.scrollIntoView({behavior:'smooth',block:'start'});
+      }else notify(error.message||'Your boost could not be activated.');
+      button.disabled=false;renderBoostSelection();
       if(error.message&&/sign in/i.test(error.message))window.location.href='index.html';
     }
-  }));
+  });
 
   document.getElementById('grant-guest-test-points').addEventListener('click',async()=>{
     const button=document.getElementById('grant-guest-test-points');button.disabled=true;
