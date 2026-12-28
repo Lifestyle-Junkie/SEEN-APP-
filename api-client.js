@@ -755,116 +755,80 @@
     void main(){gl_Position=vec4(p,0.0,1.0);}
   `;
   const previewFragmentSource = `
-    precision highp float;
+    precision mediump float;
     uniform vec2 u_resolution;
     uniform vec2 u_halfSize;
     uniform float u_radius;
     uniform float u_dpr;
     uniform float u_time;
 
-    float hash(vec2 p) {
-      p = fract(p * vec2(123.34, 456.21));
-      p += dot(p, p + 45.32);
-      return fract(p.x * p.y);
+    float hash(vec2 p){
+      p=fract(p*vec2(123.34,456.21));
+      p+=dot(p,p+45.32);
+      return fract(p.x*p.y);
     }
-    float noise(vec2 p) {
-      vec2 i = floor(p), f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-                 mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    float noise(vec2 p){
+      vec2 i=floor(p),f=fract(p);
+      f=f*f*(3.0-2.0*f);
+      float a=hash(i);
+      float b=hash(i+vec2(1.0,0.0));
+      float c=hash(i+vec2(0.0,1.0));
+      float d=hash(i+vec2(1.0,1.0));
+      return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
     }
-    float fbm(vec2 p) {
-      float v = 0.0, a = 0.5;
-      for (int i = 0; i < 4; i++) {
-        v += a * noise(p);
-        p = mat2(1.6, 1.2, -1.2, 1.6) * p;
-        a *= 0.5;
-      }
-      return v;
+    float roundedBox(vec2 p,vec2 halfSize,float radius){
+      vec2 q=abs(p)-(halfSize-vec2(radius));
+      return length(max(q,0.0))+min(max(q.x,q.y),0.0)-radius;
     }
-    float sdRoundBox(vec2 p, vec2 b, float radius) {
-      vec2 q = abs(p) - (b - vec2(radius));
-      return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+    void main(){
+      vec2 p=(gl_FragCoord.xy/u_dpr)-u_resolution*0.5;
+      float radius=min(u_radius,min(u_halfSize.x,u_halfSize.y));
+      float distanceToEdge=roundedBox(p,u_halfSize,radius);
+
+      float slowFlow=noise(p*vec2(0.048,0.061)+vec2(u_time*0.82,-u_time*1.12));
+      float fineFlow=noise(p*0.135+vec2(-u_time*1.72,u_time*1.31));
+      float wave=sin((p.x+p.y)*0.047+u_time*1.72)*0.48;
+      float distortion=((slowFlow-0.5)*2.0+(fineFlow-0.5)*0.85+wave)*1.45;
+      float moltenDistance=distanceToEdge+distortion;
+
+      float edgeCore=1.0-smoothstep(1.0,4.25,abs(moltenDistance));
+      float hotGlow=exp(-abs(moltenDistance)*0.19)*0.27;
+      float outward=max(moltenDistance,0.0);
+      float outerGlow=exp(-outward*0.17)*(1.0-smoothstep(5.0,17.0,outward))*0.42;
+
+      float heat=clamp(slowFlow*0.63+fineFlow*0.37+0.12*sin(u_time*2.6+p.x*0.025),0.0,1.0);
+      vec3 deep=vec3(0.73,0.035,0.004);
+      vec3 ember=vec3(1.0,0.19,0.008);
+      vec3 gold=vec3(1.0,0.59,0.075);
+      vec3 whiteHot=vec3(1.0,0.93,0.66);
+      vec3 color=mix(deep,ember,smoothstep(0.08,0.62,heat));
+      color=mix(color,gold,smoothstep(0.43,0.82,heat)*0.8);
+      color=mix(color,whiteHot,edgeCore*(0.28+0.58*heat));
+
+      float flicker=0.78+0.22*sin(u_time*3.2+fineFlow*12.56+p.y*0.018);
+      float alpha=max(edgeCore*0.94,outerGlow+hotGlow)*flicker;
+      if(moltenDistance < -5.0 || moltenDistance > 17.0) alpha=0.0;
+      // Add the user's upgraded fire-border look: surging tongues, hot streams,
+      // ember spray and molten drips around the rounded card perimeter.
+      float angle=atan(p.y/max(u_halfSize.y,1.0),p.x/max(u_halfSize.x,1.0));
+      float surge=pow(0.5+0.5*sin(angle*3.0-u_time*2.6),3.0);
+      float flameNoise=noise(vec2(p.x*0.035,p.y*0.022-u_time*2.4));
+      float flameTongue=smoothstep(0.48,0.78,flameNoise)
+        *exp(-abs(distanceToEdge-10.0-22.0*surge)*0.075);
+      float fireStream=exp(-abs(distanceToEdge-(4.0+8.0*sin(angle*5.0+u_time*2.8)))*0.32)
+        *(0.3+0.7*surge);
+      float dropWave=fract(u_time*0.52+sin(p.x*0.07)*0.2);
+      float dropX=sin(p.x*0.11+u_time*1.7)*5.0;
+      float drops=exp(-length(vec2(p.x*0.08+dropX, p.y+u_halfSize.y+dropWave*28.0))*0.7)
+        *smoothstep(0.2,0.8,dropWave);
+      color+=vec3(1.0,0.25,0.015)*flameTongue*0.85;
+      color+=vec3(1.0,0.5,0.08)*fireStream*0.65;
+      color+=vec3(1.0,0.78,0.28)*drops*0.9;
+      alpha=clamp(max(alpha,flameTongue*0.55+fireStream*0.45+drops*0.6),0.0,0.98);
+      float finalAlpha=clamp(alpha,0.0,0.96);
+      gl_FragColor=vec4(color*finalAlpha,finalAlpha);
     }
-
-    void main() {
-      vec2 p = gl_FragCoord.xy / u_dpr - u_resolution * 0.5;
-      vec2 q = p * 0.018;
-      vec2 w = vec2(fbm(q + vec2(u_time * 0.5, -u_time * 0.9)),
-                    fbm(q + vec2(5.2, -u_time * 1.2))) - 0.47;
-      float radius = min(u_radius, min(u_halfSize.x, u_halfSize.y));
-      float d = sdRoundBox(p + w * 30.0, u_halfSize, radius);
-      float a = atan(p.y / max(u_halfSize.y, 1.0), p.x / max(u_halfSize.x, 1.0));
-
-      // Big surging body.
-      float surge = pow(0.5 + 0.5 * sin(a * 3.0 - u_time * 2.6), 3.0);
-      float width = 7.0 + 10.0 * fbm(p * 0.03 + u_time) + 14.0 * surge;
-      float body = 1.0 - smoothstep(width * 0.3, width, abs(d));
-      float n = noise(p * 0.06 + w * 7.0 - vec2(0.0, u_time * 1.8));
-      float glint = pow(1.0 - abs(n * 2.0 - 1.0), 6.0);
-      float foam = smoothstep(0.45, 0.8, fbm(p * 0.09 - vec2(0.0, u_time * 3.0)))
-                 * exp(-abs(d - width * 0.8) * 0.2);
-
-      vec3 col = mix(vec3(0.5, 0.02, 0.0), vec3(1.0, 0.35, 0.0), fbm(q * 2.0 - u_time * 0.4)) * body;
-      col += vec3(1.0, 0.85, 0.4) * glint * body;
-      col += vec3(1.0, 0.8, 0.35) * foam * (0.35 + surge);
-
-      // Three streams twisting around the rounded frame.
-      for (int i = 0; i < 3; i++) {
-        float fi = float(i);
-        float offset = sin(a * (4.0 + fi) + u_time * (2.0 + fi) + fi * 2.1) * (13.0 + fi * 5.0);
-        float line = abs(d - offset - 3.0);
-        float pulse = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(a * 2.0 - u_time * (3.0 + fi) + fi * 2.0), 2.0);
-        col += vec3(1.0, 0.45, 0.05) * (exp(-line * 0.9) + 0.25 * exp(-line * 0.2)) * pulse * 0.7;
-      }
-
-      // Spray flung outward.
-      float out_d = sdRoundBox(p, u_halfSize, radius);
-      vec2 g = p - normalize(p) * u_time * 45.0;
-      vec2 id = floor(g / 22.0);
-      float r = hash(id);
-      vec2 c = (id + 0.2 + 0.6 * vec2(hash(id + 3.1), hash(id + 7.7))) * 22.0;
-      float spray = smoothstep(2.8, 0.6, length(g - c)) * step(0.72, r)
-                  * smoothstep(6.0, 24.0, out_d) * exp(-max(out_d, 0.0) * 0.03);
-      col += vec3(1.0, 0.7, 0.25) * spray * (0.6 + surge);
-
-      // Caustic light rippling inside the card.
-      float inside = smoothstep(0.0, -30.0, d);
-      float c1 = noise(p * 0.03 + w * 4.0 + u_time * 0.5);
-      float c2 = noise(p * 0.04 - w * 4.0 - u_time * 0.6);
-      float caustic = pow(1.0 - abs(c1 - c2), 14.0);
-      col += vec3(0.55, 0.14, 0.0) * inside * (0.12 + caustic * 0.4);
-
-      col += vec3(0.9, 0.2, 0.0) * exp(-abs(d) * 0.04) * 0.3;
-
-      // Rising flames.
-      float fl = fbm(vec2(p.x * 0.035, p.y * 0.022 - u_time * 2.4) + w * 2.0);
-      float below = sdRoundBox(p - vec2(0.0, 12.0 + 60.0 * fl * fl), u_halfSize, radius);
-      col += vec3(1.0, 0.4, 0.03) * exp(-max(abs(below) - 2.0, 0.0) * 0.1)
-             * smoothstep(0.36, 0.74, fl) * smoothstep(-14.0, 3.0, d);
-
-      // Molten fire drops falling from the bottom edge.
-      float col_id = floor(p.x / 34.0);
-      for (int k = 0; k < 2; k++) {
-        float h = hash(vec2(col_id, 4.0 + float(k) * 9.0));
-        float phase = fract(u_time * (0.45 + h * 0.4) + h * 7.0);
-        vec2 at = vec2((col_id + 0.5) * 34.0 + (h - 0.5) * 14.0,
-                       -u_halfSize.y - 8.0 - phase * phase * 95.0);
-        vec2 rel = p - at;
-        rel.y *= rel.y > 0.0 ? 0.35 : 1.0;
-        float len = length(rel);
-        float on = step(abs(at.x), u_halfSize.x - 6.0) * (1.0 - phase * phase);
-        col += (vec3(1.0, 0.8, 0.3) * smoothstep(4.5, 1.5, len)
-              + vec3(1.0, 0.25, 0.0) * exp(-len * 0.25) * 0.7) * on;
-      }
-
-      vec2 edge = u_resolution * 0.5 - abs(p);
-      col *= smoothstep(0.0, 40.0, min(edge.x, edge.y));
-      col = min(col, 1.0);
-      float alpha = max(col.r, max(col.g, col.b));
-      // The existing canvas renderer uses premultiplied-alpha blending.
-      gl_FragColor = vec4(col * alpha, alpha);
-    }`;
+  `;
   const fragmentSource = `
     precision highp float;
     uniform vec2 u_resolution;
