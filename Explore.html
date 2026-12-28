@@ -153,22 +153,26 @@
       line-height: 1.65;
       text-align: center;
     }
-        .card-item.is-front-and-center{padding:3px;background:linear-gradient(135deg,#fff0b0,#ff7d27 24%,#e93618 48%,#ffc35d 73%,#ff4a1f);box-shadow:0 0 9px rgba(255,133,45,.8),0 0 23px rgba(244,63,24,.5),0 14px 34px rgba(0,0,0,.32)}
-    .card-item.is-front-and-center::before{content:"";position:absolute;inset:-8px;z-index:0;pointer-events:none;border-radius:24px;background:
-      radial-gradient(ellipse 14px 28px at 8% 0%,#fff3b0 0 10%,#ff8a29 40%,transparent 75%),
-      radial-gradient(ellipse 11px 25px at 24% 0%,#ffe9a0 0 10%,#ff4c20 40%,transparent 75%),
-      radial-gradient(ellipse 15px 32px at 43% 0%,#fff0b2 0 10%,#ff7626 40%,transparent 75%),
-      radial-gradient(ellipse 11px 26px at 61% 0%,#ffe7a0 0 10%,#ef391b 40%,transparent 75%),
-      radial-gradient(ellipse 14px 30px at 80% 0%,#fff1ae 0 10%,#ff7224 40%,transparent 75%),
-      radial-gradient(ellipse 12px 27px at 97% 0%,#ffe8a0 0 10%,#f0441c 40%,transparent 75%);
-      filter:blur(1px);animation:seenExploreFlames .45s ease-in-out infinite alternate}
-    .card-item.is-front-and-center::after{content:"";position:absolute;inset:-4px;z-index:2;pointer-events:none;border:2px solid #ffdfa0;border-radius:22px;box-shadow:0 0 8px #ff8c2b,0 0 20px rgba(244,63,24,.8),inset 0 0 10px rgba(255,124,34,.6);animation:seenExploreEmbers .65s ease-in-out infinite alternate}
-    @keyframes seenExploreFlames{from{transform:translateY(2px) scaleY(.9) skewX(-2deg);filter:blur(1px) brightness(1)}to{transform:translateY(-4px) scaleY(1.16) skewX(3deg);filter:blur(1.6px) brightness(1.45)}}
-    @keyframes seenExploreEmbers{from{filter:brightness(.9);box-shadow:0 0 6px #ff8c2b,0 0 12px rgba(244,63,24,.55)}to{filter:brightness(1.25);box-shadow:0 0 11px #ffb14a,0 0 24px rgba(244,63,24,.9)}}
+    .card-item.is-front-and-center{padding:3px;background:linear-gradient(135deg,#fff0b0,#ff7d27 24%,#e93618 48%,#ffc35d 73%,#ff4a1f);box-shadow:0 0 9px rgba(255,133,45,.8),0 0 23px rgba(244,63,24,.5),0 14px 34px rgba(0,0,0,.32);overflow:visible;isolation:isolate}
+
+    .seen-profile-fire-layer{position:absolute;inset:0;z-index:80;pointer-events:none;overflow:visible;border-radius:inherit;opacity:0;filter:drop-shadow(0 0 5px rgba(255,104,24,.85));transition:opacity .28s ease}
+    .seen-profile-fire-layer:before{content:"";position:absolute;inset:-7px;z-index:0;border:1px solid rgba(255,205,118,.88);border-radius:inherit;box-shadow:0 0 8px #ffb34c,0 0 20px rgba(255,75,24,.78),0 0 34px rgba(255,119,36,.48);opacity:.88;animation:seenProfileFireGlow .62s ease-in-out infinite alternate}
+    .seen-profile-fire-rail{position:absolute;pointer-events:none;z-index:1}
+    .seen-profile-fire-lane{position:absolute;inset:0;overflow:visible}
+    .seen-profile-fire-rail.seen-fire-top,.seen-profile-fire-rail.seen-fire-bottom{left:-18px;width:calc(100% + 36px);height:68px}
+    .seen-profile-fire-rail.seen-fire-top{top:-34px;transform:rotate(180deg)}
+    .seen-profile-fire-rail.seen-fire-bottom{bottom:-34px}
+    .seen-profile-fire-rail.seen-fire-left,.seen-profile-fire-rail.seen-fire-right{top:-18px;width:68px;height:calc(100% + 36px)}
+    .seen-profile-fire-rail.seen-fire-left{left:-34px}
+    .seen-profile-fire-rail.seen-fire-right{right:-34px}
+    .seen-profile-fire-ball{position:absolute;bottom:0;left:calc((100% - 20px)*var(--seen-fire-x));width:20px;height:20px;background:radial-gradient(closest-side,#fff,#f50,#f00,#f300);border-radius:0 100%;translate:-7px 0;transform-origin:50% 100%;opacity:0;filter:drop-shadow(0 0 4px rgba(255,105,16,.9));mix-blend-mode:screen}
+    .is-front-and-center>.seen-profile-fire-layer{opacity:1}
+    .is-front-and-center>.seen-profile-fire-layer .seen-profile-fire-ball{animation:seenProfileFireWee 2s var(--seen-fire-launch) infinite linear,seenProfileFireBf 1.756s var(--seen-fire-sway) ease-in-out infinite}
+    @keyframes seenProfileFireWee{from{scale:0;opacity:0}5%{opacity:1}15%{scale:1}to{left:calc(var(--seen-fire-end-x) - 10px);bottom:calc(100% - 20px);scale:0;rotate:180deg}}
+    @keyframes seenProfileFireBf{50%{translate:7px 0}}
+    @keyframes seenProfileFireGlow{from{filter:brightness(.92);opacity:.72}to{filter:brightness(1.3);opacity:1}}
+    @media(prefers-reduced-motion:reduce){.is-front-and-center>.seen-profile-fire-layer:before{animation:none}.is-front-and-center>.seen-profile-fire-layer .seen-profile-fire-ball{animation:none;opacity:.78;scale:.72}}
     .card-item.is-front-and-center .card-inner{z-index:1;border-color:rgba(255,213,150,.52)}
-    @keyframes seenExploreFireSpin{to{transform:rotate(360deg)}}
-    @keyframes seenExploreFirePulse{from{filter:brightness(.95);box-shadow:inset 0 0 7px rgba(255,124,34,.35)}to{filter:brightness(1.3);box-shadow:inset 0 0 14px rgba(255,124,34,.72)}}
-    @media(prefers-reduced-motion:reduce){.card-item.is-front-and-center::before,.card-item.is-front-and-center::after{animation:none}}
     .card-item {
       position: relative;
       padding: 1px;
@@ -440,9 +444,7 @@
       border-bottom:1px solid rgba(221,214,254,.18);
       transition:transform .25s ease,opacity .25s ease;
     }
-    .profile-feed-item.is-front-and-center .profile-gallery{border:3px solid rgba(255,188,93,.88);box-shadow:inset 0 0 15px rgba(255,104,25,.32),0 0 20px rgba(244,63,24,.3)}
-    .profile-feed-item.is-front-and-center .profile-gallery::after{content:"";position:absolute;inset:0;z-index:8;pointer-events:none;border:2px solid rgba(255,226,163,.92);box-shadow:inset 0 0 13px rgba(255,107,24,.62);animation:seenExploreFirePulse .52s ease-in-out infinite alternate}
-    @media(prefers-reduced-motion:reduce){.profile-feed-item.is-front-and-center .profile-gallery::after{animation:none}}
+    .profile-feed-item.is-front-and-center{overflow:visible;isolation:isolate;box-shadow:inset 0 0 15px rgba(255,104,25,.18),0 0 20px rgba(244,63,24,.3)}
     .profile-feed-item.is-liked { transform:translateX(110%) rotate(8deg); opacity:0; }
     .profile-feed-item.is-passed { transform:translateX(-110%) rotate(-8deg); opacity:0; }
     .profile-gallery {
@@ -851,6 +853,33 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   let decisionsMade = new Set();
   let lastExploreActionPromise = Promise.resolve();
 
+
+  function ensureSeenProfileFireLayer(target) {
+    if (!target || target.querySelector('.seen-profile-fire-layer')) return;
+    const layer = document.createElement('div');
+    layer.className = 'seen-profile-fire-layer';
+    layer.setAttribute('aria-hidden','true');
+    ['bottom','top','left','right'].forEach(edge => {
+      const rail = document.createElement('div');
+      rail.className = 'seen-profile-fire-rail seen-fire-' + edge;
+      const lane = document.createElement('div');
+      lane.className = 'seen-profile-fire-lane';
+      for (let index = 0; index < 20; index++) {
+        const n = Math.random();
+        const ball = document.createElement('span');
+        ball.className = 'seen-profile-fire-ball';
+        ball.style.setProperty('--seen-fire-x',String((n * 32.02135) % 1));
+        ball.style.setProperty('--seen-fire-end-x',(50 + 25 * ((((n * 32.02135) % 1) * 2) - 1)) + '%');
+        ball.style.setProperty('--seen-fire-launch',(-n * 2) + 's');
+        ball.style.setProperty('--seen-fire-sway',(-(((n * 6) % 1) * 1.232)) + 's');
+        lane.appendChild(ball);
+      }
+      rail.appendChild(lane);
+      layer.appendChild(rail);
+    });
+    target.appendChild(layer);
+  }
+
   function profileDetailsFromCard(card) {
     if (!card || !card._seenProfile) return null;
     return {...card._seenProfile,distance:getCardDistance(card),photoIndex:0};
@@ -988,6 +1017,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
     const item = document.createElement('article');
     item.className = 'profile-feed-item';
+    if (hasActiveFrontAndCenter(profile.activeBoost)) ensureSeenProfileFireLayer(item);
     item.classList.toggle('is-front-and-center',hasActiveFrontAndCenter(profile.activeBoost));
     item._profile = {...profile,photoIndex:0};
     item._sourceCard = card;
@@ -1193,6 +1223,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         };
         const card = document.createElement('div');
         card.className = 'card-item';
+        if (hasActiveFrontAndCenter(member.activeBoost)) ensureSeenProfileFireLayer(card);
         card.classList.toggle('is-front-and-center',hasActiveFrontAndCenter(member.activeBoost));
         card.dataset.heightInches = '0';
         card.dataset.profileAgeDays = String(profileAgeDays);
@@ -1452,7 +1483,15 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   window.setInterval(() => {
     cards.forEach(card => {
       const boost = card._seenProfile && card._seenProfile.activeBoost;
-      card.classList.toggle('is-front-and-center',hasActiveFrontAndCenter(boost));
+      const boostActive = hasActiveFrontAndCenter(boost);
+      if (boostActive) ensureSeenProfileFireLayer(card);
+      card.classList.toggle('is-front-and-center',boostActive);
+    });
+    feedCards.forEach(item => {
+      const boost = item._profile && item._profile.activeBoost;
+      const boostActive = hasActiveFrontAndCenter(boost);
+      if (boostActive) ensureSeenProfileFireLayer(item);
+      item.classList.toggle('is-front-and-center',boostActive);
     });
   }, 15000);
 
