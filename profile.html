@@ -596,8 +596,11 @@
     .profile-viewers-expand { display:flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:1px solid rgba(196,181,253,.24); border-radius:10px; background:rgba(167,139,250,.14); color:#e4d9ff; font-size:17px; cursor:pointer; }
     .profile-viewers-expand[hidden] { display:none !important; }
     .profile-views-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
-    .profile-viewers-modal { position:fixed; inset:0; z-index:99999; display:none; flex-direction:column; padding:18px 16px max(18px,env(safe-area-inset-bottom)); background:rgba(8,7,13,.97); backdrop-filter:blur(18px); overflow:auto; }
+    .profile-viewers-modal { position:fixed; inset:0; z-index:99999; display:none; flex-direction:column; padding:18px 16px max(18px,env(safe-area-inset-bottom)); background:rgba(8,7,13,.97); backdrop-filter:blur(18px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
     .profile-viewers-modal.is-open { display:flex; }
+    .profile-viewers-modal-grid { padding-bottom:24px; }
+    .profile-viewers-modal-load-more { align-self:center; margin:14px 0 28px; padding:10px 18px; border:1px solid rgba(196,181,253,.25); border-radius:999px; background:rgba(167,139,250,.13); color:#e4d9ff; font-size:10px; font-weight:800; cursor:pointer; }
+    .profile-viewers-modal-load-more:disabled { opacity:.5; cursor:wait; }
     .profile-viewers-modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; }
     .profile-viewers-modal-head h2 { color:#fff; font-size:20px; font-weight:900; }
     .profile-viewers-modal-close { width:34px; height:34px; border:1px solid rgba(196,181,253,.25); border-radius:50%; background:rgba(255,255,255,.08); color:#fff; font-size:20px; cursor:pointer; }
@@ -850,6 +853,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         <section class="profile-viewers-modal" id="profile-viewers-modal" aria-modal="true" role="dialog" aria-labelledby="profile-viewers-modal-title">
           <div class="profile-viewers-modal-head"><h2 id="profile-viewers-modal-title">People who viewed you</h2><button type="button" class="profile-viewers-modal-close" id="profile-viewers-modal-close" aria-label="Close">×</button></div>
           <div class="profile-viewers-modal-grid" id="profile-viewers-modal-grid"></div>
+          <button type="button" class="profile-viewers-modal-load-more" id="profile-viewers-load-more" hidden>Load more viewers ↓</button>
         </section>
 
         
@@ -1263,6 +1267,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const modal=byId('profile-viewers-modal');
     const modalGrid=byId('profile-viewers-modal-grid');
     const expand=byId('profile-viewers-expand');
+    const loadMore=byId('profile-viewers-load-more');
     if(!root||!count) return;
     if(!window.SEEN_API||!SEEN_API.getToken()) {
       count.textContent='SIGN IN';
@@ -1276,6 +1281,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       root.innerHTML='';
       if(modalGrid) modalGrid.innerHTML='';
       if(expand) expand.hidden=viewers.length<=3;
+      if(loadMore) loadMore.hidden=true;
       if(!viewers.length) {
         root.innerHTML='<div class="profile-viewers-empty">No profile views yet. Real member-profile visits will appear here; demo cards do not count.</div>';
         return;
@@ -1314,16 +1320,27 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         return card;
       };
       viewers.slice(0,3).forEach(viewer=>root.appendChild(makeViewerCard(viewer)));
+      let modalPage=0;
+      const pageSize=24;
+      const renderModalPage=()=>{
+        if(!modalGrid)return;
+        const start=modalPage*pageSize;
+        viewers.slice(start,start+pageSize).forEach(viewer=>modalGrid.appendChild(makeViewerCard(viewer)));
+        modalPage++;
+        if(loadMore) loadMore.hidden=modalPage*pageSize>=viewers.length;
+      };
       if(expand) {
         expand.hidden=viewers.length<=3;
         expand.onclick=()=>{
           if(!modal||!modalGrid)return;
           modalGrid.innerHTML='';
-          viewers.forEach(viewer=>modalGrid.appendChild(makeViewerCard(viewer)));
+          modalPage=0;
+          renderModalPage();
           modal.classList.add('is-open');
           document.body.style.overflow='hidden';
         };
       }
+      if(loadMore) loadMore.onclick=renderModalPage;
       const closeModal=()=>{modal?.classList.remove('is-open');document.body.style.overflow='';};
       const closeButton=byId('profile-viewers-modal-close');
       if(closeButton) closeButton.onclick=closeModal;
