@@ -106,17 +106,105 @@
     .request-decline { background:rgba(255,255,255,.08); color:#d6d0e5; }
     .request-empty { color:#817b91; font-size:12px; padding:12px 2px 20px; line-height:1.5; }
     .request-status { color:#b9add8; font-size:10px; margin-top:5px; }
-    .member-profile-modal{position:fixed;inset:0;z-index:7000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.78);backdrop-filter:blur(12px)}
-    .member-profile-modal.open{display:flex}
-    .member-profile-sheet{width:min(100%,430px);max-height:82dvh;overflow:auto;border:1px solid rgba(196,181,253,.28);border-radius:24px;background:#101014;padding:20px;color:#fff}
-    .member-profile-close{float:right;border:0;border-radius:50%;width:36px;height:36px;background:#29252f;color:#fff;font-size:22px}
-    .member-profile-hero{display:flex;gap:14px;align-items:center;margin:12px 0 18px}
-    .member-profile-hero img{width:86px;height:86px;border-radius:20px;object-fit:cover;border:2px solid #a78bfa}
-    .member-profile-bio{color:#c9c2d5;font-size:13px;line-height:1.55;white-space:pre-wrap}
-    .member-profile-rating{color:#c4b5fd;font-weight:800;margin:12px 0}
-    .member-profile-review{padding:12px;margin-top:10px;border:1px solid #302a3b;border-radius:14px;background:#17151d}
-    .member-profile-review p{color:#c9c2d5;font-size:12px;line-height:1.5;margin-top:5px}
-    .notif-avatar{cursor:pointer}
+    .notification-profile-backdrop {
+      display:none; position:absolute; inset:0; z-index:30; align-items:center; justify-content:center;
+      padding:18px; background:rgba(0,0,0,.76); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    }
+    .notification-profile-backdrop.is-open { display:flex; }
+    .notification-profile-card {
+      position:relative; display:flex; flex-direction:column; width:100%; max-width:360px;
+      max-height:min(82%,650px); overflow:hidden; border-radius:28px; isolation:isolate;
+      border:1px solid rgba(255,255,255,.24);
+      background:linear-gradient(155deg,rgba(30,25,46,.48),rgba(5,5,12,.94));
+      box-shadow:0 22px 54px rgba(0,0,0,.58),0 0 28px rgba(124,58,237,.2);
+    }
+    .notification-profile-photo {
+      position:relative; flex:0 0 260px; min-height:190px; overflow:hidden;
+      background:linear-gradient(135deg,#211735,#090810);
+    }
+    .notification-profile-photo img { display:block; width:100%; height:100%; object-fit:cover; cursor:pointer; }
+    .notification-profile-photo-progress {
+      position:absolute;top:10px;left:12px;right:58px;z-index:3;display:flex;gap:4px;
+      pointer-events:none;
+    }
+    .notification-profile-photo-progress span {
+      display:block;flex:1;height:3px;min-width:0;border-radius:99px;background:rgba(255,255,255,.46);
+      box-shadow:0 1px 5px rgba(0,0,0,.3);
+    }
+    .notification-profile-photo-progress span.is-active { background:#fff; }
+    .notification-profile-photo-count {
+      position:absolute;top:21px;left:13px;z-index:3;padding:4px 8px;border-radius:99px;
+      color:#fff;background:rgba(0,0,0,.46);font-size:9px;font-weight:800;pointer-events:none;
+    }
+    .notification-profile-photo::after {
+      content:""; position:absolute; inset:0; pointer-events:none;
+      background:linear-gradient(to top,rgba(7,6,12,.78),transparent 68%),linear-gradient(135deg,rgba(255,255,255,.12),transparent 48%);
+    }
+    .notification-profile-close {
+      position:absolute; top:13px; right:13px; z-index:4; width:36px; height:36px;
+      border:1px solid rgba(255,255,255,.24); border-radius:50%; color:#fff;
+      background:rgba(0,0,0,.42); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+      cursor:pointer;
+    }
+    .notification-profile-status {
+      position:absolute; left:16px; bottom:15px; z-index:2; display:inline-flex; align-items:center; gap:7px;
+      padding:7px 10px; border:1px solid rgba(255,255,255,.2); border-radius:999px;
+      color:#fff; background:rgba(0,0,0,.42); font-size:10px; font-weight:700;
+      -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    }
+    .notification-profile-status .status-dot { width:7px; height:7px; border-radius:50%; background:#777; }
+    .notification-profile-status.status-online .status-dot { background:#22c55e; box-shadow:0 0 8px rgba(34,197,94,.8); }
+    .notification-profile-status.status-offline .status-dot { background:#888; }
+    .notification-profile-info {
+      flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+      -webkit-overflow-scrolling:touch;
+      padding:20px; border-top:1px solid rgba(255,255,255,.2);
+      background:linear-gradient(145deg,rgba(35,29,52,.88),rgba(8,8,14,.96));
+      -webkit-backdrop-filter:blur(24px) saturate(140%); backdrop-filter:blur(24px) saturate(140%);
+    }
+    .notification-profile-info h3 { margin:0 0 7px; color:#fff; font-size:22px; font-weight:800; line-height:1.15; overflow-wrap:anywhere; }
+    .notification-profile-meta { margin:0 0 12px; color:#c4b5fd; font-size:11px; font-weight:700; letter-spacing:.5px; }
+    .notification-profile-bio {
+      margin:0; padding:13px 14px; border:1px solid rgba(255,255,255,.16); border-radius:16px;
+      color:rgba(255,255,255,.88); background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(20,16,32,.38));
+      -webkit-backdrop-filter:blur(18px) saturate(130%); backdrop-filter:blur(18px) saturate(130%);
+      font-size:13px; line-height:1.65; overflow-wrap:anywhere;
+    }
+    .notification-profile-rating { margin-top:12px; padding:11px 12px; border:1px solid rgba(248,212,119,.2); border-radius:13px; background:linear-gradient(135deg,rgba(248,212,119,.09),rgba(255,255,255,.025)); }
+    .notification-profile-rating[hidden] { display:none !important; }
+    .notification-profile-rating-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .notification-profile-rating-label { color:#c4b5fd; font-size:8px; font-weight:900; letter-spacing:1.2px; }
+    .notification-profile-rating-value { color:#f8d477; font-size:11px; font-weight:900; }
+    .notification-profile-rating-stars { margin-top:5px; color:#f8d477; font-size:13px; letter-spacing:2px; }
+    .notification-profile-rating-track { height:5px; margin-top:8px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.12); }
+    .notification-profile-rating-track span { display:block; width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,#d5a84d,#ffe7a0); }
+    .notification-profile-rating-count { margin-top:6px; color:#9a92a6; font-size:8px; }
+    .notification-community-reviews {
+      margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1);
+    }
+    .notification-community-heading {
+      color:#c4b5fd;font-size:9px;font-weight:900;letter-spacing:1.35px;text-transform:uppercase;
+      margin-bottom:9px;
+    }
+    .notification-community-empty { color:#9992a8;font-size:10px;line-height:1.5; }
+    .notification-community-review {
+      padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .notification-community-review:last-child { border-bottom:0; }
+    .notification-community-review-head {
+      display:flex;justify-content:space-between;gap:10px;align-items:center;
+      color:#e9e3f4;font-size:10px;font-weight:800;margin-bottom:6px;
+    }
+    .notification-community-review-stars { color:#f6d477;letter-spacing:1px;white-space:nowrap; }
+    .notification-community-review-copy { color:rgba(255,255,255,.86);font-size:11px;line-height:1.6;overflow-wrap:anywhere; }
+    .notification-community-review-photos { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px; }
+    .notification-community-review-photos img { width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;border:1px solid rgba(196,181,253,.2);display:block; }
+    .notification-review-saved-photos { display:flex;flex-wrap:wrap;gap:7px;margin-top:9px; }
+    .notification-review-saved-photos img { width:64px;height:64px;object-fit:cover;border-radius:9px;border:1px solid rgba(196,181,253,.28); }
+    .notification-review-saved-label { display:block;margin-top:6px;color:#c4b5fd;font-size:8px;font-weight:900;letter-spacing:.7px; }
+    .notification-review-saved-audio { display:block;width:100%;height:35px;margin-top:9px; }
+    .notification-community-review audio { width:100%;height:34px;margin-top:8px; }
+    .notification-community-review-tag { display:inline-block;margin-top:6px;color:#c4b5fd;font-size:8px;font-weight:900;letter-spacing:.7px; }    .notif-avatar{cursor:pointer}
     .notif-avatar:focus-visible{outline:2px solid #a78bfa;outline-offset:3px}
     .meet-check-card {
       background:linear-gradient(135deg,rgba(167,139,250,.15),rgba(255,255,255,.045));
@@ -313,10 +401,32 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   <div class="header-spacer"></div>
 </header>
 
-<div id="member-profile-modal" class="member-profile-modal" role="dialog" aria-modal="true" aria-label="Member profile preview">
-  <section class="member-profile-sheet">
-    <button class="member-profile-close" id="member-profile-close" aria-label="Close profile">×</button>
-    <div id="member-profile-body">Loading profile…</div>
+<div class="notification-profile-backdrop" id="notification-profile-backdrop" aria-hidden="true">
+  <section class="notification-profile-card" role="dialog" aria-modal="true" aria-labelledby="notification-profile-name">
+    <div class="notification-profile-photo">
+      <img id="notification-profile-photo" src="" alt="Member profile" role="button" tabindex="0" aria-label="Show next profile photo">
+      <div class="notification-profile-photo-progress" id="notification-profile-photo-progress" aria-hidden="true"></div>
+      <span class="notification-profile-photo-count" id="notification-profile-photo-count" aria-live="polite">1 / 1</span>
+      <button type="button" class="notification-profile-close" id="close-notification-profile" aria-label="Close member profile">×</button>
+      <div class="notification-profile-status status-offline" id="notification-profile-status">
+        <span class="status-dot" aria-hidden="true"></span><span id="notification-profile-status-text">SEEN MEMBER</span>
+      </div>
+    </div>
+    <div class="notification-profile-info">
+      <h3 id="notification-profile-name">SEEN member</h3>
+      <p class="notification-profile-meta" id="notification-profile-meta" hidden></p>
+      <p class="notification-profile-bio" id="notification-profile-bio">Loading profile…</p>
+      <div class="notification-profile-rating" id="notification-profile-rating" hidden aria-live="polite">
+        <div class="notification-profile-rating-top"><span class="notification-profile-rating-label">SEEN RATING</span><strong class="notification-profile-rating-value" id="notification-profile-rating-value">— / 5</strong></div>
+        <div class="notification-profile-rating-stars" id="notification-profile-rating-stars" aria-hidden="true">☆☆☆☆☆</div>
+        <div class="notification-profile-rating-track" role="progressbar" id="notification-profile-rating-progress" aria-label="Average review rating" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span id="notification-profile-rating-fill"></span></div>
+        <p class="notification-profile-rating-count" id="notification-profile-rating-count">Based on 0 verified reviews</p>
+      </div>
+      <section class="notification-community-reviews" aria-label="Community reviews">
+        <div class="notification-community-heading">Community reviews</div>
+        <div id="notification-community-review-list" aria-live="polite"><p class="notification-community-empty">Loading reviews…</p></div>
+      </section>
+    </div>
   </section>
 </div>
 
@@ -368,42 +478,152 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     return Math.floor(hours/24)+'d ago';
   }
 
-  const memberProfileModal=document.getElementById('member-profile-modal');
-  const memberProfileBody=document.getElementById('member-profile-body');
-  function closeMemberProfile(){memberProfileModal?.classList.remove('open');}
-  document.getElementById('member-profile-close')?.addEventListener('click',closeMemberProfile);
-  memberProfileModal?.addEventListener('click',event=>{if(event.target===memberProfileModal)closeMemberProfile();});
-  async function openNotificationMemberProfile(memberId){
-    if(!memberId||!window.SEEN_API?.getProfile)return;
-    memberProfileBody.innerHTML='<p class="request-empty">Loading member profile…</p>';
-    memberProfileModal.classList.add('open');
-    try{
-      const result=await SEEN_API.getProfile(memberId);
-      const profile=result.profile||result;
-      const photos=Array.isArray(profile.photos)?profile.photos:[];
-      const avatar=profile.avatarUrl||profile.avatar_url||photos[0]||'';
-      const name=profile.displayName||profile.display_name||profile.username||'SEEN member';
-      const bio=profile.bio||'No bio added yet.';
-      const rating=profile.ratingAverage??profile.rating_average;
-      const reviewCount=profile.reviewCount??profile.review_count??0;
-      memberProfileBody.innerHTML='';
-      const hero=document.createElement('div');hero.className='member-profile-hero';
-      if(avatar){const img=document.createElement('img');img.src=avatar;img.alt=name+' profile photo';hero.appendChild(img);}
-      const identity=document.createElement('div');const heading=document.createElement('h2');heading.textContent=name;heading.style.cssText='font-size:22px;font-weight:900';
-      const meta=document.createElement('div');meta.style.cssText='color:#9b93aa;font-size:12px';meta.textContent=[profile.age,profile.location].filter(Boolean).join(' · ');
-      identity.append(heading,meta);hero.appendChild(identity);memberProfileBody.appendChild(hero);
-      const ratingLine=document.createElement('div');ratingLine.className='member-profile-rating';ratingLine.textContent=rating!=null?'★ '+Number(rating).toFixed(1)+' · '+reviewCount+' reviews':'No reviews yet';memberProfileBody.appendChild(ratingLine);
-      const bioEl=document.createElement('p');bioEl.className='member-profile-bio';bioEl.textContent=bio;memberProfileBody.appendChild(bioEl);
-      photos.slice(1).forEach(url=>{const img=document.createElement('img');img.src=url;img.alt='Profile photo';img.style.cssText='width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin-top:10px';memberProfileBody.appendChild(img);});
-      if(window.SEEN_API.getReviews){
-        const reviewsResult=await SEEN_API.getReviews(memberId);
-        const reviews=Array.isArray(reviewsResult.reviews)?reviewsResult.reviews:[];
-        const title=document.createElement('h3');title.textContent='Reviews';title.style.cssText='font-weight:900;margin-top:18px';memberProfileBody.appendChild(title);
-        if(!reviews.length){const empty=document.createElement('p');empty.className='request-empty';empty.textContent='No verified reviews yet.';memberProfileBody.appendChild(empty);}
-        reviews.forEach(review=>{const card=document.createElement('article');card.className='member-profile-review';const author=document.createElement('strong');author.textContent=review.reviewerName||review.reviewer_name||'Verified member';const stars=document.createElement('div');stars.style.color='#c4b5fd';stars.textContent=review.rating?'★'.repeat(Math.max(0,Math.min(5,Number(review.rating)))):'';const text=document.createElement('p');text.textContent=review.comment||review.text||'';card.append(author,stars,text);memberProfileBody.appendChild(card);});
-      }
-    }catch(error){memberProfileBody.innerHTML='<p class="request-empty">Could not load this member profile. Please try again.</p>';}
+  const notificationProfileBackdrop=document.getElementById('notification-profile-backdrop');
+  const notificationProfilePhoto=document.getElementById('notification-profile-photo');
+  const notificationProfileName=document.getElementById('notification-profile-name');
+  const notificationProfileMeta=document.getElementById('notification-profile-meta');
+  const notificationProfileBio=document.getElementById('notification-profile-bio');
+  const notificationProfileRating=document.getElementById('notification-profile-rating');
+  const notificationProfilePhotoProgress=document.getElementById('notification-profile-photo-progress');
+  const notificationProfilePhotoCount=document.getElementById('notification-profile-photo-count');
+  const notificationCommunityReviewList=document.getElementById('notification-community-review-list');
+  let notificationProfilePhotos=[];
+  let notificationProfilePhotoIndex=0;
+  let notificationProfileLoadToken=0;
+  let notificationProfileReturnFocus=null;
+
+  function renderNotificationProfilePhoto(){
+    const total=notificationProfilePhotos.length||1;
+    notificationProfilePhotoIndex=((notificationProfilePhotoIndex%total)+total)%total;
+    notificationProfilePhoto.src=notificationProfilePhotos[notificationProfilePhotoIndex]||'';
+    notificationProfilePhoto.alt=notificationProfileName.textContent+', photo '+(notificationProfilePhotoIndex+1)+' of '+total;
+    notificationProfilePhoto.setAttribute('aria-label','Show next profile photo. Photo '+(notificationProfilePhotoIndex+1)+' of '+total);
+    notificationProfilePhotoCount.textContent=(notificationProfilePhotoIndex+1)+' / '+total;
+    notificationProfilePhotoProgress.innerHTML='';
+    notificationProfilePhotos.forEach((source,index)=>{
+      const segment=document.createElement('span');
+      if(index===notificationProfilePhotoIndex)segment.classList.add('is-active');
+      notificationProfilePhotoProgress.appendChild(segment);
+    });
   }
+
+  function closeNotificationMemberProfile(){
+    notificationProfileBackdrop.classList.remove('is-open');
+    notificationProfileBackdrop.setAttribute('aria-hidden','true');
+    if(notificationProfileReturnFocus&&typeof notificationProfileReturnFocus.focus==='function')notificationProfileReturnFocus.focus();
+  }
+
+  function renderNotificationProfileRating(profile){
+    const count=Number(profile&&profile.reviewCount||0);
+    const average=profile&&profile.ratingAverage!=null?Number(profile.ratingAverage):NaN;
+    if(!count||!Number.isFinite(average)||average<1||average>5){notificationProfileRating.hidden=true;return;}
+    const rounded=Math.max(1,Math.min(5,Math.round(average)));
+    document.getElementById('notification-profile-rating-value').textContent=average.toFixed(1)+' / 5';
+    document.getElementById('notification-profile-rating-stars').textContent='★'.repeat(rounded)+'☆'.repeat(5-rounded);
+    document.getElementById('notification-profile-rating-fill').style.width=(average/5*100)+'%';
+    const progress=document.getElementById('notification-profile-rating-progress');
+    progress.setAttribute('aria-valuenow',average.toFixed(1));
+    progress.setAttribute('aria-valuetext',average.toFixed(1)+' out of 5 based on '+count+' reviews');
+    document.getElementById('notification-profile-rating-count').textContent='Based on '+count.toLocaleString()+(count===1?' verified review':' verified reviews');
+    notificationProfileRating.hidden=false;
+  }
+
+  async function loadNotificationCommunityReviews(memberId,token){
+    notificationCommunityReviewList.innerHTML='';
+    const loading=document.createElement('p');loading.className='notification-community-empty';loading.textContent='Loading reviews…';notificationCommunityReviewList.appendChild(loading);
+    try{
+      const saved=await SEEN_API.getReviews(memberId);
+      const reviews=Array.isArray(saved.reviews)?saved.reviews:[];
+      if(token!==notificationProfileLoadToken)return;
+      notificationCommunityReviewList.innerHTML='';
+      if(!reviews.length){
+        const empty=document.createElement('p');empty.className='notification-community-empty';empty.textContent='No community reviews yet.';notificationCommunityReviewList.appendChild(empty);return;
+      }
+      reviews.forEach(review=>{
+        const item=document.createElement('article');item.className='notification-community-review';
+        const head=document.createElement('div');head.className='notification-community-review-head';
+        const author=document.createElement('span');author.textContent=review.author||'SEEN member';
+        const stars=document.createElement('span');stars.className='notification-community-review-stars';
+        const score=Math.max(1,Math.min(5,Number(review.rating)||5));stars.textContent='★'.repeat(score)+'☆'.repeat(5-score);
+        head.append(author,stars);item.appendChild(head);
+        if(review.comment){const copy=document.createElement('p');copy.className='notification-community-review-copy';copy.textContent=review.comment;item.appendChild(copy);}
+        const media=Array.isArray(review.media)?review.media:[];
+        const photos=media.filter(entry=>entry.mediaType==='photo'&&typeof entry.url==='string'&&entry.url.startsWith('https://'));
+        if(photos.length){
+          const gallery=document.createElement('div');gallery.className='notification-community-review-photos';
+          photos.forEach((entry,index)=>{const image=document.createElement('img');image.src=entry.url;image.alt='Review photo '+(index+1);image.loading='lazy';gallery.appendChild(image);});
+          item.appendChild(gallery);
+          const tag=document.createElement('span');tag.className='notification-community-review-tag';tag.textContent=photos.length+(photos.length===1?' PHOTO':' PHOTOS');item.appendChild(tag);
+        }
+        media.filter(entry=>entry.mediaType==='voice'||entry.mediaType==='video').forEach(entry=>{
+          const url=typeof entry.url==='string'&&entry.url.startsWith('https://')?entry.url:'';
+          if(!url)return;
+          if(entry.mediaType==='voice'){
+            const audio=document.createElement('audio');audio.controls=true;audio.preload='none';
+            const source=document.createElement('source');source.src=url;if(entry.mimeType)source.type=entry.mimeType;audio.appendChild(source);item.appendChild(audio);
+            const tag=document.createElement('span');tag.className='notification-community-review-tag';tag.textContent='VOICE MEMO';item.appendChild(tag);audio.load();
+          }else{
+            const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.src=url;item.appendChild(video);
+            const tag=document.createElement('span');tag.className='notification-community-review-tag';tag.textContent='REVIEW VIDEO';item.appendChild(tag);
+          }
+        });
+        notificationCommunityReviewList.appendChild(item);
+      });
+    }catch(error){
+      if(token!==notificationProfileLoadToken)return;
+      notificationCommunityReviewList.innerHTML='';
+      const message=document.createElement('p');message.className='notification-community-empty';message.textContent='Reviews could not load right now. Close this profile and try again.';notificationCommunityReviewList.appendChild(message);
+    }
+  }
+
+  async function openNotificationMemberProfile(memberId,trigger){
+    if(!memberId||!window.SEEN_API||!SEEN_API.getToken())return;
+    notificationProfileReturnFocus=trigger||null;
+    const token=++notificationProfileLoadToken;
+    notificationProfileBackdrop.classList.add('is-open');
+    notificationProfileBackdrop.setAttribute('aria-hidden','false');
+    notificationProfileName.textContent='Loading profile…';
+    notificationProfileMeta.hidden=true;
+    notificationProfileBio.textContent='Loading profile details…';
+    notificationProfileRating.hidden=true;
+    notificationCommunityReviewList.innerHTML='<p class="notification-community-empty">Loading reviews…</p>';
+    notificationProfilePhotos=[];
+    try{
+      // GET /api/profiles/:id records this profile opening as a view, with 24-hour de-duplication.
+      const response=await SEEN_API.getProfile(memberId);
+      const member=response&&(response.profile||response);
+      if(!member)throw new Error('This member profile could not be loaded.');
+      if(token!==notificationProfileLoadToken)return;
+      const gallery=Array.isArray(member.photos)?member.photos.filter(photo=>typeof photo==='string'&&/^https?:\/\//i.test(photo)):[];
+      const primary=member.avatarUrl||gallery[0]||'';
+      notificationProfilePhotos=gallery.length?gallery.slice():primary?[primary]:[];
+      if(primary&&!notificationProfilePhotos.includes(primary))notificationProfilePhotos.unshift(primary);
+      notificationProfilePhotoIndex=0;
+      renderNotificationProfilePhoto();
+      notificationProfileName.textContent=member.displayName||member.username||'SEEN Member';
+      const meta=[member.age?member.age+' years old':'',member.location||''].filter(Boolean);
+      notificationProfileMeta.textContent=meta.join('  •  ');notificationProfileMeta.hidden=!meta.length;
+      notificationProfileBio.textContent=member.bio||'Profile details are not available yet.';
+      renderNotificationProfileRating(member);
+      void loadNotificationCommunityReviews(memberId,token);
+    }catch(error){
+      if(token!==notificationProfileLoadToken)return;
+      notificationProfileName.textContent='Profile unavailable';
+      notificationProfileMeta.hidden=true;
+      notificationProfileBio.textContent=error.message||'Could not load this profile.';
+      notificationProfileRating.hidden=true;
+      notificationCommunityReviewList.innerHTML='<p class="notification-community-empty">Profile reviews are unavailable.</p>';
+    }
+  }
+
+  notificationProfilePhoto.addEventListener('click',()=>{if(notificationProfilePhotos.length>1){notificationProfilePhotoIndex++;renderNotificationProfilePhoto();}});
+  notificationProfilePhoto.addEventListener('keydown',event=>{
+    if(event.key==='Enter'||event.key===' '||event.key==='ArrowRight'){event.preventDefault();if(notificationProfilePhotos.length>1){notificationProfilePhotoIndex++;renderNotificationProfilePhoto();}}
+    else if(event.key==='ArrowLeft'){event.preventDefault();if(notificationProfilePhotos.length>1){notificationProfilePhotoIndex--;renderNotificationProfilePhoto();}}
+  });
+  document.getElementById('close-notification-profile').addEventListener('click',closeNotificationMemberProfile);
+  notificationProfileBackdrop.addEventListener('click',event=>{if(event.target===notificationProfileBackdrop)closeNotificationMemberProfile();});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&notificationProfileBackdrop.classList.contains('is-open'))closeNotificationMemberProfile();});
 
   function buildMemberRequestCard(match) {
     const accepted=match.status==='accepted';
@@ -416,9 +636,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     avatar.alt='';
     avatar.tabIndex=0;
     avatar.setAttribute('role','button');
-    avatar.setAttribute('aria-label','Open '+(match.display_name||match.username||'member')+' profile and reviews');
-    avatar.addEventListener('click',()=>openNotificationMemberProfile(match.member_id));
-    avatar.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotificationMemberProfile(match.member_id);}});
+    avatar.setAttribute('aria-label','Open '+(match.display_name||match.username||'member')+' profile card');
+    avatar.addEventListener('click',()=>openNotificationMemberProfile(match.member_id,avatar));
+    avatar.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotificationMemberProfile(match.member_id,avatar);}});
     if (match.avatar_url) {
       avatar.src=match.avatar_url;
     } else {
@@ -431,6 +651,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const name=document.createElement('div');
     name.className='notif-name';
     name.textContent=match.display_name || match.username || 'SEEN member';
+    name.style.cursor='pointer';
+    name.tabIndex=0;
+    name.setAttribute('role','button');
+    name.setAttribute('aria-label','Open '+name.textContent+' profile card');
+    name.addEventListener('click',()=>openNotificationMemberProfile(match.member_id,name));
+    name.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotificationMemberProfile(match.member_id,name);}});
     const copy=document.createElement('div');
     copy.className='notif-text';
     copy.textContent=accepted
