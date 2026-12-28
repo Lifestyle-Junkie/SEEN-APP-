@@ -564,28 +564,27 @@
     .seen-boost-lamp:before{content:"";position:absolute;left:11px;top:13px;width:46px;height:29px;border-radius:50% 50% 12px 12px;background:linear-gradient(180deg,#9c96ae,#373144 65%,#d8c99b);box-shadow:0 0 18px rgba(255,226,151,.38)}
     .seen-boost-lamp:after{content:"";position:absolute;left:20px;top:34px;width:28px;height:8px;border-radius:50%;background:#ffe7a1;box-shadow:0 0 19px 7px rgba(255,226,161,.55)}
     .seen-boost-card-frame{position:relative;z-index:3;width:118px;height:166px;margin-bottom:25px;isolation:isolate}
-    .seen-boost-flames{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .35s ease;filter:drop-shadow(0 0 5px rgba(255,104,24,.85))}
-    .seen-boost-flames:before{content:"";position:absolute;inset:-17px;border-radius:30px;background:radial-gradient(ellipse at 50% 50%,rgba(255,104,24,.18),transparent 68%),radial-gradient(ellipse at 50% 100%,rgba(255,180,65,.2),transparent 58%);filter:blur(13px);opacity:0;transition:opacity .35s ease}
+
+    .seen-boost-flames{position:absolute;inset:-32px -39px -31px;z-index:1;pointer-events:none;opacity:0;transition:opacity .35s ease;filter:drop-shadow(0 0 8px rgba(255,104,24,.9))}
+    .seen-boost-flames:before{content:"";position:absolute;inset:-12px;border-radius:34px;background:radial-gradient(ellipse at 50% 85%,rgba(255,159,40,.42),transparent 58%),radial-gradient(ellipse at 50% 48%,rgba(255,85,20,.16),transparent 70%);filter:blur(13px);opacity:0;transition:opacity .35s ease}
     .seen-boost-card-frame.is-burning .seen-boost-flames,.seen-boost-card-frame.is-igniting .seen-boost-flames{opacity:1}
     .seen-boost-card-frame.is-burning .seen-boost-flames:before,.seen-boost-card-frame.is-igniting .seen-boost-flames:before{opacity:1}
-    .seen-fire-rail{position:absolute;pointer-events:none}
-    .seen-fire-rail .seen-fire-lane{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-    .seen-fire-rail.seen-fire-bottom,.seen-fire-rail.seen-fire-top{left:-25px;width:168px;height:78px}
-    .seen-fire-rail.seen-fire-bottom{bottom:-39px}
-    .seen-fire-rail.seen-fire-top{top:-39px;transform:rotate(180deg)}
-    .seen-fire-rail.seen-fire-left,.seen-fire-rail.seen-fire-right{top:50%;width:76px;height:200px;transform:translateY(-50%)}
-    .seen-fire-rail.seen-fire-left{left:-51px}
-    .seen-fire-rail.seen-fire-right{right:-51px}
-    .seen-fire-rail.seen-fire-left .seen-fire-lane,.seen-fire-rail.seen-fire-right .seen-fire-lane{width:200px;height:76px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg)}
-    .seen-fire-rail.seen-fire-right .seen-fire-lane{transform:translate(-50%,-50%) rotate(90deg)}
-    .seen-fire-ball{position:absolute;bottom:0;left:calc((100% - 20px) * var(--seen-fire-x));width:20px;height:20px;background:radial-gradient(closest-side,#fff,#f50,#f00,#f300);border-radius:0 100%;translate:-7px 0;transform-origin:50% 100%;opacity:0;filter:drop-shadow(0 0 4px rgba(255,105,16,.8));animation:seenUiverseBallWee 2s var(--seen-fire-launch) infinite linear,seenUiverseBallBf 1.756s var(--seen-fire-sway) ease-in-out infinite}
-    .seen-boost-card-stage{position:absolute;inset:0;z-index:2;width:118px;height:166px;margin:0;padding:6px;border:1px solid rgba(242,226,255,.62);border-radius:17px;background:linear-gradient(155deg,rgba(190,168,235,.48),rgba(35,27,55,.96));box-shadow:0 0 28px rgba(202,169,255,.25),0 12px 24px rgba(0,0,0,.4);isolation:isolate;overflow:visible;transition:filter .3s ease,transform .3s ease}
-    .seen-boost-card-frame.is-burning .seen-boost-card-stage{border-color:#ffd58b;box-shadow:0 0 9px #ffb34c,0 0 22px rgba(255,75,24,.78),0 0 38px rgba(255,119,36,.45)}
     .seen-boost-card-frame.is-igniting .seen-boost-card-stage{animation:seenBoostCardIgnite .85s ease-out}
-    @keyframes seenUiverseBallWee{from{scale:0;opacity:0}5%{opacity:1}15%{scale:1}to{left:calc(50% - 10px);bottom:calc(100% - 20px);scale:0;opacity:0;rotate:180deg}}
-    @keyframes seenUiverseBallBf{50%{translate:7px 0}}
     @keyframes seenBoostCardIgnite{0%{transform:scale(.97);filter:brightness(1)}45%{transform:scale(1.035);filter:brightness(1.3)}100%{transform:scale(1);filter:brightness(1)}}
-    @media(prefers-reduced-motion:reduce){.seen-fire-ball{animation:none;opacity:.75;scale:.7}.seen-boost-card-frame.is-igniting .seen-boost-card-stage{animation:none}}
+    @media(prefers-reduced-motion:reduce){.seen-boost-card-frame.is-igniting .seen-boost-card-stage{animation:none}}
+
+    .seen-flame-artwork{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;pointer-events:none;mix-blend-mode:screen}
+    .seen-flame-tongue{transform-box:fill-box;transform-origin:50% 100%;animation:seenFlameLick 1.12s ease-in-out infinite alternate;will-change:transform,opacity}
+    .seen-flame-tongue:nth-of-type(2n){animation-duration:.88s;animation-delay:-.31s}
+    .seen-flame-tongue:nth-of-type(3n){animation-duration:1.34s;animation-delay:-.57s}
+    .seen-flame-core{animation-name:seenFlameCore .82s ease-in-out infinite alternate}
+    .seen-flame-ground{transform-box:fill-box;transform-origin:50% 50%;animation:seenFlameGround .82s ease-in-out infinite alternate}
+    .seen-flame-embers{opacity:.68;filter:drop-shadow(0 0 4px rgba(255,163,54,.95));animation:seenFlameEmbers 1.3s ease-in-out infinite alternate}
+    @keyframes seenFlameLick{0%{transform:translateY(3px) scale(.94,.9) skewX(-2deg);opacity:.78}100%{transform:translateY(-4px) scale(1.035,1.12) skewX(2.5deg);opacity:1}}
+    @keyframes seenFlameCore{0%{transform:translateY(2px) scale(.96,.92);opacity:.72}100%{transform:translateY(-3px) scale(1.02,1.08);opacity:1}}
+    @keyframes seenFlameGround{from{opacity:.58;transform:scaleX(.9)}to{opacity:1;transform:scaleX(1.08)}}
+    @keyframes seenFlameEmbers{from{opacity:.42}to{opacity:.86}}
+    @media(prefers-reduced-motion:reduce){.seen-flame-artwork *{animation:none!important}.seen-flame-tongue{opacity:.92}}
     .seen-boost-card-photo{display:block;width:100%;height:113px;object-fit:cover;object-position:center 30%;border-radius:11px;background:linear-gradient(135deg,#66547d,#211b31)}
     .seen-boost-card-name{display:block;margin:6px 3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:9px;font-weight:900}
     .seen-boost-card-label{display:block;margin:3px 3px 0;color:#d8c7ff;font-size:6px;letter-spacing:1px;font-weight:900}
@@ -1521,6 +1520,76 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     return duration.toLocaleString('en-US') + ' minute' + (duration === 1 ? '' : 's');
   }
 
+
+  let seenFlameArtworkSequence = 0;
+  function buildSeenFlameArtwork() {
+    const uid = 'seen-flame-' + (++seenFlameArtworkSequence);
+    const outer = uid + '-outer';
+    const core = uid + '-core';
+    const glow = uid + '-glow';
+    const ground = uid + '-ground';
+    const leftOuter = 'M112 381 C79 363 58 343 64 312 C70 282 43 266 34 238 C23 205 42 177 65 146 C58 183 82 199 79 226 C76 255 108 266 95 301 C85 329 98 354 124 378Z';
+    const leftOuterTwo = 'M79 347 C54 329 42 306 54 278 C67 251 48 232 44 210 C39 184 52 157 72 132 C64 165 84 182 82 207 C80 233 105 247 94 275 C84 301 94 324 112 350Z';
+    const leftTall = 'M95 323 C78 300 70 279 81 254 C94 227 78 210 74 191 C69 167 83 146 98 127 C90 160 110 178 106 203 C102 229 125 245 113 273 C105 294 110 310 121 330Z';
+    const leftInner = 'M101 368 C79 351 76 328 86 302 C97 276 78 258 76 236 C74 212 90 190 105 171 C99 199 118 215 113 240 C108 263 133 282 119 311 C111 333 115 352 130 371Z';
+    const topFlame = 'M96 110 C80 91 83 71 98 47 C94 72 113 79 111 96 C110 108 102 119 96 110Z';
+    const topFlameTwo = 'M128 92 C114 75 122 58 137 37 C130 63 149 72 145 88 C142 101 134 104 128 92Z';
+    return `
+      <svg class="seen-flame-artwork" viewBox="0 0 320 420" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="${outer}" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#fff4ad"/>
+            <stop offset=".16" stop-color="#ffd05b"/>
+            <stop offset=".38" stop-color="#ff8a25"/>
+            <stop offset=".72" stop-color="#f04416"/>
+            <stop offset="1" stop-color="#ed3210" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="${core}" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#fffde0"/>
+            <stop offset=".2" stop-color="#fff0a0"/>
+            <stop offset=".48" stop-color="#ffc04b"/>
+            <stop offset=".82" stop-color="#ff771d"/>
+            <stop offset="1" stop-color="#ff5718" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="${ground}">
+            <stop offset="0" stop-color="#fff4a8" stop-opacity=".95"/>
+            <stop offset=".32" stop-color="#ffad32" stop-opacity=".65"/>
+            <stop offset="1" stop-color="#f04416" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="${glow}" x="-45%" y="-35%" width="190%" height="180%">
+            <feGaussianBlur stdDeviation="4.5" result="softFire"/>
+            <feMerge><feMergeNode in="softFire"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <ellipse class="seen-flame-ground" cx="160" cy="383" rx="134" ry="24" fill="url(#${ground})" filter="url(#${glow})"/>
+        <g class="seen-flame-bank">
+          <path class="seen-flame-tongue seen-flame-outer" d="${leftOuter}" fill="url(#${outer})" filter="url(#${glow})"/>
+          <path class="seen-flame-tongue seen-flame-outer" d="${leftOuterTwo}" fill="url(#${outer})" filter="url(#${glow})"/>
+          <path class="seen-flame-tongue seen-flame-outer" d="${leftTall}" fill="url(#${outer})" filter="url(#${glow})"/>
+          <path class="seen-flame-tongue seen-flame-core" d="${leftInner}" fill="url(#${core})"/>
+          <path class="seen-flame-tongue seen-flame-core" d="${topFlame}" fill="url(#${core})"/>
+          <path class="seen-flame-tongue seen-flame-core" d="${topFlameTwo}" fill="url(#${core})"/>
+        </g>
+        <g class="seen-flame-bank" transform="translate(320 0) scale(-1 1)">
+          <path class="seen-flame-tongue seen-flame-outer" d="${leftOuter}" fill="url(#${outer})" filter="url(#${glow})"/>
+          <path class="seen-flame-tongue seen-flame-outer" d="${leftOuterTwo}" fill="url(#${outer})" filter="url(#${glow})"/>
+          <path class="seen-flame-tongue seen-flame-outer" d="${leftTall}" fill="url(#${outer})" filter="url(#${glow})"/>
+          <path class="seen-flame-tongue seen-flame-core" d="${leftInner}" fill="url(#${core})"/>
+          <path class="seen-flame-tongue seen-flame-core" d="${topFlame}" fill="url(#${core})"/>
+          <path class="seen-flame-tongue seen-flame-core" d="${topFlameTwo}" fill="url(#${core})"/>
+        </g>
+        <path class="seen-flame-tongue seen-flame-outer seen-flame-bottom" d="M30 376 C44 346 61 338 83 354 C99 368 113 380 133 351 C145 329 159 329 173 351 C190 382 205 369 224 348 C245 327 269 345 290 375 C267 402 236 407 205 408 H104 C70 407 44 398 30 376Z" fill="url(#${outer})" filter="url(#${glow})"/>
+        <path class="seen-flame-tongue seen-flame-core seen-flame-bottom-core" d="M52 378 C69 357 83 357 99 373 C116 390 130 387 145 366 C153 352 165 353 175 369 C190 393 208 388 224 368 C239 352 257 357 272 378 C250 392 226 395 204 396 H110 C84 394 65 390 52 378Z" fill="url(#${core})"/>
+        <g class="seen-flame-embers" fill="#ffe8a4">
+          <circle cx="34" cy="183" r="2.1"/><circle cx="52" cy="111" r="1.8"/>
+          <circle cx="286" cy="170" r="2"/><circle cx="266" cy="105" r="1.7"/>
+          <circle cx="42" cy="292" r="1.5"/><circle cx="278" cy="287" r="1.6"/>
+          <circle cx="119" cy="36" r="1.4"/><circle cx="202" cy="31" r="1.5"/>
+        </g>
+      </svg>`;
+  }
+
   function renderProfileBoostTimer() {
     const status = byId('profile-boost-status');
     const boost = pointsWallet && pointsWallet.activeBoost;
@@ -1532,17 +1601,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const previewFrame = byId('seen-boost-card-frame');
     const flameRoot = byId('seen-boost-flames');
     if (flameRoot && !flameRoot.dataset.initialized) {
-      const flameLanes = flameRoot.querySelectorAll('.seen-fire-lane');
-      flameLanes.forEach((lane) => {
-        for (let n = 0; n < 22; n++) {
-          const ball = document.createElement('span');
-          ball.className = 'seen-fire-ball';
-          ball.style.setProperty('--seen-fire-x', Math.random());
-          ball.style.setProperty('--seen-fire-launch', (-Math.random() * 2) + 's');
-          ball.style.setProperty('--seen-fire-sway', (-Math.random() * 1.756) + 's');
-          lane.appendChild(ball);
-        }
-      });
+      flameRoot.innerHTML = buildSeenFlameArtwork();
       flameRoot.dataset.initialized = 'true';
     }
     if (openButton) openButton.textContent = boost ? 'VIEW BOOST' : 'SET UP BOOST';
