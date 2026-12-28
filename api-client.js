@@ -20,6 +20,20 @@
   function isConfigured() {
     return /^https:\/\//i.test(baseUrl()) && !/YOUR-SERVICE|example\.com/i.test(baseUrl());
   }
+  (function preconnectSeenApi() {
+    try {
+      const origin = new URL(baseUrl()).origin;
+      if (!/^https:\/\//i.test(origin) || document.querySelector('link[rel="preconnect"][href="' + origin + '"]')) return;
+      const link = document.createElement('link');
+      link.rel = 'preconnect';
+      link.href = origin;
+      link.crossOrigin = 'anonymous';
+      (document.head || document.documentElement).appendChild(link);
+    } catch (error) {
+      // The API connection hint is optional and must never block page startup.
+    }
+  })();
+
 
   async function performRequest(path, options = {}) {
     const skipAuth = options.skipAuth === true;
