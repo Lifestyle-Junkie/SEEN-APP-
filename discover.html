@@ -675,6 +675,14 @@
 .nav-bar .active-nav,.nav-bar .active-nav .icon,.nav-bar .active-nav svg{color:#c4b5fd!important;filter:drop-shadow(0 0 7px rgba(196,181,253,.7))!important}
 body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
+
+    @media (max-width:600px) {
+      .nav-bar{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+      .swipe-card-surface{-webkit-backdrop-filter:blur(8px) saturate(120%)!important;backdrop-filter:blur(8px) saturate(120%)!important}
+      .swipe-card-details{-webkit-backdrop-filter:blur(8px) saturate(120%)!important;backdrop-filter:blur(8px) saturate(120%)!important}
+      .swipe-bio-panel{-webkit-backdrop-filter:blur(6px) saturate(115%)!important;backdrop-filter:blur(6px) saturate(115%)!important}
+      .swipe-rating-pill{-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important}
+    }
 </style>
 <script src="api-config.js"></script>
 <script src="api-client.js"></script>
@@ -854,7 +862,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
 
     refreshLiveNotificationBadge();
-    window.setInterval(refreshLiveNotificationBadge,10000);
+    window.setInterval(() => { if (!document.hidden) refreshLiveNotificationBadge(); },45000);
     window.addEventListener('focus',refreshLiveNotificationBadge);
     window.addEventListener('storage',event=>{
       if(event.key==='seen_api_token'||event.key==='seen_api_user'||event.key==='seen_activity_unread'||event.key===null) {
