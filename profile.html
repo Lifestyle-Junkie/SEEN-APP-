@@ -582,18 +582,31 @@
     .profile-views-top h2 { color:#fff; font-size:15px; font-weight:900; }
     .profile-views-count { padding:5px 8px; border:1px solid rgba(196,181,253,.22); border-radius:99px; color:#d8ccff; font-size:8px; font-weight:900; white-space:nowrap; }
     .profile-views-copy { margin-top:6px; color:#9189a2; font-size:8px; line-height:1.6; }
-    .profile-viewers-list { display:grid; gap:8px; margin-top:12px; }
-    .profile-viewer-row { display:flex; align-items:center; gap:10px; min-width:0; padding:9px; border:1px solid rgba(255,255,255,.08); border-radius:13px; background:rgba(255,255,255,.035); }
-    .profile-viewer-avatar { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; overflow:hidden; border-radius:50%; background:linear-gradient(145deg,#4c3b70,#1b1725); color:#e4d9ff; font-size:18px; font-weight:900; }
+    .profile-viewers-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+    .profile-viewer-row { position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; padding:8px 5px; border:1px solid rgba(196,181,253,.15); border-radius:13px; background:linear-gradient(150deg,rgba(167,139,250,.1),rgba(255,255,255,.025)); text-align:center; cursor:pointer; }
+    .profile-viewer-avatar { width:58px; height:58px; flex:0 0 58px; display:grid; place-items:center; overflow:hidden; border-radius:15px; background:linear-gradient(145deg,#4c3b70,#1b1725); color:#e4d9ff; font-size:20px; font-weight:900; }
     .profile-viewer-avatar img { width:100%; height:100%; object-fit:cover; }
     .profile-viewer-avatar.is-locked { filter:blur(2px); opacity:.78; }
-    .profile-viewer-copy { flex:1; min-width:0; }
+    .profile-viewer-copy { width:100%; min-width:0; }
     .profile-viewer-copy strong,.profile-viewer-copy span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .profile-viewer-copy strong { color:#f6f2ff; font-size:10px; font-weight:850; }
-    .profile-viewer-copy span { margin-top:3px; color:#9189a2; font-size:8px; }
-    .profile-viewer-unlock { flex:0 0 auto; padding:8px 9px; border:1px solid rgba(196,181,253,.35); border-radius:9px; background:rgba(167,139,250,.15); color:#e4d9ff; font-size:8px; font-weight:900; cursor:pointer; }
+    .profile-viewer-copy strong { color:#f6f2ff; font-size:9px; font-weight:850; }
+    .profile-viewer-copy span { margin-top:3px; color:#9189a2; font-size:7px; }
+    .profile-viewer-unlock { width:100%; flex:0 0 auto; padding:6px 5px; border:1px solid rgba(196,181,253,.35); border-radius:9px; background:rgba(167,139,250,.15); color:#e4d9ff; font-size:7px; font-weight:900; cursor:pointer; }
     .profile-viewer-unlock:disabled { opacity:.55; cursor:wait; }
-    .profile-viewers-empty { padding:13px 10px; border:1px dashed rgba(255,255,255,.12); border-radius:12px; color:#898197; font-size:9px; line-height:1.6; text-align:center; }
+    .profile-viewers-expand { display:flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:1px solid rgba(196,181,253,.24); border-radius:10px; background:rgba(167,139,250,.14); color:#e4d9ff; font-size:17px; cursor:pointer; }
+    .profile-viewers-modal { position:fixed; inset:0; z-index:99999; display:none; flex-direction:column; padding:18px 16px max(18px,env(safe-area-inset-bottom)); background:rgba(8,7,13,.97); backdrop-filter:blur(18px); overflow:auto; }
+    .profile-viewers-modal.is-open { display:flex; }
+    .profile-viewers-modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; }
+    .profile-viewers-modal-head h2 { color:#fff; font-size:20px; font-weight:900; }
+    .profile-viewers-modal-close { width:34px; height:34px; border:1px solid rgba(196,181,253,.25); border-radius:50%; background:rgba(255,255,255,.08); color:#fff; font-size:20px; cursor:pointer; }
+    .profile-viewers-modal-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .profile-viewers-modal-grid .profile-viewer-row { padding:12px 8px; border-radius:17px; }
+    .profile-viewers-modal-grid .profile-viewer-avatar { width:90px; height:90px; flex-basis:90px; border-radius:20px; }
+    .profile-viewers-modal-grid .profile-viewer-copy strong { font-size:12px; }
+    .profile-viewers-modal-grid .profile-viewer-copy span { font-size:9px; }
+    .profile-viewers-modal-grid .profile-viewer-unlock { font-size:9px; padding:8px; }
+    .profile-viewers-modal-grid .profile-viewer-row { cursor:pointer; }
+    .profile-viewers-empty { grid-column:1/-1; padding:13px 10px; border:1px dashed rgba(255,255,255,.12); border-radius:12px; color:#898197; font-size:9px; line-height:1.6; text-align:center; }
     .profile-viewers-message { min-height:12px; margin-top:8px; color:#c4b5fd; font-size:8px; line-height:1.5; }
     .profile-editor-section { margin-top:23px; }
     .section-heading-row { margin-bottom:11px; }
@@ -828,6 +841,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             <div class="profile-viewers-empty">Sign in to see your profile viewers.</div>
           </div>
           <p class="profile-viewers-message" id="profile-viewers-message" role="status" aria-live="polite"></p>
+        </section>
+        <section class="profile-viewers-modal" id="profile-viewers-modal" aria-modal="true" role="dialog" aria-labelledby="profile-viewers-modal-title">
+          <div class="profile-viewers-modal-head"><h2 id="profile-viewers-modal-title">People who viewed you</h2><button type="button" class="profile-viewers-modal-close" id="profile-viewers-modal-close" aria-label="Close">×</button></div>
+          <div class="profile-viewers-modal-grid" id="profile-viewers-modal-grid"></div>
         </section>
 
         
@@ -1238,6 +1255,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const root=byId('profile-viewers-list');
     const count=byId('profile-viewers-count');
     const message=byId('profile-viewers-message');
+    const modal=byId('profile-viewers-modal');
+    const modalGrid=byId('profile-viewers-modal-grid');
+    const expand=byId('profile-viewers-expand');
     if(!root||!count) return;
     if(!window.SEEN_API||!SEEN_API.getToken()) {
       count.textContent='SIGN IN';
@@ -1246,71 +1266,56 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
     try {
       const result=await SEEN_API.getProfileViews();
+      const viewers=Array.isArray(result.viewers)?result.viewers:[];
       count.textContent=Number(result.total||0).toLocaleString()+' VIEW'+(Number(result.total)===1?'ER':'ERS');
       root.innerHTML='';
-      const viewers=Array.isArray(result.viewers)?result.viewers:[];
+      if(modalGrid) modalGrid.innerHTML='';
+      if(expand) expand.hidden=viewers.length<=3;
       if(!viewers.length) {
         root.innerHTML='<div class="profile-viewers-empty">No profile views yet. Real member-profile visits will appear here; demo cards do not count.</div>';
         return;
       }
-      viewers.forEach(viewer=>{
-        const row=document.createElement('article');
-        row.className='profile-viewer-row';
+      const makeViewerCard=(viewer)=>{
+        const card=document.createElement('article');
+        card.className='profile-viewer-row';
+        card.tabIndex=0;
+        card.setAttribute('role','button');
+        card.setAttribute('aria-label',viewer.revealed?(viewer.displayName||viewer.username||'View profile'):'Hidden viewer');
         const avatar=document.createElement('div');
         avatar.className='profile-viewer-avatar'+(viewer.revealed?'':' is-locked');
         if(viewer.revealed&&viewer.avatarUrl) {
-          const image=document.createElement('img');
-          image.src=viewer.avatarUrl;
-          image.alt='';
-          image.loading='lazy';
-          avatar.appendChild(image);
-        } else {
-          avatar.textContent=viewer.revealed
-            ? String(viewer.displayName||'?').trim().charAt(0).toUpperCase()
-            : '• • •';
-        }
-        const copy=document.createElement('div');
-        copy.className='profile-viewer-copy';
+          const image=document.createElement('img');image.src=viewer.avatarUrl;image.alt='';image.loading='lazy';avatar.appendChild(image);
+        } else avatar.textContent=viewer.revealed?String(viewer.displayName||'?').trim().charAt(0).toUpperCase():'• • •';
+        const copy=document.createElement('div');copy.className='profile-viewer-copy';
         const name=document.createElement('strong');
-        name.textContent=viewer.revealed
-          ? (viewer.displayName||viewer.username||'SEEN member')+(viewer.age?', '+viewer.age:'')
-          : 'Hidden member';
-        const meta=document.createElement('span');
-        meta.textContent='Viewed '+new Date(viewer.viewedAt).toLocaleDateString();
-        if(viewer.revealed&&viewer.location) meta.textContent+=' · '+viewer.location;
-        copy.append(name,meta);
-        row.append(avatar,copy);
+        name.textContent=viewer.revealed?(viewer.displayName||viewer.username||'SEEN member')+(viewer.age?', '+viewer.age:''):'Hidden member';
+        const meta=document.createElement('span');meta.textContent='Viewed '+new Date(viewer.viewedAt).toLocaleDateString();
+        if(viewer.revealed&&viewer.location)meta.textContent+=' · '+viewer.location;
+        copy.append(name,meta);card.append(avatar,copy);
         if(!viewer.revealed) {
-          const button=document.createElement('button');
-          button.type='button';
-          button.className='profile-viewer-unlock';
-          button.textContent='REVEAL';
-          button.addEventListener('click',async()=>{
-            button.disabled=true;
-            button.textContent='UNLOCKING…';
-            if(message) message.textContent='';
-            try {
-              const unlocked=await SEEN_API.revealProfileViewer(viewer.id);
-              if(message) message.textContent=(unlocked.viewer.displayName||'Viewer')+' revealed.';
-              await refreshPointsWallet();
-              await loadProfileViewers();
-            } catch(error) {
-              button.disabled=false;
-              button.textContent='REVEAL · 25';
-              if(message) message.textContent=error.message||'Could not reveal this viewer.';
-            }
-          });
-          row.appendChild(button);
+          const button=document.createElement('button');button.type='button';button.className='profile-viewer-unlock';button.textContent='REVEAL · 25';
+          button.addEventListener('click',async(event)=>{
+            event.stopPropagation();button.disabled=true;button.textContent='UNLOCKING…';if(message)message.textContent='';
+            try{const unlocked=await SEEN_API.revealProfileViewer(viewer.id);if(message)message.textContent=(unlocked.viewer.displayName||'Viewer')+' revealed.';await refreshPointsWallet();await loadProfileViewers();}
+            catch(error){button.disabled=false;button.textContent='REVEAL · 25';if(message)message.textContent=error.message||'Could not reveal this viewer.';}
+          });card.appendChild(button);
         }
-        root.appendChild(row);
-      });
+        const openViewer=()=>{if(!viewer.revealed){if(message)message.textContent='Reveal this viewer to see their profile.';return;}if(viewer.profileUrl){window.location.href=viewer.profileUrl;}else if(viewer.username){window.location.href='../discover.html?username='+encodeURIComponent(viewer.username);}else if(message)message.textContent='Profile link is not available for this viewer yet.';};
+        card.addEventListener('click',openViewer);card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openViewer();}});
+        return card;
+      };
+      viewers.slice(0,3).forEach(viewer=>root.appendChild(makeViewerCard(viewer)));
+      if(viewers.length>3){
+        const button=document.createElement('button');button.type='button';button.className='profile-viewers-expand';button.id='profile-viewers-expand';button.title='See all viewers';button.setAttribute('aria-label','See all viewers');button.innerHTML='↗';
+        button.addEventListener('click',()=>{if(!modal||!modalGrid)return;modalGrid.innerHTML='';viewers.forEach(viewer=>modalGrid.appendChild(makeViewerCard(viewer)));modal.classList.add('is-open');document.body.style.overflow='hidden';});
+        root.appendChild(button);
+      }
+      const closeModal=()=>{modal?.classList.remove('is-open');document.body.style.overflow='';};
+      byId('profile-viewers-modal-close')?.addEventListener('click',closeModal);
+      modal?.addEventListener('click',event=>{if(event.target===modal)closeModal();});
     } catch(error) {
-      count.textContent='UNAVAILABLE';
-      root.innerHTML='';
-      const empty=document.createElement('div');
-      empty.className='profile-viewers-empty';
-      empty.textContent=error.message||'Could not load profile viewers.';
-      root.appendChild(empty);
+      count.textContent='UNAVAILABLE';root.innerHTML='';
+      const empty=document.createElement('div');empty.className='profile-viewers-empty';empty.textContent=error.message||'Could not load profile viewers.';root.appendChild(empty);
     }
   }
 
