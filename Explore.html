@@ -153,36 +153,24 @@
       line-height: 1.65;
       text-align: center;
     }
-    .card-item.is-front-and-center{padding:3px;background:linear-gradient(135deg,#fff0b0,#ff7d27 24%,#e93618 48%,#ffc35d 73%,#ff4a1f);box-shadow:0 0 9px rgba(255,133,45,.8),0 0 23px rgba(244,63,24,.5),0 14px 34px rgba(0,0,0,.32);overflow:visible;isolation:isolate}
-
-
-    .seen-profile-fire-layer{position:absolute;inset:-19% -32%;z-index:1;pointer-events:none;overflow:visible;opacity:0;transition:opacity .3s ease}
-    .seen-profile-fire-layer .seen-flame-artwork{inset:0}
-    .is-front-and-center>.seen-profile-fire-layer{opacity:1}
-    .card-item.is-front-and-center{overflow:visible!important;isolation:isolate}
-    .card-item.is-front-and-center>.seen-profile-fire-layer{z-index:0}
-    .card-item.is-front-and-center .card-inner{position:relative;z-index:1;border-color:rgba(255,213,150,.52)}
-    .profile-feed-item.is-front-and-center{overflow:visible!important;isolation:isolate}
-    .profile-feed-item.is-front-and-center>.seen-profile-fire-layer{z-index:1}
-    .profile-feed-item.is-front-and-center>.profile-gallery,.profile-feed-item.is-front-and-center>.profile-preview-info{position:relative;z-index:2}
-    #main-card.is-front-and-center{position:relative;overflow:visible!important;border:2px solid #ffe2a0;box-shadow:0 0 9px #ffb34c,0 0 22px rgba(239,68,24,.75),0 20px 48px rgba(0,0,0,.42)}
-    #main-card>.seen-profile-fire-layer{z-index:1}
-    #main-card>.swipe-card-surface{z-index:2}
-
-    .seen-flame-artwork{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;pointer-events:none;mix-blend-mode:screen}
-    .seen-flame-tongue{transform-box:fill-box;transform-origin:50% 100%;animation:seenFlameLick 1.12s ease-in-out infinite alternate;will-change:transform,opacity}
-    .seen-flame-outer{opacity:.56}.seen-flame-core{opacity:.38}.seen-flame-bottom{opacity:.48}.seen-flame-bottom-core{opacity:.52}.seen-flame-bank{opacity:.82}
-    .seen-flame-tongue:nth-of-type(2n){animation-duration:.88s;animation-delay:-.31s}
-    .seen-flame-tongue:nth-of-type(3n){animation-duration:1.34s;animation-delay:-.57s}
-    .seen-flame-core{animation:seenFlameCore .82s ease-in-out infinite alternate}
-    .seen-flame-ground{transform-box:fill-box;transform-origin:50% 50%;animation:seenFlameGround .82s ease-in-out infinite alternate}
-    .seen-flame-embers{opacity:.68;filter:drop-shadow(0 0 4px rgba(255,163,54,.95));animation:seenFlameEmbers 1.3s ease-in-out infinite alternate}
-    @keyframes seenFlameLick{0%{transform:translateY(3px) scale(.94,.9) skewX(-2deg);opacity:.78}100%{transform:translateY(-4px) scale(1.035,1.12) skewX(2.5deg);opacity:1}}
-    @keyframes seenFlameCore{0%{transform:translateY(2px) scale(.96,.92);opacity:.72}100%{transform:translateY(-3px) scale(1.02,1.08);opacity:1}}
-    @keyframes seenFlameGround{from{opacity:.58;transform:scaleX(.9)}to{opacity:1;transform:scaleX(1.08)}}
-    @keyframes seenFlameEmbers{from{opacity:.42}to{opacity:.86}}
-    @media(prefers-reduced-motion:reduce){.seen-flame-artwork *{animation:none!important}.seen-flame-tongue{opacity:.92}}
-    .card-item.is-front-and-center .card-inner{z-index:1;border-color:rgba(255,213,150,.52)}
+    .card-item.is-front-and-center{
+      padding:1px;overflow:hidden;isolation:isolate;
+      background:linear-gradient(118deg,#9f86e8 0%,#e9dcff 23%,#c2a3ff 45%,#d9c18b 66%,#a98aee 84%,#9f86e8 100%);
+      background-size:260% 260%;
+      box-shadow:0 14px 34px rgba(0,0,0,.32),0 0 0 1px rgba(211,190,255,.34),0 0 22px rgba(158,119,255,.2);
+      animation:seenSpotlightBorderFlow 5.6s ease-in-out infinite;
+    }
+    .card-item.is-front-and-center .card-inner{position:relative;z-index:1;border-color:rgba(225,207,255,.68)}
+    .card-item.is-front-and-center .card-inner::after{
+      content:"";position:absolute;inset:0;z-index:12;pointer-events:none;border-radius:inherit;
+      background:linear-gradient(112deg,transparent 0%,rgba(255,255,255,.01) 38%,rgba(255,255,255,.19) 50%,rgba(255,255,255,.01) 62%,transparent 100%);
+      background-size:230% 100%;background-position:150% 0;opacity:.75;
+      animation:seenSpotlightSurfaceSheen 5.4s ease-in-out infinite;
+    }
+    @keyframes seenSpotlightBorderFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+    @keyframes seenSpotlightSurfaceSheen{0%,18%{background-position:150% 0}56%,100%{background-position:-130% 0}}
+    @media(prefers-reduced-motion:reduce){.card-item.is-front-and-center,.card-item.is-front-and-center .card-inner::after{animation:none}}
+    
     .card-item {
       position: relative;
       padding: 1px;
@@ -454,7 +442,17 @@
       border-bottom:1px solid rgba(221,214,254,.18);
       transition:transform .25s ease,opacity .25s ease;
     }
-    .profile-feed-item.is-front-and-center{overflow:visible;isolation:isolate;box-shadow:inset 0 0 15px rgba(255,104,25,.18),0 0 20px rgba(244,63,24,.3)}
+    .profile-feed-item.is-front-and-center{
+      overflow:hidden;isolation:isolate;
+      box-shadow:inset 0 0 0 1px rgba(214,194,255,.38),inset 0 0 28px rgba(157,122,255,.07),0 0 20px rgba(157,122,255,.16);
+    }
+    .profile-feed-item.is-front-and-center .profile-gallery::after{
+      content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border:1px solid rgba(224,205,255,.48);border-radius:inherit;
+      background:linear-gradient(112deg,transparent 0%,rgba(255,255,255,.01) 38%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.01) 62%,transparent 100%);
+      background-size:230% 100%;background-position:150% 0;animation:seenSpotlightSurfaceSheen 5.4s ease-in-out infinite;
+    }
+    .profile-feed-item.is-front-and-center .profile-preview-info{border-top:1px solid rgba(211,190,255,.22)}
+    @media(prefers-reduced-motion:reduce){.profile-feed-item.is-front-and-center .profile-gallery::after{animation:none}}
     .profile-feed-item.is-liked { transform:translateX(110%) rotate(8deg); opacity:0; }
     .profile-feed-item.is-passed { transform:translateX(-110%) rotate(-8deg); opacity:0; }
     .profile-gallery {
@@ -865,84 +863,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
 
 
-  let seenFlameArtworkSequence = 0;
-  function buildSeenFlameArtwork() {
-    const uid = 'seen-flame-' + (++seenFlameArtworkSequence);
-    const outer = uid + '-outer';
-    const core = uid + '-core';
-    const glow = uid + '-glow';
-    const ground = uid + '-ground';
-    const leftOuter = 'M74 382 C52 365 43 347 49 326 C57 302 38 284 31 260 C23 232 34 207 53 180 C48 211 64 229 60 250 C55 274 80 291 68 317 C60 339 66 359 88 379Z';
-    const leftOuterTwo = 'M50 350 C35 332 30 313 40 292 C52 269 37 251 34 229 C31 206 42 184 56 164 C50 190 63 207 59 227 C55 250 75 264 65 289 C57 311 63 331 78 352Z';
-    const leftTall = 'M65 326 C52 305 49 285 59 263 C70 240 59 222 56 204 C53 184 65 166 77 149 C71 173 83 190 79 210 C75 231 91 247 81 271 C74 291 78 309 91 330Z';
-    const leftInner = 'M67 374 C49 356 47 337 56 316 C65 295 51 279 50 259 C49 239 61 220 72 205 C67 228 81 243 77 263 C73 283 91 298 82 321 C76 341 81 359 94 376Z';
-    const topFlame = 'M58 148 C44 132 48 115 59 95 C56 116 70 124 68 138 C66 148 62 154 58 148Z';
-    const topFlameTwo = 'M84 126 C72 110 79 94 91 76 C86 96 101 104 97 118 C94 130 88 135 84 126Z';
-    return `
-      <svg class="seen-flame-artwork" viewBox="0 0 320 420" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="${outer}" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0" stop-color="#fff4ad"/>
-            <stop offset=".16" stop-color="#ffd05b"/>
-            <stop offset=".38" stop-color="#ff8a25"/>
-            <stop offset=".72" stop-color="#f04416"/>
-            <stop offset="1" stop-color="#ed3210" stop-opacity="0"/>
-          </linearGradient>
-          <linearGradient id="${core}" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0" stop-color="#fffde0"/>
-            <stop offset=".2" stop-color="#fff0a0"/>
-            <stop offset=".48" stop-color="#ffc04b"/>
-            <stop offset=".82" stop-color="#ff771d"/>
-            <stop offset="1" stop-color="#ff5718" stop-opacity="0"/>
-          </linearGradient>
-          <radialGradient id="${ground}">
-            <stop offset="0" stop-color="#fff4a8" stop-opacity=".95"/>
-            <stop offset=".32" stop-color="#ffad32" stop-opacity=".65"/>
-            <stop offset="1" stop-color="#f04416" stop-opacity="0"/>
-          </radialGradient>
-          <filter id="${glow}" x="-45%" y="-35%" width="190%" height="180%">
-            <feGaussianBlur stdDeviation="4.5" result="softFire"/>
-            <feMerge><feMergeNode in="softFire"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-
-        <ellipse class="seen-flame-ground" cx="160" cy="383" rx="134" ry="24" fill="url(#${ground})" filter="url(#${glow})"/>
-        <g class="seen-flame-bank">
-          <path class="seen-flame-tongue seen-flame-outer" d="${leftOuter}" fill="url(#${outer})" filter="url(#${glow})"/>
-          <path class="seen-flame-tongue seen-flame-outer" d="${leftOuterTwo}" fill="url(#${outer})" filter="url(#${glow})"/>
-          <path class="seen-flame-tongue seen-flame-outer" d="${leftTall}" fill="url(#${outer})" filter="url(#${glow})"/>
-          <path class="seen-flame-tongue seen-flame-core" d="${leftInner}" fill="url(#${core})"/>
-          <path class="seen-flame-tongue seen-flame-core" d="${topFlame}" fill="url(#${core})"/>
-          <path class="seen-flame-tongue seen-flame-core" d="${topFlameTwo}" fill="url(#${core})"/>
-        </g>
-        <g class="seen-flame-bank" transform="translate(320 0) scale(-1 1)">
-          <path class="seen-flame-tongue seen-flame-outer" d="${leftOuter}" fill="url(#${outer})" filter="url(#${glow})"/>
-          <path class="seen-flame-tongue seen-flame-outer" d="${leftOuterTwo}" fill="url(#${outer})" filter="url(#${glow})"/>
-          <path class="seen-flame-tongue seen-flame-outer" d="${leftTall}" fill="url(#${outer})" filter="url(#${glow})"/>
-          <path class="seen-flame-tongue seen-flame-core" d="${leftInner}" fill="url(#${core})"/>
-          <path class="seen-flame-tongue seen-flame-core" d="${topFlame}" fill="url(#${core})"/>
-          <path class="seen-flame-tongue seen-flame-core" d="${topFlameTwo}" fill="url(#${core})"/>
-        </g>
-        <path class="seen-flame-tongue seen-flame-outer seen-flame-bottom" d="M22 382 C46 360 66 357 89 372 C108 386 127 384 145 366 C157 353 171 354 184 369 C204 389 225 382 246 365 C267 349 289 365 300 383 C273 402 242 405 211 405 H103 C69 404 40 397 22 382Z" fill="url(#${outer})" filter="url(#${glow})"/>
-        <path class="seen-flame-tongue seen-flame-core seen-flame-bottom-core" d="M48 383 C68 370 83 369 100 381 C118 393 132 390 147 376 C157 366 166 367 178 378 C194 392 210 390 227 379 C245 368 259 372 276 384 C250 394 226 397 204 397 H110 C85 396 64 391 48 383Z" fill="url(#${core})"/>
-        <g class="seen-flame-embers" fill="#ffe8a4">
-          <circle cx="34" cy="183" r="2.1"/><circle cx="52" cy="111" r="1.8"/>
-          <circle cx="286" cy="170" r="2"/><circle cx="266" cy="105" r="1.7"/>
-          <circle cx="42" cy="292" r="1.5"/><circle cx="278" cy="287" r="1.6"/>
-          <circle cx="119" cy="36" r="1.4"/><circle cx="202" cy="31" r="1.5"/>
-        </g>
-      </svg>`;
-  }
-
-  function ensureSeenProfileFireLayer(target) {
-    if (!target || target.querySelector('.seen-profile-fire-layer')) return;
-    const layer = document.createElement('div');
-    layer.className = 'seen-profile-fire-layer';
-    layer.setAttribute('aria-hidden','true');
-    layer.innerHTML = buildSeenFlameArtwork();
-    target.appendChild(layer);
-  }
-
   function profileDetailsFromCard(card) {
     if (!card || !card._seenProfile) return null;
     return {...card._seenProfile,distance:getCardDistance(card),photoIndex:0};
@@ -1080,7 +1000,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
     const item = document.createElement('article');
     item.className = 'profile-feed-item';
-    if (hasActiveFrontAndCenter(profile.activeBoost)) ensureSeenProfileFireLayer(item);
     item.classList.toggle('is-front-and-center',hasActiveFrontAndCenter(profile.activeBoost));
     item._profile = {...profile,photoIndex:0};
     item._sourceCard = card;
@@ -1286,7 +1205,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         };
         const card = document.createElement('div');
         card.className = 'card-item';
-        if (hasActiveFrontAndCenter(member.activeBoost)) ensureSeenProfileFireLayer(card);
         card.classList.toggle('is-front-and-center',hasActiveFrontAndCenter(member.activeBoost));
         card.dataset.heightInches = '0';
         card.dataset.profileAgeDays = String(profileAgeDays);
@@ -1547,13 +1465,11 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     cards.forEach(card => {
       const boost = card._seenProfile && card._seenProfile.activeBoost;
       const boostActive = hasActiveFrontAndCenter(boost);
-      if (boostActive) ensureSeenProfileFireLayer(card);
       card.classList.toggle('is-front-and-center',boostActive);
     });
     feedCards.forEach(item => {
       const boost = item._profile && item._profile.activeBoost;
       const boostActive = hasActiveFrontAndCenter(boost);
-      if (boostActive) ensureSeenProfileFireLayer(item);
       item.classList.toggle('is-front-and-center',boostActive);
     });
   }, 15000);
