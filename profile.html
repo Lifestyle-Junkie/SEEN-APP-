@@ -564,29 +564,18 @@
     .seen-boost-lamp:before{content:"";position:absolute;left:11px;top:13px;width:46px;height:29px;border-radius:50% 50% 12px 12px;background:linear-gradient(180deg,#9c96ae,#373144 65%,#d8c99b);box-shadow:0 0 18px rgba(255,226,151,.38)}
     .seen-boost-lamp:after{content:"";position:absolute;left:20px;top:34px;width:28px;height:8px;border-radius:50%;background:#ffe7a1;box-shadow:0 0 19px 7px rgba(255,226,161,.55)}
     .seen-boost-card-stage{position:relative;z-index:3;width:118px;height:166px;margin-bottom:25px;padding:6px;border:1px solid rgba(242,226,255,.62);border-radius:17px;background:linear-gradient(155deg,rgba(190,168,235,.48),rgba(35,27,55,.96));box-shadow:0 0 28px rgba(202,169,255,.25),0 12px 24px rgba(0,0,0,.4)}
-        .seen-boost-card-stage{isolation:isolate;transition:filter .3s ease,transform .3s ease}
-    .seen-boost-card-stage::before,.seen-boost-card-stage::after{content:"";position:absolute;pointer-events:none;z-index:-1;inset:-9px;border-radius:23px;opacity:0;mix-blend-mode:screen}
-    .seen-boost-card-stage::before{background:
-      radial-gradient(ellipse 10px 22px at 8% 0%,#fff4b0 0 12%,#ff9a32 38%,transparent 75%),
-      radial-gradient(ellipse 13px 29px at 22% 0%,#ffe9a0 0 10%,#ff5727 38%,transparent 75%),
-      radial-gradient(ellipse 9px 24px at 38% 0%,#fff0b2 0 12%,#ff8a26 42%,transparent 75%),
-      radial-gradient(ellipse 14px 31px at 55% 0%,#ffe6a0 0 10%,#f43b1d 40%,transparent 75%),
-      radial-gradient(ellipse 10px 25px at 73% 0%,#fff1ad 0 12%,#ff7424 40%,transparent 75%),
-      radial-gradient(ellipse 13px 28px at 91% 0%,#ffe8a0 0 10%,#f0441c 42%,transparent 75%),
-      radial-gradient(ellipse 12px 24px at 0% 35%,#ffe9a0 0 10%,#ff6c25 40%,transparent 75%),
-      radial-gradient(ellipse 12px 24px at 100% 62%,#fff0b0 0 10%,#ff6724 40%,transparent 75%);
-      filter:blur(1px)}
-    .seen-boost-card-stage::after{inset:-6px;border:2px solid #ffb34c;box-shadow:0 0 7px #ff7b27,0 0 17px rgba(255,61,24,.88),0 0 32px rgba(255,128,34,.55);filter:blur(2px)}
-    .seen-boost-card-stage.is-burning{border-color:#fff0b1;box-shadow:0 0 8px #ffb34c,0 0 20px rgba(255,75,24,.88),0 0 36px rgba(255,119,36,.52)}
-    .seen-boost-card-stage.is-burning::before{opacity:1;animation:seenBoostFlames .42s ease-in-out infinite alternate}
-    .seen-boost-card-stage.is-burning::after{opacity:.95;animation:seenBoostEmbers .7s ease-in-out infinite alternate}
-    .seen-boost-card-stage.is-igniting::before{opacity:1;animation:seenBoostIgnite .9s ease-out,seenBoostFlames .42s ease-in-out .9s infinite alternate}
-    .seen-boost-card-stage.is-igniting::after{opacity:1;animation:seenBoostIgnite .9s ease-out,seenBoostEmbers .7s ease-in-out .9s infinite alternate}
-    @keyframes seenBoostFlames{0%{transform:translateY(2px) scaleY(.88) skewX(-2deg);filter:blur(1px) brightness(1)}35%{transform:translateY(-3px) scaleY(1.12) skewX(2deg);filter:blur(1.4px) brightness(1.3)}70%{transform:translateY(1px) scaleY(.98) skewX(-1deg);filter:blur(.8px) brightness(1.1)}100%{transform:translateY(-4px) scaleY(1.18) skewX(3deg);filter:blur(1.6px) brightness(1.45)}}
-    @keyframes seenBoostEmbers{from{opacity:.6;filter:blur(2px) brightness(1)}to{opacity:1;filter:blur(4px) brightness(1.5)}}
+        .seen-boost-card-stage{isolation:isolate;overflow:visible;transition:filter .3s ease,transform .3s ease}
+    .seen-boost-card-stage .seen-fire-particle{position:absolute;z-index:5;pointer-events:none;left:var(--fire-x);top:var(--fire-y);width:var(--fire-w);height:var(--fire-h);border-radius:50% 50% 35% 65%;opacity:0;transform-origin:50% 100%;background:radial-gradient(ellipse at 50% 75%,#fffbd2 0 8%,#fff2a2 17%,#ffb52e 38%,#ff5a16 62%,rgba(225,30,5,.1) 78%,transparent 85%);filter:blur(.35px) drop-shadow(0 0 3px rgba(255,116,24,.8));mix-blend-mode:screen}
+    .seen-boost-card-stage .seen-fire-particle:nth-child(3n){background:radial-gradient(ellipse at 50% 75%,#fff 0 7%,#ffe9a0 18%,#ff8c24 42%,#f33112 65%,transparent 85%)}
+    .seen-boost-card-stage .seen-fire-particle:nth-child(4n){filter:blur(1px) drop-shadow(0 0 5px rgba(255,68,12,.9))}
+    .seen-boost-card-stage.is-burning{border-color:#ffd58b;box-shadow:0 0 8px #ffb34c,0 0 20px rgba(255,75,24,.88),0 0 36px rgba(255,119,36,.52)}
+    .seen-boost-card-stage.is-burning .seen-fire-particle{opacity:.95;animation:seenRealFireRise var(--fire-speed) var(--fire-delay) infinite ease-out}
+    .seen-boost-card-stage.is-igniting .seen-fire-particle{opacity:1;animation:seenRealFireRise var(--fire-speed) var(--fire-delay) infinite ease-out,seenBoostIgnite .9s ease-out}
+    .seen-boost-card-stage.is-burning::after,.seen-boost-card-stage.is-igniting::after{content:"";position:absolute;inset:-5px;z-index:4;pointer-events:none;border:1px solid rgba(255,190,90,.85);border-radius:20px;box-shadow:0 0 8px #ff8b2b,0 0 19px rgba(244,63,24,.75);animation:seenBoostEmbers .65s ease-in-out infinite alternate}
+    @keyframes seenRealFireRise{0%{transform:translate3d(0,8px,0) scale(.55,.75) rotate(-8deg);opacity:0}12%{opacity:.95}35%{transform:translate3d(calc(var(--fire-drift) * .45),-12px,0) scale(1,.9) rotate(8deg);opacity:1}70%{transform:translate3d(var(--fire-drift),-30px,0) scale(.7,1.2) rotate(-10deg);opacity:.7}100%{transform:translate3d(calc(var(--fire-drift) * -0.3),-45px,0) scale(.2,.65) rotate(20deg);opacity:0}}
+    @keyframes seenBoostEmbers{from{filter:brightness(.9);box-shadow:0 0 6px #ff8c2b,0 0 12px rgba(244,63,24,.55)}to{filter:brightness(1.25);box-shadow:0 0 11px #ffb14a,0 0 24px rgba(244,63,24,.9)}}
     @keyframes seenBoostIgnite{0%{opacity:0;transform:scale(.75)}45%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
-    @media(prefers-reduced-motion:reduce){.seen-boost-card-stage.is-burning::before,.seen-boost-card-stage.is-burning::after{animation:none;opacity:.9}.seen-boost-card-stage.is-igniting::before,.seen-boost-card-stage.is-igniting::after{animation:none;opacity:.9}}
-
+    @media(prefers-reduced-motion:reduce){.seen-boost-card-stage.is-burning .seen-fire-particle,.seen-boost-card-stage.is-igniting .seen-fire-particle{animation:none;opacity:.8}}
     .seen-boost-card-photo{display:block;width:100%;height:113px;object-fit:cover;object-position:center 30%;border-radius:11px;background:linear-gradient(135deg,#66547d,#211b31)}
     .seen-boost-card-name{display:block;margin:6px 3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:9px;font-weight:900}
     .seen-boost-card-label{display:block;margin:3px 3px 0;color:#d8c7ff;font-size:6px;letter-spacing:1px;font-weight:900}
@@ -1187,6 +1176,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       <div class="seen-boost-beam"></div>
       <div class="seen-boost-lamp"></div>
       <div class="seen-boost-card-stage" id="seen-boost-card-stage">
+        <div class="seen-fire-particles" id="seen-fire-particles" aria-hidden="true"></div>
         <img class="seen-boost-card-photo" id="seen-boost-preview-avatar" alt="Your profile photo" hidden>
         <span class="seen-boost-card-name" id="seen-boost-preview-name">YOUR PROFILE</span>
         <span class="seen-boost-card-label">FRONT &amp; CENTER</span>
@@ -1522,6 +1512,24 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const openButton = byId('profile-open-boost');
     const compactCountdown = byId('profile-front-center-countdown');
     const previewStage = byId('seen-boost-card-stage');
+    const fireParticles = byId('seen-fire-particles');
+    if (fireParticles && previewStage && !fireParticles.childElementCount) {
+      for (let n = 0; n < 44; n++) {
+        const particle = document.createElement('span');
+        particle.className = 'seen-fire-particle';
+        const edge = n % 4;
+        const x = edge < 2 ? Math.random() * 100 : edge === 2 ? -5 + Math.random() * 10 : 95 + Math.random() * 10;
+        const y = edge === 0 ? -4 + Math.random() * 9 : edge === 1 ? 90 + Math.random() * 10 : Math.random() * 100;
+        particle.style.setProperty('--fire-x', x + '%');
+        particle.style.setProperty('--fire-y', y + '%');
+        particle.style.setProperty('--fire-w', (5 + Math.random() * 8) + 'px');
+        particle.style.setProperty('--fire-h', (12 + Math.random() * 20) + 'px');
+        particle.style.setProperty('--fire-speed', (0.75 + Math.random() * 0.9) + 's');
+        particle.style.setProperty('--fire-delay', (-Math.random() * 1.8) + 's');
+        particle.style.setProperty('--fire-drift', (-10 + Math.random() * 20) + 'px');
+        fireParticles.appendChild(particle);
+      }
+    }
     if (openButton) openButton.textContent = boost ? 'VIEW BOOST' : 'SET UP BOOST';
     if (previewStage) previewStage.classList.toggle('is-burning', Boolean(boost));
     if (!status) return;
