@@ -942,8 +942,17 @@
     target.classList.remove('seen-molten-target','seen-molten-fallback');
   }
 
+  function isVisibleTarget(target){
+    if(!target.isConnected||target.hidden) return false;
+    const style=getComputedStyle(target);
+    if(style.display==='none'||style.visibility==='hidden') return false;
+    const rect=target.getBoundingClientRect();
+    return rect.width>2&&rect.height>2&&rect.bottom>0&&rect.top<window.innerHeight&&
+      rect.right>0&&rect.left<window.innerWidth;
+  }
+
   function syncTargets(){
-    const targets=Array.from(document.querySelectorAll(SELECTOR));
+    const targets=Array.from(document.querySelectorAll(SELECTOR)).filter(isVisibleTarget);
     const allowed=new Set(targets.slice(0,MAX_CONTEXTS));
     for(const [target,renderer] of renderers){
       if(!allowed.has(target)||!target.isConnected){
@@ -996,20 +1005,31 @@
     startAnimation();
   }
 
+  let syncScheduled=false;
+  function scheduleSync(){
+    if(syncScheduled) return;
+    syncScheduled=true;
+    requestAnimationFrame(()=>{
+      syncScheduled=false;
+      syncTargets();
+    });
+  }
+
   function init(){
     syncTargets();
     mutationObserver=new MutationObserver(()=>syncTargets());
     mutationObserver.observe(document.documentElement,{
-      subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']
+      subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style']
     });
-    window.addEventListener('resize',refresh,{passive:true});
-    window.addEventListener('orientationchange',()=>window.setTimeout(refresh,120),{passive:true});
+    window.addEventListener('resize',()=>{refresh();scheduleSync();},{passive:true});
+    window.addEventListener('scroll',scheduleSync,{passive:true,capture:true});
+    window.addEventListener('orientationchange',()=>window.setTimeout(()=>{refresh();scheduleSync();},120),{passive:true});
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden) stopAnimation();
-      else {refresh();startAnimation();}
+      else {refresh();scheduleSync();startAnimation();}
     });
     window.addEventListener('pagehide',stopAnimation);
-    window.addEventListener('pageshow',()=>{refresh();startAnimation();});
+    window.addEventListener('pageshow',()=>{refresh();scheduleSync();startAnimation();});
   }
 
   if(document.readyState==='loading'){
