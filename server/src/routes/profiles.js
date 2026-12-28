@@ -81,7 +81,11 @@ router.get('/', requireAuth, async (req, res) => {
              AND a.profile_id=p.user_id::text
              AND a.reversed_at IS NULL
         )
-      ORDER BY random()
+      -- Paid Front & Center members must lead every new Discover deck.
+      -- Keep boosted members ahead of regular profiles, then shuffle within each group.
+      ORDER BY (active_boost.ends_at IS NOT NULL) DESC,
+               active_boost.ends_at DESC,
+               random()
       LIMIT $4`,
     [req.user.id, search, `%${search}%`, limit]
   );
