@@ -1010,19 +1010,57 @@ router.post('/conversations/:id/media/upload-url', async (req,res) => {
 
 router.post('/conversations/:id/messages', async (req,res) => {
   chatLog('message_send_received', {uid:req.user.id,conversationId:req.params.id});
-  const params=z.string().uuid().safeParse(req.params.id), body=z.object({body:z.string().trim().min(1).max(10000)}).strict().safeParse(req.body);
-  if(!params.success||!body.success) return res.status(400).json({error:'Conversation ID and message text are required.'});
+  const params=z.string().uuid().safeParse(req.params.id);
+  const payload=z.object({
+    body:z.string().trim().max(10000).optional(),
+    type:z.enum(['photo','voice']).optional(),
+    media:z.object({
+      objectKey:z.string().min(1).max(500),
+      mediaType:z.enum(['photo','voice']),
+      mimeType:z.string().min(1).max(100),
+      sizeBytes:z.number().int().positive()
+    }).strict().optional()
+  }).strict().safeParse(req.body);
+  if(!params.success||!payload.success) return res.status(400).json({error:'Conversation ID and message details are required.'});
+  const media=payload.data.media || null;
+  if(media) {
+    if(payload.data.type!==media.mediaType) return res.status(400).json({error:'The chat attachment type is invalid.'});
+    const allowed=chatMediaTypes[media.mimeType];
+    const expectedPrefix=`members/${req.user.id}/chat/${params.data}/`;
+    const limit=media.mediaType==='photo'?config.S3_MAX_PHOTO_BYTES:config.S3_MAX_AUDIO_BYTES;
+    if(!allowed||allowed.mediaType!==media.mediaType||!media.objectKey.startsWith(expectedPrefix)||
+       !media.objectKey.endsWith('.'+allowed.extension)||media.sizeBytes>limit||
+       (media.mediaType==='voice'&&media.sizeBytes<512)) {
+      return res.status(400).json({error:'The chat attachment could not be validated.'});
+    }
+    if(!mediaS3) return res.status(503).json({error:'Chat media storage is not configured yet.'});
+    const stored=await mediaS3.send(new HeadObjectCommand({Bucket:config.S3_BUCKET,Key:media.objectKey}));
+    if(Number(stored.ContentLength)!==media.sizeBytes||stored.ContentType!==media.mimeType) {
+      return res.status(400).json({error:'The uploaded chat attachment could not be verified.'});
+    }
+  } else if(!payload.data.body) {
+    return res.status(400).json({error:'Write a message before sending.'});
+  }
+
   const ref=chatCollection.doc(params.data), doc=await ref.get();
   if(!doc.exists||!(doc.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
   const recipientId=(doc.data().participants||[]).find(id=>id!==req.user.id);
   const now=new Date(Math.max(Date.now(),millis(doc.data().updated_at)+1));
-  const message={id:newId(),conversation_id:params.data,sender_id:req.user.id,body:body.data.body,created_at:now};
+  const message={
+    id:newId(),
+    conversation_id:params.data,
+    sender_id:req.user.id,
+    body:media?(media.mediaType==='photo'?'📷 Photo':'🎙️ Voice message'):payload.data.body,
+    ...(media?{type:media.mediaType,media}:{}),
+    created_at:now
+  };
   const batch=ref.firestore.batch();
   batch.set(messageCollection(params.data).doc(message.id),message);
   batch.update(ref,{updated_at:new Date(now.getTime()+1),[`unread_counts.${recipientId}`]:FieldValue.increment(1),hidden_for:FieldValue.arrayRemove(req.user.id,recipientId)});
   try { await batch.commit(); chatLog('message_save_success', {uid:req.user.id,conversationId:params.data,messageCount:1}); }
   catch(error) { logFirestoreFailure('message_save_failed',error,{uid:req.user.id,conversationId:params.data}); throw error; }
-  return res.status(201).json({message:{...message,created_at:now.toISOString()}});
+  const responseMessage=await presentChatMessage({...message,created_at:now.toISOString()});
+  return res.status(201).json({message:responseMessage});
 });
 
 router.post('/conversations/:id/demo-exchange', async (req,res) => {
