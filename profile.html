@@ -1311,21 +1311,37 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     });
   }
 
-  function readPhotoCollection(database) {
+  // Profile photos are private to the signed-in account. Never share one
+  // browser-wide gallery between different SEEN accounts on the same device.
+  function photoCollectionId() {
+    const user = window.SEEN_API && typeof SEEN_API.getUser === 'function' ? SEEN_API.getUser() : null;
+    return user && user.id ? 'profile-gallery:' + String(user.id) : 'profile-gallery:local';
+  }
+
+  function localPhotoStorageKey() {
+    const user = window.SEEN_API && typeof SEEN_API.getUser === 'function' ? SEEN_API.getUser() : null;
+    return 'seen_profile_photos:' + (user && user.id ? String(user.id) : 'local');
+  }
+
+  function isSavedPhotoSource(source) {
+    return typeof source === 'string' && source && source !== LEGACY_DEFAULT_PHOTO;
+  }
+
+  function readPhotoCollection(database, collectionId = photoCollectionId()) {
     return new Promise((resolve, reject) => {
       const transaction = database.transaction('gallery', 'readonly');
-      const request = transaction.objectStore('gallery').get('profile-gallery');
+      const request = transaction.objectStore('gallery').get(collectionId);
       request.onsuccess = () => resolve(request.result || null);
       request.onerror = () => reject(request.error || new Error('Could not read saved photos.'));
       transaction.onabort = () => reject(transaction.error || new Error('Could not read saved photos.'));
     });
   }
 
-  function writePhotoCollection(database, collection) {
+  function writePhotoCollection(database, collection, collectionId = photoCollectionId()) {
     return new Promise((resolve, reject) => {
       const transaction = database.transaction('gallery', 'readwrite');
       transaction.objectStore('gallery').put({
-        id: 'profile-gallery',
+        id: collectionId,
         photos: collection
       });
       transaction.oncomplete = () => resolve(true);
@@ -1335,28 +1351,18 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   }
 
   async function loadPhotos() {
+    const collectionId = photoCollectionId();
     try {
       photoDb = await openPhotoDatabase();
-      const stored = await readPhotoCollection(photoDb);
-      if (stored && Array.isArray(stored.photos)) {
-        return stored.photos.filter(source => typeof source === 'string' && source && source !== LEGACY_DEFAULT_PHOTO);
-      }
-
-      // Migrate photos saved by the previous localStorage-based gallery.
-      const legacy = readJSON(KEYS.photos, null);
-      const initial = Array.isArray(legacy)
-        ? legacy.filter(source => typeof source === 'string' && source && source !== LEGACY_DEFAULT_PHOTO)
+      const stored = await readPhotoCollection(photoDb, collectionId);
+      return stored && Array.isArray(stored.photos)
+        ? stored.photos.filter(isSavedPhotoSource)
         : [];
-      await writePhotoCollection(photoDb, initial);
-      try { localStorage.removeItem(KEYS.photos); } catch (error) {}
-      return initial;
     } catch (error) {
-      console.warn('IndexedDB photo storage is unavailable; using browser local storage.', error);
+      console.warn('IndexedDB photo storage is unavailable; using this account’s browser cache.', error);
       photoDb = null;
-      const legacy = readJSON(KEYS.photos, null);
-      return Array.isArray(legacy)
-        ? legacy.filter(source => typeof source === 'string' && source && source !== LEGACY_DEFAULT_PHOTO)
-        : [];
+      const cached = readJSON(localPhotoStorageKey(), []);
+      return Array.isArray(cached) ? cached.filter(isSavedPhotoSource) : [];
     }
   }
 
@@ -1392,7 +1398,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     try {
       if (photoDb) {
         await writePhotoCollection(photoDb, photos);
-      } else if (!writeJSON(KEYS.photos, photos)) {
+      } else if (!writeJSON(localPhotoStorageKey(), photos)) {
         throw new Error('Browser storage is full or unavailable.');
       }
       try {
@@ -2688,18 +2694,21 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       photos = savedPhotos;
       if (window.SEEN_API && SEEN_API.getToken()) {
         try {
+          // The authenticated server gallery is authoritative. An empty server
+          // gallery must clear any stale browser photo instead of inheriting
+          // the previous account’s locally cached image.
           const remote=await SEEN_API.getMyProfilePhotos();
-          if (Array.isArray(remote.photos) && remote.photos.length) {
-            photos=remote.photos.map(item=>item.url).filter(Boolean);
-            photoObjectKeys=remote.photos.map(item=>({
-              objectKey:item.objectKey,mimeType:item.mimeType,sizeBytes:Number(item.sizeBytes||0)
-            }));
-            if (photoDb) await writePhotoCollection(photoDb,photos);
-          } else if (photos.some(source=>typeof source==='string'&&source.startsWith('data:image/'))) {
-            await syncProfilePhotosToApi();
+          const remotePhotos=Array.isArray(remote.photos) ? remote.photos : [];
+          photos=remotePhotos.map(item=>item && item.url).filter(Boolean);
+          photoObjectKeys=remotePhotos.map(item=>({
+            objectKey:item.objectKey,mimeType:item.mimeType,sizeBytes:Number(item.sizeBytes||0)
+          }));
+          if (photoDb) await writePhotoCollection(photoDb,photos,photoCollectionId());
+          else if (!writeJSON(localPhotoStorageKey(),photos)) {
+            console.warn('Could not cache this account’s profile photos locally.');
           }
         } catch (syncError) {
-          console.warn('Could not restore the shared profile gallery from SEEN.',syncError);
+          console.warn('Could not restore this account’s profile gallery from SEEN.',syncError);
         }
       }
       renderPhotoSlots();
