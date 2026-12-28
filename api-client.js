@@ -724,7 +724,7 @@
  * One small WebGL canvas is attached to each active card; the existing
  * card-sheen pseudo-elements remain untouched and continue to animate.
  */
-(function initSeenMoltenSpotlightBorders() {
+(function initSeenGalaxySpotlightBorders() {
   const SELECTOR = [
     '.seen-boost-card-frame.is-spotlight',
     '#main-card.is-front-and-center',
@@ -732,7 +732,7 @@
     '.profile-feed-item.is-front-and-center'
   ].join(',');
   const MAX_CONTEXTS = 4;
-  const BLEED = 160;
+  const BLEED = 260;
   const renderers = new Map();
   let animationFrame = 0;
   let startedAt = 0;
@@ -849,7 +849,7 @@
       gl.attachShader(program,fragment);
       gl.linkProgram(program);
       if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
-        throw new Error(gl.getProgramInfoLog(program)||'Molten border shader failed to link.');
+        throw new Error(gl.getProgramInfoLog(program)||'Galaxy border shader failed to link.');
       }
 
       const buffer=gl.createBuffer();
@@ -895,7 +895,7 @@
       canvas.remove();
       target.classList.remove('seen-galaxy-target');
       target.classList.add('seen-galaxy-fallback');
-      console.warn('SEEN molten Spotlight border fell back to CSS:',error.message);
+      console.warn('SEEN Galaxy Spotlight border fell back to CSS:',error.message);
       return null;
     }
   }
