@@ -130,6 +130,7 @@ router.get('/wallet', async (req, res) => {
         rewards: dailyLoginRewardTrack
       },
       rewardInventory,
+      spotlightAvailable:process.env.SEEN_LIVE_DISCOVERY_FEEDS === 'true',
       transactions: transactions.rows.map(row => ({
         id: row.id, amount: row.amount, category: row.category,
         description: row.description, createdAt: row.created_at
