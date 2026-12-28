@@ -4,7 +4,7 @@ const DATABASE_NAME = 'seen-share-bridge';
 const STORE_NAME = 'incoming';
 const MAX_SHARED_BYTES = 12 * 1024 * 1024;
 
-const APP_SHELL_CACHE = 'seen-shell-20261228-perf2';
+const APP_SHELL_CACHE = 'seen-shell-20261228-fire-spin';
 const APP_SHELL_PAGES = [
   './index.html',
   './discover.html',
