@@ -4,7 +4,7 @@ const DATABASE_NAME = 'seen-share-bridge';
 const STORE_NAME = 'incoming';
 const MAX_SHARED_BYTES = 12 * 1024 * 1024;
 
-const APP_SHELL_CACHE = 'seen-shell-20261228-flaming-card-liveboost';
+const APP_SHELL_CACHE = 'seen-shell-20261228-frontcenter-priority-cleanframe';
 const APP_SHELL_PAGES = [
   './index.html',
   './discover.html',
