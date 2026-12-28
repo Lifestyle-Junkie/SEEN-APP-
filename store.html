@@ -34,32 +34,85 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .notice{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.035);color:var(--muted);font-size:11px;line-height:1.6;margin:14px 0}
 .daily{display:flex;align-items:center;gap:12px}.daily-copy{flex:1}.daily-copy strong{display:block;font-size:13px}.daily-copy span{font-size:10px;color:var(--muted)}
 .daily button{width:auto;padding:0 15px;white-space:nowrap}
-.login-pass-card{position:relative;overflow:hidden;border-color:rgba(196,181,253,.32);background:radial-gradient(ellipse at 80% 0%,rgba(139,92,246,.19),transparent 48%),linear-gradient(145deg,#171321,#0d0b12)}
-.login-pass-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.login-pass-heading h3{font-size:21px;font-weight:900;margin:5px 0 2px}
-.login-pass-heading p{font-size:10px;line-height:1.55;color:var(--muted);margin:4px 0 14px}
-.login-pass-kicker{font-size:9px;letter-spacing:1.7px;font-weight:900;color:#c4b5fd;text-transform:uppercase}
-.login-pass-badge{flex:0 0 auto;padding:7px 9px;border:1px solid rgba(196,181,253,.25);border-radius:99px;background:rgba(167,139,250,.1);color:#dcd0ff;font-size:9px;font-weight:900}
-.login-pass-progress-copy{display:flex;justify-content:space-between;gap:10px;margin:5px 1px 7px;font-size:9px;font-weight:800;color:#c8c0d8}
-.login-pass-progress{height:8px;border-radius:99px;background:rgba(255,255,255,.11);overflow:hidden}
-.login-pass-progress span{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#9b78ff,#d8c5ff);transition:width .25s ease}
-.login-pass-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(148px,1fr);grid-template-columns:none;gap:9px;margin-top:14px;padding:2px 2px 10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-.login-day-tile{min-width:148px;min-height:150px;display:flex;flex-direction:column;gap:7px;padding:11px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.018));scroll-snap-align:start}
-.login-day-tile.available{border-color:rgba(196,181,253,.75);background:linear-gradient(145deg,rgba(139,92,246,.24),rgba(255,255,255,.04));box-shadow:0 0 18px rgba(139,92,246,.12)}
-.login-day-tile.claimed{border-color:rgba(134,239,172,.27);background:linear-gradient(145deg,rgba(34,197,94,.09),rgba(255,255,255,.02))}
-.login-day-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.login-day-number{font-size:9px;letter-spacing:1px;font-weight:900;color:#c4b5fd}
-.login-day-state{font-size:8px;letter-spacing:.7px;font-weight:900;color:#aaa2b8}
+.login-pass-card{position:relative;overflow:hidden;border-color:rgba(196,181,253,.32);background:radial-gradient(ellipse at 50% 28%,rgba(115,83,190,.26),transparent 46%),radial-gradient(ellipse at 50% 0%,rgba(139,92,246,.16),transparent 55%),linear-gradient(160deg,#171321,#09080e 78%);padding:15px}
+.login-pass-herohead{text-align:center;position:relative;z-index:2;padding:4px 0 2px}
+.login-pass-herohead .login-pass-kicker{font-size:9px;letter-spacing:2.1px;font-weight:900;color:#c4b5fd;text-transform:uppercase}
+.login-pass-herohead h3{font-size:clamp(23px,6.4vw,31px);line-height:1.05;font-weight:1000;letter-spacing:1px;margin:7px 0 4px;color:#fff;text-shadow:0 4px 15px rgba(167,139,250,.35)}
+.login-pass-herohead p{font-size:10px;line-height:1.5;color:#aaa1bc;margin:0 0 4px}
+.seen-avatar-stage{height:330px;position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;margin:2px -4px 3px;perspective:1100px;touch-action:pan-y;overflow:hidden;user-select:none;-webkit-user-select:none}
+.seen-stage-aura{position:absolute;width:76%;height:72%;left:12%;top:4%;border-radius:50%;background:radial-gradient(ellipse,rgba(164,124,255,.28),rgba(107,71,180,.12) 42%,transparent 72%);filter:blur(14px);z-index:-3}
+.seen-stage-ring{position:absolute;left:50%;top:68%;border:1px solid rgba(196,181,253,.24);border-radius:50%;transform:translate(-50%,-50%) rotateX(70deg);pointer-events:none}
+.seen-stage-ring-one{width:245px;height:130px;box-shadow:0 0 20px rgba(167,139,250,.12)}
+.seen-stage-ring-two{width:290px;height:158px;border-color:rgba(196,181,253,.11)}
+.seen-podium{position:absolute;left:50%;top:70%;width:248px;height:78px;transform:translate(-50%,-50%);z-index:-1}
+.seen-podium-top{position:absolute;left:0;top:0;width:100%;height:47px;border:1px solid rgba(216,199,255,.42);border-radius:50%;background:radial-gradient(ellipse at 50% 40%,rgba(224,209,255,.46),rgba(139,92,246,.24) 48%,rgba(73,47,122,.35));box-shadow:0 0 28px rgba(167,139,250,.48),inset 0 0 18px rgba(255,255,255,.15)}
+.seen-podium-front{position:absolute;left:8%;right:8%;top:26px;height:38px;border-radius:0 0 50% 50%/0 0 35% 35%;background:linear-gradient(180deg,rgba(104,77,157,.8),rgba(22,17,34,.98));border:1px solid rgba(196,181,253,.2);box-shadow:0 17px 22px rgba(0,0,0,.45)}
+.seen-profile-assembly{position:absolute;left:50%;top:43%;width:166px;height:226px;transform:translate(-50%,-50%);transform-style:preserve-3d;z-index:2;cursor:grab}
+.seen-profile-assembly:active{cursor:grabbing}
+.seen-profile-card-3d{--card-rotate:0deg;position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateY(var(--card-rotate));transition:transform .12s ease-out;will-change:transform}
+.seen-profile-card-3d::after{content:"";position:absolute;inset:4px -7px -4px 5px;border-radius:18px;background:linear-gradient(90deg,#40305f,#171222);transform:translateZ(-5px);border:1px solid rgba(196,181,253,.4);box-shadow:12px 17px 25px rgba(0,0,0,.46)}
+.seen-profile-face{position:absolute;inset:0;overflow:hidden;border-radius:17px;border:1px solid rgba(226,213,255,.66);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 16px 34px rgba(0,0,0,.48),0 0 24px rgba(167,139,250,.22)}
+.seen-profile-front{background:linear-gradient(160deg,#514476,#171323 75%);transform:translateZ(6px)}
+.seen-profile-front img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%;display:block}
+.seen-profile-front img[hidden]{display:none}
+.seen-profile-front-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,6,14,.18),transparent 34%,rgba(8,6,14,.06) 50%,rgba(8,6,14,.96) 100%)}
+.seen-profile-card-brand{position:absolute;left:13px;top:12px;font-size:14px;font-weight:1000;letter-spacing:3px;text-shadow:0 2px 8px #000}
+.seen-profile-card-details{position:absolute;left:13px;right:13px;bottom:37px;display:flex;flex-direction:column;gap:3px;text-shadow:0 2px 7px #000}
+.seen-profile-card-label{font-size:7px;letter-spacing:1.5px;font-weight:900;color:#d8c9ff}
+.seen-profile-card-details strong{font-size:17px;line-height:1.1;font-weight:900;overflow-wrap:anywhere}
+.seen-profile-card-details span:last-child{font-size:9px;color:#e2d9ef}
+.seen-profile-card-chip{position:absolute;left:13px;bottom:13px;padding:5px 8px;border:1px solid rgba(225,211,255,.42);border-radius:99px;background:rgba(18,13,28,.58);font-size:7px;font-weight:900;letter-spacing:1px;color:#e7dfff}
+.seen-profile-back{transform:rotateY(180deg) translateZ(6px);display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:18px 13px;background:radial-gradient(circle at 50% 36%,rgba(179,147,255,.31),transparent 42%),linear-gradient(145deg,#2c2045,#100d18 78%)}
+.seen-profile-back-brand{font-size:16px;letter-spacing:4px;font-weight:1000;color:#f6f1ff}
+.seen-profile-back-mark{font-size:42px;color:#c4b5fd;text-shadow:0 0 22px rgba(196,181,253,.7);margin:12px 0}
+.seen-profile-back strong{font-size:12px;letter-spacing:1px}
+.seen-profile-back p{font-size:9px;line-height:1.5;color:#c9bfdb;margin:8px 0 17px;max-height:60px;overflow:hidden}
+.seen-profile-back-footer{font-size:6px;letter-spacing:1.1px;color:#a999cf;font-weight:900}
+.seen-stage-caption{position:absolute;bottom:8px;left:0;right:0;display:flex;flex-direction:column;gap:2px;text-align:center;pointer-events:none}
+.seen-stage-caption span{font-size:8px;letter-spacing:1.8px;font-weight:900;color:#cdbdff}
+.seen-stage-caption small{font-size:7px;letter-spacing:1.2px;color:#7f7695}
+.seen-stage-controls{position:absolute;right:8px;bottom:17px;display:flex;gap:6px}
+.seen-stage-controls button{width:31px;height:31px;min-height:31px!important;padding:0;border:1px solid rgba(196,181,253,.3);border-radius:50%;background:rgba(17,13,27,.72);color:#e9ddff;font-size:17px;line-height:1}
+.login-pass-progress-row{margin:0 1px 12px}
+.login-pass-progress-copy{display:flex;justify-content:space-between;gap:10px;margin:5px 1px 7px;font-size:9px;font-weight:900;letter-spacing:1px;color:#c8c0d8}
+.login-pass-progress{height:7px;border-radius:99px;background:rgba(255,255,255,.11);overflow:hidden}
+.login-pass-progress span{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#9b78ff,#e2d5ff);box-shadow:0 0 12px rgba(196,181,253,.4);transition:width .25s ease}
+.login-pass-track-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 1px 7px;color:#e7ddff}
+.login-pass-track-heading strong{font-size:9px;letter-spacing:1.3px}
+.login-pass-track-heading span{font-size:7px;letter-spacing:1px;color:#84799d;font-weight:800}
+.login-pass-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(132px,1fr);grid-template-columns:none;gap:8px;margin-top:0;padding:2px 2px 10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.login-day-tile{min-width:132px;min-height:139px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.018));scroll-snap-align:start}
+.login-day-tile.available{border-color:rgba(196,181,253,.8);background:linear-gradient(145deg,rgba(139,92,246,.25),rgba(255,255,255,.04));box-shadow:0 0 18px rgba(139,92,246,.18),inset 0 0 15px rgba(196,181,253,.05)}
+.login-day-tile.claimed{border-color:rgba(134,239,172,.29);background:linear-gradient(145deg,rgba(34,197,94,.09),rgba(255,255,255,.02))}
+.login-day-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.login-day-number{font-size:8px;letter-spacing:1px;font-weight:900;color:#c4b5fd}
+.login-day-state{font-size:7px;letter-spacing:.7px;font-weight:900;color:#aaa2b8}
 .login-day-tile.claimed .login-day-state{color:#86efac}
 .login-day-tile.available .login-day-state{color:#e2d6ff}
-.login-day-reward{font-size:12px;line-height:1.35;font-weight:900;color:#fff;min-height:32px}
-.login-day-detail{font-size:9px;line-height:1.4;color:var(--muted);margin:0}
-.login-day-claim{margin-top:auto;min-height:34px!important;border-radius:10px!important;font-size:9px!important}
-.login-day-lock{margin-top:auto;color:#777184;font-size:9px;font-weight:800}
-.login-pass-status{font-size:10px;line-height:1.6;color:#d6cafa;margin:14px 0 0}
-.login-pass-inventory{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
-.login-pass-inventory span{padding:7px 9px;border:1px solid rgba(196,181,253,.2);border-radius:10px;background:rgba(196,181,253,.07);font-size:9px;color:#e7ddff;font-weight:800}
-@media(min-width:560px){.login-pass-track{grid-auto-columns:190px}.login-day-tile{min-height:160px}}
+.login-day-icon{width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(196,181,253,.2);border-radius:10px;background:rgba(196,181,253,.09);font-size:18px;line-height:1}
+.login-day-reward{font-size:10px;line-height:1.25;font-weight:900;color:#fff;min-height:26px;text-align:left}
+.login-day-detail{font-size:8px;line-height:1.35;color:var(--muted);margin:0;text-align:left}
+.login-day-claim{margin-top:auto;min-height:31px!important;border-radius:9px!important;font-size:8px!important}
+.login-day-lock{margin-top:auto;color:#777184;font-size:8px;font-weight:800}
+.login-pass-status{font-size:9px;line-height:1.6;color:#d6cafa;margin:10px 0 0}
+.login-pass-inventory{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.login-pass-inventory span{padding:7px 9px;border:1px solid rgba(196,181,253,.2);border-radius:10px;background:rgba(196,181,253,.07);font-size:8px;color:#e7ddff;font-weight:800}
+@media(min-width:560px){
+  .login-pass-card{padding:22px}
+  .seen-avatar-stage{height:385px}
+  .seen-profile-assembly{width:190px;height:260px}
+  .seen-podium{top:70%;width:300px}
+  .login-pass-track{grid-auto-columns:150px}
+  .login-day-tile{min-height:150px}
+}
+@media(max-width:380px){
+  .seen-avatar-stage{height:300px}
+  .seen-profile-assembly{width:148px;height:205px}
+  .seen-podium{width:220px}
+  .login-pass-track{grid-auto-columns:126px}
+  .login-day-tile{min-width:126px;padding:9px}
+}
+@media(prefers-reduced-motion:reduce){.seen-profile-card-3d{transition:none}.login-pass-progress span{transition:none}}
 .boost-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .boost-card{position:relative}.boost-card .duration{font-size:17px;font-weight:900}.boost-card .cost{font-size:12px;color:var(--purple);font-weight:800;margin:3px 0 11px}
 .boost-card button{margin-top:0}.boost-note{font-size:10px;color:var(--muted);line-height:1.6;margin-top:14px}
@@ -184,16 +237,52 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     <h2 class="section-title">Use your points</h2>
     <p class="section-sub">Spend points on tools that help you get another chance or get noticed.</p>
     <article class="card login-pass-card" id="daily-login-rewards" style="margin-bottom:14px">
-      <div class="login-pass-heading">
-        <div>
-          <div class="login-pass-kicker">SEEN daily rewards</div>
-          <h3>Daily Login Bonus</h3>
-          <p>Claim one reward each day. Missing a day resets your streak to Day 1. After Day 7, the track starts again.</p>
-        </div>
-        <span class="login-pass-badge">7-DAY TRACK</span>
+      <div class="login-pass-herohead">
+        <div class="login-pass-kicker">SEEN REWARDS PRESENTS</div>
+        <h3>DAILY LOGIN BONUS</h3>
+        <p>Show up every day. Unlock the next reward. Keep your streak alive.</p>
       </div>
-      <div class="login-pass-progress-copy"><span>YOUR PROGRESS</span><strong id="login-pass-progress-label">0 / 7 DAYS</strong></div>
-      <div class="login-pass-progress" aria-label="Daily reward progress"><span id="login-pass-progress-fill"></span></div>
+      <div class="seen-avatar-stage" id="seen-avatar-stage" aria-label="Your SEEN profile card. Drag left or right to rotate it 360 degrees.">
+        <div class="seen-stage-aura"></div>
+        <div class="seen-stage-ring seen-stage-ring-one"></div>
+        <div class="seen-stage-ring seen-stage-ring-two"></div>
+        <div class="seen-podium">
+          <span class="seen-podium-top"></span>
+          <span class="seen-podium-front"></span>
+        </div>
+        <div class="seen-profile-assembly" id="seen-profile-assembly">
+          <div class="seen-profile-card-3d" id="seen-profile-card-3d">
+            <div class="seen-profile-face seen-profile-front">
+              <img id="seen-login-avatar" src="" alt="" hidden>
+              <div class="seen-profile-front-shade"></div>
+              <div class="seen-profile-card-brand">SEEN</div>
+              <div class="seen-profile-card-details">
+                <span class="seen-profile-card-label">YOUR PROFILE</span>
+                <strong id="seen-login-name">SEEN MEMBER</strong>
+                <span id="seen-login-handle">@yourprofile</span>
+              </div>
+              <span class="seen-profile-card-chip">✦ MEMBER</span>
+            </div>
+            <div class="seen-profile-face seen-profile-back">
+              <div class="seen-profile-back-brand">SEEN</div>
+              <div class="seen-profile-back-mark">✦</div>
+              <strong id="seen-login-back-name">YOUR SEEN CARD</strong>
+              <p id="seen-login-bio">Your profile. Your story. Your next connection.</p>
+              <span class="seen-profile-back-footer">DISCOVER • CONNECT • BE SEEN</span>
+            </div>
+          </div>
+        </div>
+        <div class="seen-stage-caption"><span>YOUR SEEN CARD</span><small>DRAG TO SPIN 360°</small></div>
+        <div class="seen-stage-controls" aria-label="Rotate profile card">
+          <button type="button" id="seen-card-rotate-left" aria-label="Rotate card left">↶</button>
+          <button type="button" id="seen-card-rotate-right" aria-label="Rotate card right">↷</button>
+        </div>
+      </div>
+      <div class="login-pass-progress-row">
+        <div class="login-pass-progress-copy"><span>DAILY STREAK</span><strong id="login-pass-progress-label">0 / 7 DAYS</strong></div>
+        <div class="login-pass-progress" aria-label="Daily reward progress"><span id="login-pass-progress-fill"></span></div>
+      </div>
+      <div class="login-pass-track-heading"><strong>YOUR REWARD TRACK</strong><span>SWIPE TO EXPLORE →</span></div>
       <div class="login-pass-track" id="daily-login-track" aria-live="polite">
         <div class="empty">Sign in to load your daily rewards.</div>
       </div>
@@ -337,6 +426,69 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     }
   }
 
+  async function loadSeenLoginCard(){
+    const avatar=document.getElementById('seen-login-avatar');
+    const name=document.getElementById('seen-login-name');
+    const backName=document.getElementById('seen-login-back-name');
+    const handle=document.getElementById('seen-login-handle');
+    const bio=document.getElementById('seen-login-bio');
+    if(!avatar||!window.SEEN_API||!SEEN_API.getToken())return;
+    try{
+      const [meResponse,profileResponse,photosResponse]=await Promise.all([
+        SEEN_API.me().catch(()=>({user:{}})),
+        SEEN_API.getMyProfile().catch(()=>({profile:{}})),
+        SEEN_API.getMyProfilePhotos().catch(()=>({photos:[]}))
+      ]);
+      const user=meResponse&&meResponse.user||{};
+      const profile=profileResponse&&profileResponse.profile||{};
+      const displayName=profile.displayName||user.displayName||'SEEN MEMBER';
+      name.textContent=displayName;
+      backName.textContent=displayName.toUpperCase();
+      handle.textContent=profile.username?'@'+profile.username:'YOUR SEEN PROFILE';
+      bio.textContent=profile.bio||'Your profile. Your story. Your next connection.';
+      const photoList=Array.isArray(photosResponse.photos)?photosResponse.photos:[];
+      const first=photoList[0]&&photoList[0].url?photoList[0].url:(profile.avatarUrl||'');
+      if(first){avatar.src=first;avatar.hidden=false;}
+      else{avatar.removeAttribute('src');avatar.hidden=true;}
+    }catch(error){
+      console.warn('Could not load the SEEN profile card for Daily Login Bonus:',error.message);
+    }
+  }
+
+  function initSeenProfileCardSpin(){
+    const stage=document.getElementById('seen-avatar-stage');
+    const card=document.getElementById('seen-profile-card-3d');
+    const left=document.getElementById('seen-card-rotate-left');
+    const right=document.getElementById('seen-card-rotate-right');
+    if(!stage||!card)return;
+    let rotation=0,startX=0,startRotation=0,pointerId=null,dragged=false;
+    const paint=()=>{card.style.setProperty('--card-rotate',rotation+'deg');};
+    const rotateBy=amount=>{rotation+=amount;paint();};
+    left?.addEventListener('click',()=>rotateBy(-45));
+    right?.addEventListener('click',()=>rotateBy(45));
+    stage.addEventListener('pointerdown',event=>{
+      if(event.target.closest('button'))return;
+      pointerId=event.pointerId;startX=event.clientX;startRotation=rotation;dragged=false;
+      stage.setPointerCapture?.(pointerId);
+    });
+    stage.addEventListener('pointermove',event=>{
+      if(pointerId===null||event.pointerId!==pointerId)return;
+      const delta=event.clientX-startX;
+      if(Math.abs(delta)>3)dragged=true;
+      rotation=startRotation+delta*1.35;
+      paint();
+    });
+    const end=event=>{
+      if(pointerId===null||(event&&event.pointerId!==pointerId))return;
+      pointerId=null;
+      stage.classList.toggle('has-spun',dragged);
+    };
+    stage.addEventListener('pointerup',end);
+    stage.addEventListener('pointercancel',end);
+    stage.addEventListener('lostpointercapture',end);
+    paint();
+  }
+
   function renderDailyLoginPass(){
     const track=document.getElementById('daily-login-track');
     const status=document.getElementById('daily-login-status');
@@ -365,14 +517,24 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
       const available=day===claimableDay;
       const tile=document.createElement('article');
       tile.className='login-day-tile '+(claimed?'claimed':available?'available':'locked');
+      const rewardIcons={1:'✦',2:'◈',3:'↶',4:'⟲',5:'⚡',6:'✧',7:'👑'};
+      const rewardDetails={
+        1:'A little something to start.',
+        2:'Keep your streak going.',
+        3:'Five Rewinds. Five points.',
+        4:'Ten chances to undo a pass.',
+        5:'A free 30-minute spotlight.',
+        6:'One more login treat.',
+        7:'Your week-long bonus!'
+      };
       const top=document.createElement('div');top.className='login-day-top';
       const number=document.createElement('span');number.className='login-day-number';number.textContent='DAY '+day;
       const state=document.createElement('span');state.className='login-day-state';state.textContent=claimed?'CLAIMED':available?'READY':'LOCKED';
       top.append(number,state);
+      const icon=document.createElement('span');icon.className='login-day-icon';icon.textContent=rewardIcons[day]||'✦';
       const title=document.createElement('strong');title.className='login-day-reward';title.textContent=reward.title;
-      const detail=document.createElement('p');detail.className='login-day-detail';
-      detail.textContent=day===5?'A 30-minute Spotlight voucher is saved to your rewards inventory.':day===3?'Includes five Rewinds and five points.':day===4?'Ten Rewinds are added to your account.':'Claim this reward once the day becomes available.';
-      tile.append(top,title,detail);
+      const detail=document.createElement('p');detail.className='login-day-detail';detail.textContent=rewardDetails[day]||'Your daily SEEN reward.';
+      tile.append(top,icon,title,detail);
       if(available){
         const button=document.createElement('button');button.type='button';button.className='primary login-day-claim';button.textContent='CLAIM DAY '+day;
         button.addEventListener('click',()=>claimLoginReward(button));
@@ -556,7 +718,10 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     catch(error){notify(error.message||'Could not add guest test points.');button.disabled=false;}
   });
 
+  initSeenProfileCardSpin();
   refreshWallet();
+  loadSeenLoginCard();
+  window.addEventListener('seen:session-updated',loadSeenLoginCard);
 })();
 </script>
 <script src="nav-haptics.bundle.js" defer></script>
