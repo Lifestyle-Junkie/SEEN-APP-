@@ -1359,7 +1359,22 @@ body {
 .chat-attach-menu-item small{display:block;margin-top:3px;color:#a8a8bc;font-size:11px}
 .chat-attach-menu-divider{height:1px;margin:8px 5px;background:rgba(255,255,255,.1)}
 .chat-attach-menu-item:disabled{opacity:.45;cursor:not-allowed}
-.chat-recording-status{left:0;right:0}
+.chat-recording-status{
+  display:flex;align-items:center;gap:10px;padding:10px 12px!important;border-radius:16px!important;
+  background:rgba(22,24,37,.97)!important;border:1px solid rgba(192,87,236,.3)!important;
+  color:#f6efff!important;font-size:13px!important
+}
+.chat-recording-live-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#ff5b78;box-shadow:0 0 0 4px rgba(255,91,120,.13);animation:chatRecordPulse 1.3s infinite}
+.chat-recording-label{font-weight:700}
+.chat-recording-wave{display:flex;align-items:center;justify-content:center;gap:3px;height:22px;flex:1}
+.chat-recording-wave i{display:block;width:3px;height:6px;border-radius:4px;background:#c56cf2;animation:chatRecordWave .7s ease-in-out infinite alternate}
+.chat-recording-wave i:nth-child(2),.chat-recording-wave i:nth-child(6){animation-delay:.16s;height:13px}
+.chat-recording-wave i:nth-child(3),.chat-recording-wave i:nth-child(5){animation-delay:.3s;height:18px}
+.chat-recording-wave i:nth-child(4){animation-delay:.08s;height:11px}
+#chat-recording-timer{font-variant-numeric:tabular-nums;font-size:12px}
+#chat-recording-stop{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:linear-gradient(140deg,#e16ab7,#9a35dc);color:white}
+@keyframes chatRecordWave{to{transform:scaleY(.45);opacity:.65}}
+@keyframes chatRecordPulse{50%{opacity:.45}}
 .message-box .message-submit:disabled{opacity:.45!important;cursor:not-allowed!important}
 .chat-media-draft {
   position:absolute;z-index:20;left:0;right:0;bottom:calc(100% + 9px);padding:10px 12px;
@@ -1368,6 +1383,15 @@ body {
   box-shadow:0 14px 36px rgba(0,0,0,.42);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
 }
 .chat-media-draft[hidden],.chat-recording-status[hidden],.chat-photo-lightbox[hidden]{display:none!important}
+.chat-media-draft.chat-voice-preview{padding:10px 13px}
+.chat-media-draft.chat-voice-preview .chat-media-draft-preview{gap:10px}
+.chat-media-draft.chat-voice-preview .chat-media-draft-preview audio{width:100%;height:38px;flex:1}
+.chat-media-draft.chat-voice-preview .chat-media-draft-label{display:none}
+.chat-media-draft.chat-voice-preview .chat-media-draft-actions{margin-top:7px}
+.chat-media-draft.chat-voice-preview .chat-media-cancel{font-size:0}
+.chat-media-draft.chat-voice-preview .chat-media-cancel:after{content:'Delete';font-size:12px}
+.chat-media-draft.chat-voice-preview .chat-media-send:after{content:'Send';font-size:12px}
+.chat-media-draft.chat-voice-preview .chat-media-send{font-size:0}
 .chat-media-draft-preview{display:flex;align-items:center;gap:11px;min-height:54px;min-width:0}
 .chat-media-draft-preview img{width:66px;height:66px;object-fit:cover;border-radius:11px}
 .chat-media-draft-preview audio{width:min(250px,68%);height:38px}
@@ -1544,7 +1568,11 @@ body {
           <button type="button" class="chat-media-send" id="chat-media-send">Send attachment</button>
         </div>
       </div>
-      <div class="chat-recording-status" id="chat-recording-status" hidden>Recording voice memo… Tap the microphone again to stop.</div>
+      <div class="chat-recording-status" id="chat-recording-status" hidden>
+        <span class="chat-recording-live-dot"></span><span class="chat-recording-label">Recording</span>
+        <span class="chat-recording-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <strong id="chat-recording-timer">0:00</strong><button type="button" id="chat-recording-stop" aria-label="Stop recording"><i class="fas fa-stop"></i></button>
+      </div>
       <input type="file" id="chat-photo-input" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden>
       <textarea type="text" class="message-input" placeholder="Type message..." aria-label="Write a message"></textarea>
       <button type="button" class="message-games-toggle" id="open-mini-games" aria-label="Open attachments and games" title="More chat options" aria-expanded="false">
@@ -3668,6 +3696,8 @@ body {
     let chatVoiceStream = null;
     let chatVoiceChunks = [];
     let chatVoiceStopTimer = null;
+    let chatVoiceElapsedTimer = null;
+    let chatVoiceStartedAt = 0;
     const chatPhotoInput = document.getElementById('chat-photo-input');
     const chatMediaDraft = document.getElementById('chat-media-draft');
     const chatMediaDraftPreview = document.getElementById('chat-media-draft-preview');
@@ -3679,7 +3709,7 @@ body {
       if (pendingChatMedia?.previewUrl) URL.revokeObjectURL(pendingChatMedia.previewUrl);
       pendingChatMedia = null;
       if (chatMediaDraftPreview) chatMediaDraftPreview.replaceChildren();
-      if (chatMediaDraft) chatMediaDraft.hidden = true;
+      if (chatMediaDraft) { chatMediaDraft.hidden = true; chatMediaDraft.classList.remove('chat-voice-preview'); }
       if (chatPhotoInput) chatPhotoInput.value = '';
     }
 
@@ -3688,6 +3718,7 @@ body {
       if (!blob || !blob.size) return;
       const previewUrl = URL.createObjectURL(blob);
       pendingChatMedia = { blob, mediaType, previewUrl, label };
+      if (mediaType === 'voice') chatMediaDraft?.classList.add('chat-voice-preview');
       if (mediaType === 'photo') {
         const image = document.createElement('img');
         image.src = previewUrl;
@@ -3789,7 +3820,9 @@ body {
 
     function stopChatVoiceRecording() {
       if (chatVoiceStopTimer) clearTimeout(chatVoiceStopTimer);
+      if (chatVoiceElapsedTimer) clearInterval(chatVoiceElapsedTimer);
       chatVoiceStopTimer = null;
+      chatVoiceElapsedTimer = null;
       if (chatVoiceRecorder && chatVoiceRecorder.state !== 'inactive') chatVoiceRecorder.stop();
     }
 
@@ -3837,7 +3870,15 @@ body {
           setPendingChatMedia(blob, 'voice', 'Voice memo ready to send');
         }, { once: true });
         chatVoiceRecorder.start(250);
+        chatVoiceStartedAt = Date.now();
+        const timer = document.getElementById('chat-recording-timer');
+        if (timer) timer.textContent = '0:00';
         if (chatRecordingStatus) chatRecordingStatus.hidden = false;
+        if (chatVoiceElapsedTimer) clearInterval(chatVoiceElapsedTimer);
+        chatVoiceElapsedTimer = setInterval(() => {
+          const seconds = Math.floor((Date.now() - chatVoiceStartedAt) / 1000);
+          if (timer) timer.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0');
+        }, 250);
         if (chatRecordVoiceButton) {
           chatRecordVoiceButton.classList.add('is-recording');
           chatRecordVoiceButton.innerHTML = '<i class="fas fa-stop" aria-hidden="true"></i>';
@@ -3856,6 +3897,7 @@ body {
       }
     }
 
+    document.getElementById('chat-recording-stop')?.addEventListener('click', stopChatVoiceRecording);
     chatRecordVoiceButton?.addEventListener('click', () => {
       closeChatAttachMenu();
       if (chatMediaSending) return;
