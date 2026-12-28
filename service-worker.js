@@ -4,6 +4,49 @@ const DATABASE_NAME = 'seen-share-bridge';
 const STORE_NAME = 'incoming';
 const MAX_SHARED_BYTES = 12 * 1024 * 1024;
 
+const APP_SHELL_CACHE = 'seen-shell-20261228-perf1';
+const APP_SHELL_PAGES = [
+  './index.html',
+  './discover.html',
+  './Explore.html',
+  './profile.html',
+  './messages.html',
+  './Texting.html',
+  './store.html',
+  './notification.html',
+  './agreement.html',
+  './seen-ai.html'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(APP_SHELL_CACHE);
+    await Promise.all(APP_SHELL_PAGES.map(async path => {
+      try {
+        const request = new Request(new URL(path, self.registration.scope).href, { cache: 'reload' });
+        const response = await fetch(request);
+        if (response && response.ok && response.type !== 'opaque') {
+          await cache.put(request, response.clone());
+        }
+      } catch (error) {
+        // A single optional page must not prevent the app shell from installing.
+      }
+    }));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names
+      .filter(name => name.startsWith('seen-shell-') && name !== APP_SHELL_CACHE)
+      .map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+
+
 function openShareDatabase() {
   return new Promise((resolve,reject) => {
     const request = indexedDB.open(DATABASE_NAME,1);
@@ -31,28 +74,58 @@ async function saveSharedScreenshot(file) {
 }
 
 self.addEventListener('fetch',event => {
-  const url = new URL(event.request.url);
-  const isSeenShare = event.request.method === 'POST'
+  const request = event.request;
+  const url = new URL(request.url);
+  const isSeenShare = request.method === 'POST'
     && url.pathname.endsWith('/seen-ai.html')
     && url.searchParams.has('share');
-  if (!isSeenShare) return;
 
-  event.respondWith((async () => {
-    try {
-      const formData = await event.request.formData();
-      const files = formData.getAll('screenshots');
-      const screenshot = files.find(file =>
-        file && typeof file.size === 'number' &&
-        file.size > 0 && file.size <= MAX_SHARED_BYTES &&
-        ['image/png','image/jpeg','image/webp'].includes(file.type)
-      );
-      if (!screenshot) {
+  // Preserve the existing iOS share-sheet screenshot handoff.
+  if (isSeenShare) {
+    event.respondWith((async () => {
+      try {
+        const formData = await request.formData();
+        const files = formData.getAll('screenshots');
+        const screenshot = files.find(file =>
+          file && typeof file.size === 'number' &&
+          file.size > 0 && file.size <= MAX_SHARED_BYTES &&
+          ['image/png','image/jpeg','image/webp'].includes(file.type)
+        );
+        if (!screenshot) {
+          return Response.redirect(new URL('seen-ai.html?shareError=1',self.registration.scope).href,303);
+        }
+        await saveSharedScreenshot(screenshot);
+        return Response.redirect(new URL('seen-ai.html?shared=1',self.registration.scope).href,303);
+      } catch (error) {
         return Response.redirect(new URL('seen-ai.html?shareError=1',self.registration.scope).href,303);
       }
-      await saveSharedScreenshot(screenshot);
-      return Response.redirect(new URL('seen-ai.html?shared=1',self.registration.scope).href,303);
-    } catch (error) {
-      return Response.redirect(new URL('seen-ai.html?shareError=1',self.registration.scope).href,303);
+    })());
+    return;
+  }
+
+  // Pre-cached HTML makes in-app tab changes feel immediate in the installed
+  // web app. The same URL is refreshed in the background so the next visit
+  // receives the latest deployed markup and scripts.
+  if (request.method !== 'GET' || url.origin !== self.location.origin || request.mode !== 'navigate') return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(APP_SHELL_CACHE);
+    const cacheKey = new Request(url.origin + url.pathname);
+    const cached = await cache.match(cacheKey);
+    const refresh = fetch(request).then(async response => {
+      if (response && response.ok && response.type !== 'opaque') {
+        await cache.put(cacheKey, response.clone());
+      }
+      return response;
+    });
+
+    if (cached) {
+      event.waitUntil(refresh.then(() => undefined).catch(() => undefined));
+      return cached;
     }
-  })());
+    return refresh;
+  })().catch(async () => {
+    const cached = await caches.match(new Request(url.origin + url.pathname));
+    return cached || Response.error();
+  }));
 });
