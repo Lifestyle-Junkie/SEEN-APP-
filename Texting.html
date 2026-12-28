@@ -1338,6 +1338,68 @@ body {
   }
 }
 
+
+/* SEEN direct-message media attachments */
+.message-box .message-input { padding-right: 214px !important; }
+.message-box .message-attach-photo,
+.message-box .message-record-voice {
+  position:absolute!important;z-index:3;top:50%!important;transform:translateY(-50%)!important;
+  display:grid!important;place-items:center!important;width:38px!important;height:38px!important;padding:0!important;
+  border:1px solid rgba(255,255,255,.16)!important;border-radius:50%!important;color:#eef3fb!important;
+  background:rgba(255,255,255,.08)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)!important;
+  font-size:15px!important;cursor:pointer!important;
+}
+.message-box .message-attach-photo { right:165px!important; }
+.message-box .message-record-voice { right:117px!important; }
+.message-box .message-record-voice.is-recording {
+  color:#fff!important;background:rgba(211,73,101,.9)!important;border-color:rgba(255,170,185,.7)!important;
+  box-shadow:0 0 0 5px rgba(211,73,101,.16)!important;
+}
+.message-box .message-attach-photo:disabled,
+.message-box .message-record-voice:disabled,
+.message-box .message-submit:disabled { opacity:.45!important;cursor:not-allowed!important; }
+.chat-media-draft {
+  position:absolute;z-index:20;left:0;right:0;bottom:calc(100% + 9px);padding:10px 12px;
+  border:1px solid rgba(255,255,255,.16);border-radius:17px;
+  background:linear-gradient(145deg,rgba(39,48,65,.97),rgba(16,22,34,.98));
+  box-shadow:0 14px 36px rgba(0,0,0,.42);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+.chat-media-draft[hidden],.chat-recording-status[hidden],.chat-photo-lightbox[hidden]{display:none!important}
+.chat-media-draft-preview{display:flex;align-items:center;gap:11px;min-height:54px;min-width:0}
+.chat-media-draft-preview img{width:66px;height:66px;object-fit:cover;border-radius:11px}
+.chat-media-draft-preview audio{width:min(250px,68%);height:38px}
+.chat-media-draft-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f1f4fa;font-size:12px}
+.chat-media-draft-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:9px}
+.chat-media-draft-actions button{border:1px solid rgba(255,255,255,.17);border-radius:11px;padding:8px 13px;font:600 12px/1.2 inherit}
+.chat-media-cancel{color:#e2e8f0;background:rgba(255,255,255,.07)}
+.chat-media-send{color:#fff;background:linear-gradient(135deg,#6b7f9f,#465b7a)}
+.chat-recording-status{
+  position:absolute;z-index:19;left:8px;right:8px;bottom:calc(100% + 8px);padding:9px 12px;
+  border:1px solid rgba(250,110,137,.35);border-radius:12px;background:rgba(58,24,39,.97);
+  color:#ffe5eb;font-size:12px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.3)
+}
+.message.chat-media-bubble{padding:8px!important;max-width:min(78%,290px)!important}
+.message.chat-media-photo{width:fit-content!important;min-width:0!important}
+.chat-message-photo{display:block;width:auto;max-width:min(62vw,260px);max-height:340px;object-fit:cover;border-radius:13px;cursor:zoom-in}
+.message.chat-media-voice{min-width:min(245px,76vw)!important}
+.chat-message-audio{display:block;width:min(245px,68vw);height:42px;max-width:100%}
+.chat-media-unavailable{display:block;padding:8px 10px;color:rgba(255,255,255,.76);font-size:12px}
+.chat-photo-lightbox{
+  position:fixed;z-index:15000;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:50px 14px 24px;background:rgba(3,6,12,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)
+}
+.chat-photo-lightbox img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.chat-photo-lightbox-close{
+  position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:16px;width:40px;height:40px;
+  border:1px solid rgba(255,255,255,.24);border-radius:50%;background:rgba(255,255,255,.12);
+  color:#fff;font-size:27px;line-height:1;cursor:pointer
+}
+@media(max-width:360px){
+  .message-box .message-input{padding-right:205px!important}
+  .message-box .message-attach-photo{right:157px!important}
+  .message-box .message-record-voice{right:112px!important}
+}
+
 </style>
 </head>
 <body>
@@ -1476,12 +1538,27 @@ body {
       </div>
     </section>
     <form class="message-box" id="chat-compose-form" action="#" novalidate>
+      <div class="chat-media-draft" id="chat-media-draft" hidden>
+        <div class="chat-media-draft-preview" id="chat-media-draft-preview"></div>
+        <div class="chat-media-draft-actions">
+          <button type="button" class="chat-media-cancel" id="chat-media-cancel">Cancel</button>
+          <button type="button" class="chat-media-send" id="chat-media-send">Send attachment</button>
+        </div>
+      </div>
+      <div class="chat-recording-status" id="chat-recording-status" hidden>Recording voice memo… Tap the microphone again to stop.</div>
+      <input type="file" id="chat-photo-input" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden>
       <textarea type="text" class="message-input" placeholder="Type message..." aria-label="Write a message"></textarea>
+      <button type="button" class="message-attach-photo" id="chat-attach-photo" aria-label="Attach photo" title="Send a photo"><i class="fas fa-image" aria-hidden="true"></i></button>
+      <button type="button" class="message-record-voice" id="chat-record-voice" aria-label="Record voice memo" title="Record a voice memo"><i class="fas fa-microphone" aria-hidden="true"></i></button>
       <button type="button" class="message-games-toggle" id="open-mini-games" aria-label="Open games" title="Games and invitations" aria-expanded="false">
         <i class="fas fa-plus" aria-hidden="true"></i>
       </button>
       <button type="button" class="message-submit" aria-label="Send message" title="Send message"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
     </form>
+    <div class="chat-photo-lightbox" id="chat-photo-lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo preview">
+      <button type="button" class="chat-photo-lightbox-close" id="chat-photo-lightbox-close" aria-label="Close photo">×</button>
+      <img id="chat-photo-lightbox-image" alt="Shared photo">
+    </div>
   </div>
   <div class="bg"></div>
 
@@ -2693,9 +2770,34 @@ body {
       const user = window.SEEN_API && SEEN_API.getUser();
       const mine = user && String(message.sender_id) === String(user.id);
       const messageBody = String(message.body || '');
+      const mediaType = message.type || message.media?.mediaType || null;
       const isGameInvitation = /^🎮\s*Game invitation:/i.test(messageBody);
       const $bubble = $('<div class="message' + (mine ? ' message-personal' : '') + ' new"></div>');
-      if (isGameInvitation) {
+      if (mediaType === 'photo') {
+        $bubble.addClass('chat-media-bubble chat-media-photo');
+        if (message.media?.url) {
+          const $photo = $('<img class="chat-message-photo" alt="Photo message" loading="lazy">').attr('src', message.media.url);
+          $photo.on('click', () => {
+            const lightbox = document.getElementById('chat-photo-lightbox');
+            const image = document.getElementById('chat-photo-lightbox-image');
+            if (lightbox && image) {
+              image.src = message.media.url;
+              lightbox.hidden = false;
+            }
+          });
+          $bubble.append($photo);
+        } else {
+          $('<span class="chat-media-unavailable"></span>').text('Photo is temporarily unavailable.').appendTo($bubble);
+        }
+      } else if (mediaType === 'voice') {
+        $bubble.addClass('chat-media-bubble chat-media-voice');
+        if (message.media?.url) {
+          const $audio = $('<audio class="chat-message-audio" controls preload="metadata"></audio>').attr('src', message.media.url);
+          $bubble.append($audio);
+        } else {
+          $('<span class="chat-media-unavailable"></span>').text('Voice memo is temporarily unavailable.').appendTo($bubble);
+        }
+      } else if (isGameInvitation) {
         $bubble.addClass('mini-game-invite-bubble');
         $('<div class="mini-game-invite-copy"></div>').text(messageBody).appendTo($bubble);
         $('<div class="mini-game-invite-hint"></div>')
@@ -3556,6 +3658,200 @@ body {
       }
       return false;
     }
+    let pendingChatMedia = null;
+    let chatMediaSending = false;
+    let chatVoiceRecorder = null;
+    let chatVoiceStream = null;
+    let chatVoiceChunks = [];
+    let chatVoiceStopTimer = null;
+    const chatPhotoInput = document.getElementById('chat-photo-input');
+    const chatMediaDraft = document.getElementById('chat-media-draft');
+    const chatMediaDraftPreview = document.getElementById('chat-media-draft-preview');
+    const chatMediaSendButton = document.getElementById('chat-media-send');
+    const chatRecordVoiceButton = document.getElementById('chat-record-voice');
+    const chatRecordingStatus = document.getElementById('chat-recording-status');
+
+    function clearChatMediaDraft() {
+      if (pendingChatMedia?.previewUrl) URL.revokeObjectURL(pendingChatMedia.previewUrl);
+      pendingChatMedia = null;
+      if (chatMediaDraftPreview) chatMediaDraftPreview.replaceChildren();
+      if (chatMediaDraft) chatMediaDraft.hidden = true;
+      if (chatPhotoInput) chatPhotoInput.value = '';
+    }
+
+    function setPendingChatMedia(blob, mediaType, label) {
+      clearChatMediaDraft();
+      if (!blob || !blob.size) return;
+      const previewUrl = URL.createObjectURL(blob);
+      pendingChatMedia = { blob, mediaType, previewUrl, label };
+      if (mediaType === 'photo') {
+        const image = document.createElement('img');
+        image.src = previewUrl;
+        image.alt = 'Photo ready to send';
+        chatMediaDraftPreview?.appendChild(image);
+      } else {
+        const audio = document.createElement('audio');
+        audio.src = previewUrl;
+        audio.controls = true;
+        audio.preload = 'metadata';
+        chatMediaDraftPreview?.appendChild(audio);
+      }
+      const caption = document.createElement('span');
+      caption.className = 'chat-media-draft-label';
+      caption.textContent = label;
+      chatMediaDraftPreview?.appendChild(caption);
+      if (chatMediaDraft) chatMediaDraft.hidden = false;
+      if (chatMediaSendButton) chatMediaSendButton.textContent = mediaType === 'photo' ? 'Send photo' : 'Send voice memo';
+    }
+
+    async function sendPendingChatMedia() {
+      if (!pendingChatMedia || chatMediaSending) return;
+      if (!railwayChatReady || !railwayConversationId || !window.SEEN_API || !SEEN_API.getToken()) {
+        alert('The conversation is not connected yet. Reconnect the chat before sending an attachment.');
+        return;
+      }
+      const pending = pendingChatMedia;
+      chatMediaSending = true;
+      if (chatMediaSendButton) chatMediaSendButton.disabled = true;
+      if (chatRecordVoiceButton) chatRecordVoiceButton.disabled = true;
+      if (chatMediaSendButton) chatMediaSendButton.textContent = 'Uploading…';
+      try {
+        setChatSyncStatus('UPLOADING chat attachment…');
+        const uploaded = await SEEN_API.uploadChatMedia(railwayConversationId, pending.blob, pending.mediaType);
+        const saved = await SEEN_API.sendChatMediaMessage(railwayConversationId, uploaded);
+        renderStoredMessage(saved.message);
+        clearChatMediaDraft();
+        updateScrollbar();
+        setChatSyncStatus('MEDIA MESSAGE SAVED', { messageId: saved.message?.id || null, mediaType: pending.mediaType });
+      } catch (error) {
+        setChatSyncStatus('MEDIA MESSAGE FAILED', {
+          error: error.message,
+          httpStatus: error.status || 'unknown',
+          conversationId: railwayConversationId || 'not assigned'
+        });
+        alert(error.message || 'The attachment could not be sent. Please try again.');
+      } finally {
+        chatMediaSending = false;
+        if (chatMediaSendButton) chatMediaSendButton.disabled = false;
+        if (chatRecordVoiceButton) chatRecordVoiceButton.disabled = false;
+        if (chatMediaSendButton && pendingChatMedia) {
+          chatMediaSendButton.textContent = pendingChatMedia.mediaType === 'photo' ? 'Send photo' : 'Send voice memo';
+        }
+      }
+    }
+
+    document.getElementById('chat-attach-photo')?.addEventListener('click', () => {
+      if (!chatMediaSending) chatPhotoInput?.click();
+    });
+    chatPhotoInput?.addEventListener('change', () => {
+      const file = chatPhotoInput.files?.[0];
+      if (!file) return;
+      const mimeType = String(file.type || '').toLowerCase();
+      if (!['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(mimeType)) {
+        alert('Choose a JPEG, PNG, WebP, or HEIC photo.');
+        chatPhotoInput.value = '';
+        return;
+      }
+      if (file.size > 10000000) {
+        alert('Photos must be 10 MB or smaller.');
+        chatPhotoInput.value = '';
+        return;
+      }
+      setPendingChatMedia(file, 'photo', file.name || 'Photo');
+    });
+    document.getElementById('chat-media-cancel')?.addEventListener('click', clearChatMediaDraft);
+    chatMediaSendButton?.addEventListener('click', sendPendingChatMedia);
+
+    function stopChatVoiceRecording() {
+      if (chatVoiceStopTimer) clearTimeout(chatVoiceStopTimer);
+      chatVoiceStopTimer = null;
+      if (chatVoiceRecorder && chatVoiceRecorder.state !== 'inactive') chatVoiceRecorder.stop();
+    }
+
+    async function startChatVoiceRecording() {
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        alert('Voice recording is not supported in this browser. Open SEEN in Safari or a supported mobile browser and try again.');
+        return;
+      }
+      try {
+        chatVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const candidates = ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
+        const supported = candidates.find(type => MediaRecorder.isTypeSupported?.(type));
+        chatVoiceRecorder = supported ? new MediaRecorder(chatVoiceStream, { mimeType: supported }) : new MediaRecorder(chatVoiceStream);
+        chatVoiceChunks = [];
+        chatVoiceRecorder.addEventListener('dataavailable', event => {
+          if (event.data && event.data.size) chatVoiceChunks.push(event.data);
+        });
+        chatVoiceRecorder.addEventListener('stop', () => {
+          const mimeType = String(chatVoiceRecorder?.mimeType || chatVoiceChunks[0]?.type || '').split(';')[0].toLowerCase();
+          const normalizedMime = mimeType === 'audio/x-m4a' || mimeType === 'audio/m4a' ? 'audio/mp4' : mimeType;
+          const blob = new Blob(chatVoiceChunks, { type: normalizedMime });
+          chatVoiceStream?.getTracks().forEach(track => track.stop());
+          chatVoiceStream = null;
+          chatVoiceRecorder = null;
+          chatVoiceChunks = [];
+          if (chatRecordingStatus) chatRecordingStatus.hidden = true;
+          if (chatRecordVoiceButton) {
+            chatRecordVoiceButton.classList.remove('is-recording');
+            chatRecordVoiceButton.innerHTML = '<i class="fas fa-microphone" aria-hidden="true"></i>';
+            chatRecordVoiceButton.setAttribute('aria-label','Record voice memo');
+            chatRecordVoiceButton.title = 'Record a voice memo';
+          }
+          if (!['audio/mp4','audio/webm','audio/ogg','audio/mpeg'].includes(normalizedMime)) {
+            alert('This browser recorded an audio format SEEN cannot send yet. Try recording in Safari or another supported browser.');
+            return;
+          }
+          if (blob.size < 512) {
+            alert('That recording was too short or empty. Please record your voice memo again.');
+            return;
+          }
+          if (blob.size > 5000000) {
+            alert('Voice memos must be 5 MB or smaller. Please record a shorter memo.');
+            return;
+          }
+          setPendingChatMedia(blob, 'voice', 'Voice memo ready to send');
+        }, { once: true });
+        chatVoiceRecorder.start(250);
+        if (chatRecordingStatus) chatRecordingStatus.hidden = false;
+        if (chatRecordVoiceButton) {
+          chatRecordVoiceButton.classList.add('is-recording');
+          chatRecordVoiceButton.innerHTML = '<i class="fas fa-stop" aria-hidden="true"></i>';
+          chatRecordVoiceButton.setAttribute('aria-label','Stop voice recording');
+          chatRecordVoiceButton.title = 'Stop recording';
+        }
+        chatVoiceStopTimer = setTimeout(stopChatVoiceRecording, 120000);
+      } catch (error) {
+        chatVoiceStream?.getTracks().forEach(track => track.stop());
+        chatVoiceStream = null;
+        chatVoiceRecorder = null;
+        if (chatRecordingStatus) chatRecordingStatus.hidden = true;
+        alert(error.name === 'NotAllowedError'
+          ? 'SEEN needs microphone permission to record a voice memo. Allow microphone access in your browser settings and try again.'
+          : (error.message || 'The microphone could not be started.'));
+      }
+    }
+
+    chatRecordVoiceButton?.addEventListener('click', () => {
+      if (chatMediaSending) return;
+      if (chatVoiceRecorder && chatVoiceRecorder.state !== 'inactive') stopChatVoiceRecording();
+      else if (!pendingChatMedia) void startChatVoiceRecording();
+      else alert('Send or cancel the attachment preview before recording another voice memo.');
+    });
+
+    const chatPhotoLightbox = document.getElementById('chat-photo-lightbox');
+    const chatPhotoLightboxImage = document.getElementById('chat-photo-lightbox-image');
+    function closeChatPhotoLightbox() {
+      if (chatPhotoLightbox) chatPhotoLightbox.hidden = true;
+      if (chatPhotoLightboxImage) chatPhotoLightboxImage.removeAttribute('src');
+    }
+    document.getElementById('chat-photo-lightbox-close')?.addEventListener('click', closeChatPhotoLightbox);
+    chatPhotoLightbox?.addEventListener('click', event => {
+      if (event.target === chatPhotoLightbox) closeChatPhotoLightbox();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeChatPhotoLightbox();
+    });
+
     const chatComposeForm = document.getElementById('chat-compose-form');
     const chatComposeInput = chatComposeForm?.querySelector('.message-input');
     if (chatComposeForm) {
