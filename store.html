@@ -300,9 +300,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
       <div class="card-kicker">Explore + Discover</div><h3>FRONT &amp; CENTER</h3>
       <p>Use your points to boost your profile visibility across Explore + Discover. Choose how long you want to be featured — longer boosts cost more.</p>
       <div class="boost-duration-picker">
-        <div class="boost-duration-value"><strong id="boost-duration-label">30 minutes</strong><span id="boost-cost-label">125 points</span></div>
-        <input type="range" id="boost-duration-slider" min="0" max="5" step="1" value="0" aria-label="Front and Center boost duration">
-        <div class="boost-slider-labels"><span>30 min</span><span>24 hours</span></div>
+        <div class="boost-duration-value"><strong id="boost-duration-label">1 minute</strong><span id="boost-cost-label">5 points</span></div>
+        <input type="range" id="boost-duration-slider" min="1" max="1440" step="1" value="1" aria-label="Front and Center boost duration in minutes">
+        <div class="boost-slider-labels"><span>1 min</span><span>1,440 min (24 hrs)</span></div>
         <p class="boost-balance-note">Your wallet: <strong id="boost-balance-label">— points</strong></p>
         <button type="button" class="primary" id="buy-front-center">BUY BOOST WITH POINTS</button>
         <button type="button" id="get-more-boost-points" style="margin-top:8px">GET MORE POINTS</button>
@@ -686,16 +686,24 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
   }
 
 
-  const boostChoices=[{duration:30,cost:125,label:'30 minutes'},{duration:60,cost:225,label:'1 hour'},{duration:180,cost:550,label:'3 hours'},{duration:360,cost:950,label:'6 hours'},{duration:720,cost:1650,label:'12 hours'},{duration:1440,cost:2700,label:'24 hours'}];
+  function boostCostForMinutes(minutes){return Math.ceil(Number(minutes)*2700/1440);}
+  function formatBoostDuration(minutes){
+    minutes=Number(minutes);
+    if(minutes<60)return minutes+' minute'+(minutes===1?'':'s');
+    if(minutes%60===0){const hours=minutes/60;return hours+' hour'+(hours===1?'':'s');}
+    const hours=Math.floor(minutes/60),mins=minutes%60;
+    return (hours?hours+'h ':'')+mins+'m';
+  }
   function renderBoostSelection(){
     const slider=document.getElementById('boost-duration-slider');
     if(!slider)return;
-    const choice=boostChoices[Number(slider.value)]||boostChoices[0];
-    document.getElementById('boost-duration-label').textContent=choice.label;
-    document.getElementById('boost-cost-label').textContent=formatNumber(choice.cost)+' points';
+    const minutes=Math.max(1,Math.min(1440,Number(slider.value)||1));
+    const cost=boostCostForMinutes(minutes);
+    document.getElementById('boost-duration-label').textContent=formatBoostDuration(minutes);
+    document.getElementById('boost-cost-label').textContent=formatNumber(cost)+' points';
     const balance=Number(wallet&&wallet.balance||0);
     const button=document.getElementById('buy-front-center');
-    if(button&&!wallet?.activeBoost){button.disabled=balance<choice.cost;button.textContent=balance<choice.cost?'NOT ENOUGH POINTS · GET MORE':'BUY BOOST WITH POINTS';}
+    if(button&&!wallet?.activeBoost){button.disabled=balance<cost;button.textContent=balance<cost?'NOT ENOUGH POINTS · GET MORE':'BUY BOOST WITH POINTS';}
   }
   document.getElementById('boost-duration-slider')?.addEventListener('input',renderBoostSelection);
   document.getElementById('get-more-boost-points')?.addEventListener('click',()=>{
@@ -703,10 +711,11 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     document.getElementById('buy-points')?.scrollIntoView({behavior:'smooth',block:'start'});
   });
   document.getElementById('buy-front-center')?.addEventListener('click',async()=>{
-    const choice=boostChoices[Number(document.getElementById('boost-duration-slider')?.value)||0];
+    const duration=Math.max(1,Math.min(1440,Number(document.getElementById('boost-duration-slider')?.value)||1));
+    const cost=boostCostForMinutes(duration);
     if(!window.SEEN_API||!SEEN_API.getToken()){notify('Sign in to buy a Front & Center boost.');window.location.href='index.html';return;}
-    if(Number(wallet&&wallet.balance||0)<choice.cost){
-      notify('You need '+formatNumber(choice.cost)+' points. Opening the Buy Points store.');
+    if(Number(wallet&&wallet.balance||0)<cost){
+      notify('You need '+formatNumber(cost)+' points. Opening the Buy Points store.');
       document.querySelector('[data-panel="buy-points"]')?.click();
       document.getElementById('buy-points')?.scrollIntoView({behavior:'smooth',block:'start'});
       return;
@@ -714,7 +723,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     const button=document.getElementById('buy-front-center');
     button.disabled=true;button.textContent='ACTIVATING BOOST…';
     try{
-      const result=await SEEN_API.startFrontAndCenter(choice.duration);
+      const result=await SEEN_API.startFrontAndCenter(duration);
       notify(result.freeSpotlightUsed?'Your free 30-minute Spotlight is active.':'Front & Center is active on Explore and Discover.');
       await refreshWallet();
     }catch(error){
