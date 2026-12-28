@@ -29,6 +29,15 @@ function shuffled(values) {
 const boostOptions = new Map([
   [30,125], [60,225], [180,550], [360,950], [720,1650], [1440,2700]
 ]);
+const dailyLoginRewardTrack = [
+  { day:1, points:15, rewinds:0, spotlightMinutes:0, title:'15 points' },
+  { day:2, points:5, rewinds:0, spotlightMinutes:0, title:'5 points' },
+  { day:3, points:5, rewinds:5, spotlightMinutes:0, title:'5 free Rewinds + 5 points' },
+  { day:4, points:0, rewinds:10, spotlightMinutes:0, title:'10 free Rewinds' },
+  { day:5, points:0, rewinds:0, spotlightMinutes:30, title:'30-minute free Spotlight' },
+  { day:6, points:5, rewinds:0, spotlightMinutes:0, title:'5 points' },
+  { day:7, points:25, rewinds:0, spotlightMinutes:0, title:'25 points' }
+];
 
 router.get('/wallet', async (req, res) => {
   const wallet = await withTransaction(async client => {
@@ -47,6 +56,27 @@ router.get('/wallet', async (req, res) => {
       [req.user.id,'daily-checkin:'+today,'profile-bio-complete','profile-interests-complete']
     );
     const claimed = new Set(keys.rows.map(row => row.idempotency_key));
+    const loginResult = await client.query(
+      'SELECT streak_day,last_claim_date::text AS last_claim_date FROM user_daily_login_rewards WHERE user_id=$1',
+      [req.user.id]
+    );
+    const loginRow = loginResult.rows[0] || {streak_day:0,last_claim_date:null};
+    const lastClaimDate = loginRow.last_claim_date ? String(loginRow.last_claim_date).slice(0,10) : null;
+    const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+    const claimedToday = lastClaimDate === today;
+    const continuedStreak = lastClaimDate === yesterday;
+    const streakDay = Number(loginRow.streak_day || 0);
+    const claimableDay = claimedToday ? null : (continuedStreak ? (streakDay % 7) + 1 : 1);
+    const completedDays = claimedToday ? streakDay : (continuedStreak && streakDay < 7 ? streakDay : 0);
+    const inventoryResult = await client.query(
+      'SELECT reward_type,quantity FROM user_reward_inventory WHERE user_id=$1',
+      [req.user.id]
+    );
+    const rewardInventory = {freeRewinds:0,freeSpotlights30:0};
+    inventoryResult.rows.forEach(row => {
+      if (row.reward_type === 'free_rewind') rewardInventory.freeRewinds = Number(row.quantity);
+      if (row.reward_type === 'free_spotlight_30') rewardInventory.freeSpotlights30 = Number(row.quantity);
+    });
     const membershipResult = await client.query(
       `SELECT plan,status,current_period_end,
               (status='active' AND (current_period_end IS NULL OR current_period_end>NOW())) AS active
@@ -78,6 +108,16 @@ router.get('/wallet', async (req, res) => {
         unlimited:membershipActive
       },
       lifetimeEarned: Number(balance.lifetime_earned),
+      dailyLogin: {
+        today,
+        claimedToday,
+        streakDay,
+        completedDays,
+        claimableDay,
+        lastClaimDate,
+        rewards: dailyLoginRewardTrack
+      },
+      rewardInventory,
       transactions: transactions.rows.map(row => ({
         id: row.id, amount: row.amount, category: row.category,
         description: row.description, createdAt: row.created_at
@@ -94,6 +134,74 @@ router.get('/wallet', async (req, res) => {
     };
   });
   return res.json({ wallet });
+});
+
+router.post('/login-rewards/claim', async (req,res) => {
+  const claim = await withTransaction(async client => {
+    await ensureWallet(client,req.user.id);
+    await client.query(
+      'INSERT INTO user_daily_login_rewards (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING',
+      [req.user.id]
+    );
+    const stateResult = await client.query(
+      'SELECT streak_day,last_claim_date::text AS last_claim_date FROM user_daily_login_rewards WHERE user_id=$1 FOR UPDATE',
+      [req.user.id]
+    );
+    const state = stateResult.rows[0];
+    const today = new Date().toISOString().slice(0,10);
+    const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+    const lastClaimDate = state.last_claim_date ? String(state.last_claim_date).slice(0,10) : null;
+    if (lastClaimDate === today) return {alreadyClaimed:true};
+    const day = lastClaimDate === yesterday ? (Number(state.streak_day)%7)+1 : 1;
+    const reward = dailyLoginRewardTrack[day-1];
+    if (!reward) throw new Error('The daily login reward is not configured.');
+
+    const recorded = await client.query(
+      'INSERT INTO user_daily_login_reward_claims (id,user_id,claim_date,day_number,reward) VALUES ($1,$2,$3,$4,$5::jsonb) ON CONFLICT (user_id,claim_date) DO NOTHING RETURNING id',
+      [newId(),req.user.id,today,day,JSON.stringify(reward)]
+    );
+    if (!recorded.rowCount) return {alreadyClaimed:true};
+
+    let balance = Number((await ensureWallet(client,req.user.id)).balance);
+    if (reward.points > 0) {
+      const credited = await creditPoints(
+        client,req.user.id,reward.points,'daily_login_reward',
+        'Daily login reward · Day '+day,
+        'daily-login:'+today,{day,rewinds:reward.rewinds,spotlightMinutes:reward.spotlightMinutes}
+      );
+      balance = Number(credited.wallet.balance);
+    }
+    if (reward.rewinds > 0) {
+      await client.query(
+        `INSERT INTO user_reward_inventory (user_id,reward_type,quantity)
+         VALUES ($1,'free_rewind',$2)
+         ON CONFLICT (user_id,reward_type)
+         DO UPDATE SET quantity=user_reward_inventory.quantity+EXCLUDED.quantity,updated_at=NOW()`,
+        [req.user.id,reward.rewinds]
+      );
+    }
+    if (reward.spotlightMinutes > 0) {
+      await client.query(
+        `INSERT INTO user_reward_inventory (user_id,reward_type,quantity)
+         VALUES ($1,'free_spotlight_30',$2)
+         ON CONFLICT (user_id,reward_type)
+         DO UPDATE SET quantity=user_reward_inventory.quantity+EXCLUDED.quantity,updated_at=NOW()`,
+        [req.user.id,1]
+      );
+    }
+    await client.query(
+      'UPDATE user_daily_login_rewards SET streak_day=$2,last_claim_date=$3,updated_at=NOW() WHERE user_id=$1',
+      [req.user.id,day,today]
+    );
+    return {
+      claimed:true,day,pointsAwarded:reward.points,
+      freeRewindsAwarded:reward.rewinds,
+      freeSpotlightMinutesAwarded:reward.spotlightMinutes,
+      reward:reward.title,balance
+    };
+  });
+  if (claim.alreadyClaimed) return res.status(409).json({error:'You have already claimed today’s login reward.'});
+  return res.status(201).json(claim);
 });
 
 router.post('/ai-debit', async (req,res) => {
@@ -114,17 +222,12 @@ router.post('/ai-debit', async (req,res) => {
 });
 
 router.post('/claim', async (req, res) => {
-  const parsed = z.object({ kind: z.enum(['daily','bio','interests']) }).strict().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Choose a valid points reward.' });
+  const parsed = z.object({ kind: z.enum(['bio','interests']) }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Daily points are now claimed through the Daily Login Rewards track. Choose a valid profile reward.' });
 
   const claim = await withTransaction(async client => {
     let amount, category, description, key;
-    if (parsed.data.kind === 'daily') {
-      amount = 10;
-      category = 'daily_checkin';
-      description = 'Daily check-in';
-      key = 'daily-checkin:' + new Date().toISOString().slice(0,10);
-    } else {
+    {
       const result = await client.query(
         'SELECT bio,interests FROM profiles WHERE user_id=$1 FOR UPDATE',
         [req.user.id]
@@ -309,15 +412,38 @@ router.post('/rewind', async (req, res) => {
     const action = latest.rows[0];
     if (action.action !== 'nope') return { error:'Rewind only works on your most recent NOPE.' };
 
-    const debit = await debitPoints(
-      client,req.user.id,100,'rewind','Rewound your last NOPE','rewind:'+action.id,
-      {page:action.page,profileId:action.profile_id}
+    const inventory = await client.query(
+      "SELECT quantity FROM user_reward_inventory WHERE user_id=$1 AND reward_type='free_rewind' FOR UPDATE",
+      [req.user.id]
     );
-    if (debit.insufficient) return { insufficient:true,balance:Number(debit.wallet.balance) };
+    const freeRewinds = Number(inventory.rows[0]?.quantity || 0);
+    let balance;
+    let freeRewindUsed = false;
+    let freeRewindsRemaining = freeRewinds;
+    if (freeRewinds > 0) {
+      const consumed = await client.query(
+        "UPDATE user_reward_inventory SET quantity=quantity-1,updated_at=NOW() WHERE user_id=$1 AND reward_type='free_rewind' AND quantity>0 RETURNING quantity",
+        [req.user.id]
+      );
+      if (consumed.rowCount) {
+        freeRewindUsed = true;
+        freeRewindsRemaining = Number(consumed.rows[0].quantity);
+        balance = Number((await ensureWallet(client,req.user.id)).balance);
+      }
+    }
+    if (!freeRewindUsed) {
+      const debit = await debitPoints(
+        client,req.user.id,100,'rewind','Rewound your last NOPE','rewind:'+action.id,
+        {page:action.page,profileId:action.profile_id}
+      );
+      if (debit.insufficient) return { insufficient:true,balance:Number(debit.wallet.balance) };
+      balance = Number(debit.wallet.balance);
+    }
     await client.query('UPDATE point_discovery_actions SET reversed_at=NOW() WHERE id=$1',[action.id]);
     return {
       action:{id:action.id,page:action.page,profileId:action.profile_id},
-      balance:Number(debit.wallet.balance)
+      balance,freeRewindUsed,freeRewindsRemaining,
+      pointsCharged:freeRewindUsed?0:100
     };
   });
   if (result.error) return res.status(409).json({ error:result.error });
