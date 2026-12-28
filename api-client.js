@@ -795,7 +795,7 @@
       float reach = mix(100.0, 28.0, h);
       float below = cardShape(vec2(s.x * (1.0 - 0.12 * (1.0 - h)), s.y - n * n * 120.0));
       float flame = exp(-max(below, 0.0) / (reach * 0.3))
-                  * smoothstep(0.3, 0.72, n) * smoothstep(-8.0, 6.0, d);
+                  * smoothstep(0.3, 0.72, n) * smoothstep(3.0, 17.0, d);
       float wisp = pow(1.0 - abs(noise(vec2(s.x * 0.06, s.y * 0.022 - u_time * 2.6)) * 2.0 - 1.0), 5.0);
       float t = flame * (0.75 + wisp * 0.8);
 
