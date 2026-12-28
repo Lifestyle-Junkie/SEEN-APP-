@@ -254,17 +254,25 @@
                   0 0 24px rgba(124,58,237,0.12);
     }
     #main-card[hidden] { display:none !important; }
-        #main-card.is-front-and-center{border:2px solid #ffe2a0;box-shadow:0 0 9px #ffb34c,0 0 22px rgba(239,68,24,.75),0 20px 48px rgba(0,0,0,.42);position:relative}
-    #main-card.is-front-and-center::before{content:"";position:absolute;inset:-9px;pointer-events:none;border-radius:inherit;z-index:3;background:
-      radial-gradient(ellipse 13px 28px at 7% 0%,#fff3b0 0 10%,#ff8a29 40%,transparent 75%),
-      radial-gradient(ellipse 10px 24px at 23% 0%,#ffe9a0 0 10%,#ff4c20 40%,transparent 75%),
-      radial-gradient(ellipse 15px 32px at 42% 0%,#fff0b2 0 10%,#ff7626 40%,transparent 75%),
-      radial-gradient(ellipse 11px 26px at 61% 0%,#ffe7a0 0 10%,#ef391b 40%,transparent 75%),
-      radial-gradient(ellipse 14px 30px at 80% 0%,#fff1ae 0 10%,#ff7224 40%,transparent 75%),
-      radial-gradient(ellipse 12px 27px at 97% 0%,#ffe8a0 0 10%,#f0441c 40%,transparent 75%);
-      mix-blend-mode:screen;filter:blur(1px);animation:seenDiscoverFlames .45s ease-in-out infinite alternate}
-    #main-card.is-front-and-center .animate-mythic{background:linear-gradient(135deg,#fff0b8,#ff9e39,#f0441c,#ffdd91)!important;filter:drop-shadow(0 0 7px rgba(255,107,25,.9))}
-    @keyframes seenDiscoverFlames{from{transform:translateY(2px) scaleY(.9) skewX(-2deg);filter:blur(1px) brightness(1)}to{transform:translateY(-4px) scaleY(1.16) skewX(3deg);filter:blur(1.6px) brightness(1.45)}}
+    #main-card.is-front-and-center{position:relative;overflow:visible!important;border:2px solid #ffe2a0;box-shadow:0 0 9px #ffb34c,0 0 22px rgba(239,68,24,.75),0 20px 48px rgba(0,0,0,.42)}
+
+    .seen-profile-fire-layer{position:absolute;inset:0;z-index:80;pointer-events:none;overflow:visible;border-radius:inherit;opacity:0;filter:drop-shadow(0 0 5px rgba(255,104,24,.85));transition:opacity .28s ease}
+    .seen-profile-fire-layer:before{content:"";position:absolute;inset:-7px;z-index:0;border:1px solid rgba(255,205,118,.88);border-radius:inherit;box-shadow:0 0 8px #ffb34c,0 0 20px rgba(255,75,24,.78),0 0 34px rgba(255,119,36,.48);opacity:.88;animation:seenProfileFireGlow .62s ease-in-out infinite alternate}
+    .seen-profile-fire-rail{position:absolute;pointer-events:none;z-index:1}
+    .seen-profile-fire-lane{position:absolute;inset:0;overflow:visible}
+    .seen-profile-fire-rail.seen-fire-top,.seen-profile-fire-rail.seen-fire-bottom{left:-18px;width:calc(100% + 36px);height:68px}
+    .seen-profile-fire-rail.seen-fire-top{top:-34px;transform:rotate(180deg)}
+    .seen-profile-fire-rail.seen-fire-bottom{bottom:-34px}
+    .seen-profile-fire-rail.seen-fire-left,.seen-profile-fire-rail.seen-fire-right{top:-18px;width:68px;height:calc(100% + 36px)}
+    .seen-profile-fire-rail.seen-fire-left{left:-34px}
+    .seen-profile-fire-rail.seen-fire-right{right:-34px}
+    .seen-profile-fire-ball{position:absolute;bottom:0;left:calc((100% - 20px)*var(--seen-fire-x));width:20px;height:20px;background:radial-gradient(closest-side,#fff,#f50,#f00,#f300);border-radius:0 100%;translate:-7px 0;transform-origin:50% 100%;opacity:0;filter:drop-shadow(0 0 4px rgba(255,105,16,.9));mix-blend-mode:screen}
+    .is-front-and-center>.seen-profile-fire-layer{opacity:1}
+    .is-front-and-center>.seen-profile-fire-layer .seen-profile-fire-ball{animation:seenProfileFireWee 2s var(--seen-fire-launch) infinite linear,seenProfileFireBf 1.756s var(--seen-fire-sway) ease-in-out infinite}
+    @keyframes seenProfileFireWee{from{scale:0;opacity:0}5%{opacity:1}15%{scale:1}to{left:calc(var(--seen-fire-end-x) - 10px);bottom:calc(100% - 20px);scale:0;rotate:180deg}}
+    @keyframes seenProfileFireBf{50%{translate:7px 0}}
+    @keyframes seenProfileFireGlow{from{filter:brightness(.92);opacity:.72}to{filter:brightness(1.3);opacity:1}}
+    @media(prefers-reduced-motion:reduce){.is-front-and-center>.seen-profile-fire-layer:before{animation:none}.is-front-and-center>.seen-profile-fire-layer .seen-profile-fire-ball{animation:none;opacity:.78;scale:.72}}
     .swipe-card-surface {
       background: linear-gradient(155deg, rgba(27,23,42,0.48), rgba(6,6,12,0.76)) !important;
       border: 1px solid rgba(255,255,255,0.17);
@@ -1145,6 +1153,33 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
   }
 
+
+  function ensureSeenProfileFireLayer(target) {
+    if (!target || target.querySelector('.seen-profile-fire-layer')) return;
+    const layer = document.createElement('div');
+    layer.className = 'seen-profile-fire-layer';
+    layer.setAttribute('aria-hidden','true');
+    ['bottom','top','left','right'].forEach(edge => {
+      const rail = document.createElement('div');
+      rail.className = 'seen-profile-fire-rail seen-fire-' + edge;
+      const lane = document.createElement('div');
+      lane.className = 'seen-profile-fire-lane';
+      for (let index = 0; index < 20; index++) {
+        const n = Math.random();
+        const ball = document.createElement('span');
+        ball.className = 'seen-profile-fire-ball';
+        ball.style.setProperty('--seen-fire-x',String((n * 32.02135) % 1));
+        ball.style.setProperty('--seen-fire-end-x',(50 + 25 * ((((n * 32.02135) % 1) * 2) - 1)) + '%');
+        ball.style.setProperty('--seen-fire-launch',(-n * 2) + 's');
+        ball.style.setProperty('--seen-fire-sway',(-(((n * 6) % 1) * 1.232)) + 's');
+        lane.appendChild(ball);
+      }
+      rail.appendChild(lane);
+      layer.appendChild(rail);
+    });
+    target.appendChild(layer);
+  }
+
   function hasActiveFrontAndCenter(boost) {
     return Boolean(boost && boost.endsAt && new Date(boost.endsAt).getTime() > Date.now());
   }
@@ -1159,6 +1194,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       return;
     }
     card.hidden = false;
+    if (hasActiveFrontAndCenter(profile.activeBoost)) ensureSeenProfileFireLayer(card);
     card.classList.toggle('is-front-and-center',hasActiveFrontAndCenter(profile.activeBoost));
     emptyDeck.hidden = true;
     resetCardPanels();
@@ -1178,7 +1214,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
   window.setInterval(() => {
     if (currentProfile) {
-      card.classList.toggle('is-front-and-center',hasActiveFrontAndCenter(currentProfile.activeBoost));
+      const boostActive = hasActiveFrontAndCenter(currentProfile.activeBoost);
+      if (boostActive) ensureSeenProfileFireLayer(card);
+      card.classList.toggle('is-front-and-center',boostActive);
     }
   }, 15000);
 
