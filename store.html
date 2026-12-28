@@ -71,8 +71,6 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .seen-stage-caption{position:absolute;bottom:8px;left:0;right:0;display:flex;flex-direction:column;gap:2px;text-align:center;pointer-events:none}
 .seen-stage-caption span{font-size:8px;letter-spacing:1.8px;font-weight:900;color:#cdbdff}
 .seen-stage-caption small{font-size:7px;letter-spacing:1.2px;color:#7f7695}
-.seen-stage-controls{position:absolute;right:8px;bottom:17px;display:flex;gap:6px}
-.seen-stage-controls button{width:31px;height:31px;min-height:31px!important;padding:0;border:1px solid rgba(196,181,253,.3);border-radius:50%;background:rgba(17,13,27,.72);color:#e9ddff;font-size:17px;line-height:1}
 .login-pass-progress-row{margin:0 1px 12px}
 .login-pass-progress-copy{display:flex;justify-content:space-between;gap:10px;margin:5px 1px 7px;font-size:9px;font-weight:900;letter-spacing:1px;color:#c8c0d8}
 .login-pass-progress{height:7px;border-radius:99px;background:rgba(255,255,255,.11);overflow:hidden}
@@ -272,11 +270,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
             </div>
           </div>
         </div>
-        <div class="seen-stage-caption"><span>YOUR SEEN CARD</span><small>DRAG TO SPIN 360°</small></div>
-        <div class="seen-stage-controls" aria-label="Rotate profile card">
-          <button type="button" id="seen-card-rotate-left" aria-label="Rotate card left">↶</button>
-          <button type="button" id="seen-card-rotate-right" aria-label="Rotate card right">↷</button>
-        </div>
+        <div class="seen-stage-caption"><span>YOUR SEEN CARD</span></div>
       </div>
       <div class="login-pass-progress-row">
         <div class="login-pass-progress-copy"><span>DAILY STREAK</span><strong id="login-pass-progress-label">0 / 7 DAYS</strong></div>
@@ -458,14 +452,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
   function initSeenProfileCardSpin(){
     const stage=document.getElementById('seen-avatar-stage');
     const card=document.getElementById('seen-profile-card-3d');
-    const left=document.getElementById('seen-card-rotate-left');
-    const right=document.getElementById('seen-card-rotate-right');
     if(!stage||!card)return;
     let rotation=0,startX=0,startRotation=0,pointerId=null,dragged=false;
     const paint=()=>{card.style.setProperty('--card-rotate',rotation+'deg');};
-    const rotateBy=amount=>{rotation+=amount;paint();};
-    left?.addEventListener('click',()=>rotateBy(-45));
-    right?.addEventListener('click',()=>rotateBy(45));
     stage.addEventListener('pointerdown',event=>{
       if(event.target.closest('button'))return;
       pointerId=event.pointerId;startX=event.clientX;startRotation=rotation;dragged=false;
