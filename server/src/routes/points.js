@@ -536,7 +536,7 @@ router.post('/boost', async (req, res) => {
     }
 
     const inserted = await client.query(
-      "INSERT INTO point_boosts (id,user_id,duration_minutes,points_spent,starts_at,ends_at) VALUES ($1,$2,$3,$4,NOW(),NOW()+($3 * INTERVAL '1 minute')) RETURNING id,duration_minutes,points_spent,starts_at,ends_at",
+      "INSERT INTO point_boosts (id,user_id,duration_minutes,points_spent,starts_at,ends_at) VALUES ($1,$2,$3::integer,$4,NOW(),NOW()+($3::double precision * INTERVAL '1 minute')) RETURNING id,duration_minutes,points_spent,starts_at,ends_at",
       [boostId,req.user.id,durationMinutes,pointsSpent]
     );
     const row = inserted.rows[0];
