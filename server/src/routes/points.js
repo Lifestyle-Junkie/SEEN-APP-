@@ -26,9 +26,27 @@ function shuffled(values) {
   return result;
 }
 
-const boostOptions = new Map([
-  [30,125], [60,225], [180,550], [360,950], [720,1650], [1440,2700]
-]);
+const boostPricePoints = [
+  {minutes:1,points:10},
+  {minutes:30,points:300},
+  {minutes:60,points:550},
+  {minutes:180,points:1200},
+  {minutes:360,points:2000},
+  {minutes:720,points:3500},
+  {minutes:1440,points:6000}
+];
+
+function boostCostForMinutes(durationMinutes) {
+  const duration = Math.max(1,Math.min(1440,Number(durationMinutes)||1));
+  for (let index=1; index<boostPricePoints.length; index++) {
+    const upper=boostPricePoints[index],lower=boostPricePoints[index-1];
+    if (duration<=upper.minutes) {
+      const progress=(duration-lower.minutes)/(upper.minutes-lower.minutes);
+      return Math.ceil(lower.points+progress*(upper.points-lower.points));
+    }
+  }
+  return 6000;
+}
 const dailyLoginRewardTrack = [
   { day:1, points:15, rewinds:0, spotlightMinutes:0, title:'15 points' },
   { day:2, points:5, rewinds:0, spotlightMinutes:0, title:'5 points' },
@@ -465,12 +483,12 @@ router.post('/rewind', async (req, res) => {
 });
 
 router.post('/boost', async (req, res) => {
-  const parsed = z.object({ durationMinutes:z.number().int() }).strict().safeParse(req.body);
-  if (!parsed.success || !boostOptions.has(parsed.data.durationMinutes)) {
-    return res.status(400).json({ error:'Choose one of the available Front & Center durations.' });
+  const parsed = z.object({ durationMinutes:z.number().int().min(1).max(1440) }).strict().safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error:'Choose a Front & Center duration between 1 and 1,440 minutes.' });
   }
   const durationMinutes = parsed.data.durationMinutes;
-  const price = boostOptions.get(durationMinutes);
+  const price = boostCostForMinutes(durationMinutes);
 
   if (process.env.SEEN_LIVE_DISCOVERY_FEEDS !== 'true') {
     return res.status(503).json({
