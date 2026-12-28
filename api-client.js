@@ -236,6 +236,12 @@
     logout: () => request('/api/auth/logout', { method: 'POST' }),
     terminateAccount: () => request('/api/auth/account', { method: 'DELETE' }),
     getProfiles: params => request('/api/profiles' + (params ? '?' + new URLSearchParams(params) : '')),
+    getProfileBoosts: userIds => {
+      const ids = (Array.isArray(userIds) ? userIds : []).filter(Boolean).map(String).slice(0,100);
+      return ids.length
+        ? request('/api/profiles/boosts?ids=' + encodeURIComponent(ids.join(',')))
+        : Promise.resolve({boosts:[]});
+    },
     getMyProfile: () => request('/api/profiles/me'),
     getMyProfilePhotos: () => request('/api/profiles/me/photos'),
     uploadProfilePhoto: blob => request('/api/profiles/me/photos/upload',{method:'POST',headers:{'Content-Type':blob.type},body:blob}),
