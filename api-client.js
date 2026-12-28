@@ -761,6 +761,7 @@
     uniform float u_radius;
     uniform float u_dpr;
     uniform float u_time;
+    uniform float u_discoverMode;
 
     float hash(vec2 p) {
       p = fract(p * vec2(123.34, 456.21));
@@ -796,18 +797,20 @@
       // Wavy, rising flames: tallest and widest near the bottom.
       vec2 w = vec2(fbm(p * 0.018 + vec2(0.0, -u_time * 0.9)),
                     fbm(p * 0.018 + vec2(4.0, -u_time * 1.2))) - 0.47;
-      vec2 s = p + w * vec2(70.0, 40.0);
+      // Discover uses a shorter flame envelope to keep the member photo readable.
+      vec2 s = p + w * vec2(70.0, 40.0) * mix(1.0, 0.78, u_discoverMode);
       float n = fbm(vec2(s.x * 0.04, s.y * 0.016 - u_time * 2.0));
-      float reach = mix(100.0, 28.0, h);
+      float reach = mix(100.0, 28.0, h) * mix(1.0, 0.65, u_discoverMode);
       float below = cardShape(vec2(s.x * (1.0 - 0.12 * (1.0 - h)), s.y - n * n * 120.0));
       float flame = exp(-max(below, 0.0) / (reach * 0.3))
-                  * smoothstep(0.3, 0.72, n) * smoothstep(3.0, 17.0, d);
+                  * smoothstep(0.3, 0.72, n) * smoothstep(3.0, 17.0, d) * mix(1.0, 0.72, u_discoverMode);
       float wisp = pow(1.0 - abs(noise(vec2(s.x * 0.06, s.y * 0.022 - u_time * 2.6)) * 2.0 - 1.0), 5.0);
       float t = flame * (0.75 + wisp * 0.8);
 
       // Pool of fire under the card.
       t += exp(-abs(p.y + u_halfSize.y + 8.0) * 0.09)
-         * exp(-abs(p.x) / (u_halfSize.x * 1.3)) * (0.4 + n) * 0.8;
+         * exp(-abs(p.x) / (u_halfSize.x * 1.3)) * (0.4 + n) * 0.8
+         * mix(1.0, 0.65, u_discoverMode);
 
       vec3 col = vec3(1.0, 0.28, 0.02) * smoothstep(0.0, 0.45, t);
       col = mix(col, vec3(1.0, 0.66, 0.1), smoothstep(0.4, 0.75, t));
@@ -815,8 +818,8 @@
 
       // Glowing card edge.
       float e = d + w.x * 9.0;
-      col += vec3(1.0, 0.75, 0.3) * exp(-abs(e) * 0.45)
-           + vec3(1.0, 0.35, 0.05) * exp(-abs(e) * 0.08) * 0.55;
+      col += vec3(1.0, 0.75, 0.3) * exp(-abs(e) * 0.45) * mix(1.0, 0.82, u_discoverMode)
+           + vec3(1.0, 0.35, 0.05) * exp(-abs(e) * 0.08) * 0.55 * mix(1.0, 0.38, u_discoverMode);
 
       // Floating embers.
       for (int i = 0; i < 3; i++) {
@@ -828,7 +831,7 @@
         float ember = (1.0 - smoothstep(0.2, 2.2, length(o * vec2(1.0, 0.45))))
              * step(0.78, r) * exp(-max(d, 0.0) * 0.012) * (1.0 - smoothstep(0.0, 12.0, d))
              * (0.6 + 0.4 * sin(u_time * 7.0 + r * 40.0));
-        col += vec3(1.0, 0.55, 0.15) * ember;
+        col += vec3(1.0, 0.55, 0.15) * ember * mix(1.0, 0.42, u_discoverMode);
       }
 
       col = min(col, 1.0);
@@ -896,7 +899,8 @@
           mid:gl.getUniformLocation(program,'u_mid'),
           radius:gl.getUniformLocation(program,'u_radius'),
           dpr:gl.getUniformLocation(program,'u_dpr'),
-          time:gl.getUniformLocation(program,'u_time')
+          time:gl.getUniformLocation(program,'u_time'),
+          discoverMode:gl.getUniformLocation(program,'u_discoverMode')
         },
         width:0,height:0,dpr:1,cssWidth:0,cssHeight:0,radius:18,
         resizeObserver:null
@@ -966,6 +970,7 @@
     gl.uniform1f(u.radius,renderer.radius);
     gl.uniform1f(u.dpr,renderer.dpr);
     gl.uniform1f(u.time,time);
+    gl.uniform1f(u.discoverMode,renderer.target.matches('#main-card.is-front-and-center')?1.0:0.0);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   }
 
