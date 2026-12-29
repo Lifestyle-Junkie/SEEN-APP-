@@ -1356,7 +1356,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         const memberBadge = document.createElement('span');
         memberBadge.className = 'presence-badge';
         memberBadge.dataset.status = 'offline';
-        memberBadge.textContent = 'SEEN member';
+        memberBadge.textContent = 'Offline';
+        memberBadge.title = 'Currently offline';
         const shade = document.createElement('div');
         shade.className = 'card-fade';
         const info = document.createElement('div');
@@ -1429,7 +1430,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           const badge = card.querySelector('.presence-badge');
           if (badge) {
             badge.dataset.status = status;
-            badge.textContent = status === 'online' ? 'Online now' : status === 'recent' ? 'Recently online' : 'SEEN member';
+            badge.textContent = status === 'online' ? 'Online now' : status === 'recent' ? 'Recently online' : 'Offline';
             badge.title = status === 'online' ? 'Active on SEEN now' : status === 'recent' ? 'Active on SEEN within the last 24 hours' : 'Currently offline';
           }
         });
