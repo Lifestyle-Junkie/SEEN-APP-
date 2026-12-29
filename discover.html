@@ -695,6 +695,34 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       .swipe-rating-pill{-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important}
     }
 
+
+/* Independent Galaxy rail: no dependency on arrow buttons or footer pill. */
+.discover-galaxy-rail{
+  position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom,0px) + 8px);
+  height:90px;z-index:2;pointer-events:none;overflow:visible;
+}
+.discover-galaxy-rail[hidden]{display:none!important}
+.discover-galaxy-rail-soft,.discover-galaxy-rail-core{
+  position:absolute;left:50%;top:0;width:calc(100vw - 24px);height:90px;
+  border-radius:50%;transform:translateX(-50%);pointer-events:none;
+}
+.discover-galaxy-rail-soft{
+  border-bottom:11px solid rgba(135,91,255,.32);filter:blur(11px);opacity:.95;
+  box-shadow:0 10px 28px rgba(111,74,255,.42),0 13px 45px rgba(94,52,220,.28);
+}
+.discover-galaxy-rail-core{
+  border-bottom:2px solid rgba(206,190,255,.96);
+  filter:drop-shadow(0 0 5px rgba(189,156,255,.92));
+  box-shadow:0 7px 12px rgba(155,110,255,.58),0 10px 28px rgba(111,74,255,.45),0 13px 44px rgba(94,52,220,.3);
+  animation:seenCarouselRailPulse 4.8s ease-in-out infinite;
+}
+@keyframes seenCarouselRailPulse{
+  0%,100%{opacity:.76;filter:brightness(.92) drop-shadow(0 0 4px rgba(189,156,255,.65))}
+  50%{opacity:1;filter:brightness(1.26) drop-shadow(0 0 9px rgba(189,156,255,1))}
+}
+@media(prefers-reduced-motion:reduce){.discover-galaxy-rail-core{animation:none}}
+@media(max-width:380px){.discover-galaxy-rail{bottom:calc(76px + env(safe-area-inset-bottom,0px) + 4px)}}
+
 /* Premium member carousel + Recently Viewed */
 .app-header{height:88px!important;z-index:2200}
 .discover-mode-tabs{position:absolute;top:calc(91px + env(safe-area-inset-top,0px));left:18px;right:18px;z-index:2100;display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:4px;max-width:430px;height:44px;margin:0 auto;padding:4px;border:1px solid rgba(196,181,253,.2);border-radius:999px;background:rgba(25,22,34,.84);box-shadow:inset 0 1px rgba(255,255,255,.06);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
@@ -809,7 +837,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
   </style>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=discover-card-actions-reviews-polish-v4-20261229"></script>
+<script src="api-client.js?v=discover-independent-galaxy-rail-v5-20261229"></script>
 <script>
 (function(){
   const pill=document.getElementById('guest-points-pill');
@@ -932,6 +960,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   <div class="recently-viewed-grid" id="recently-viewed-grid" aria-live="polite"><div class="profile-viewers-empty">Loading your recent profile views…</div></div>
   <p class="recently-viewed-message" id="recently-viewed-message" role="status" aria-live="polite"></p>
 </section>
+<div class="discover-galaxy-rail" id="discover-galaxy-rail" aria-hidden="true">
+  <span class="discover-galaxy-rail-soft"></span>
+  <span class="discover-galaxy-rail-core"></span>
+</div>
 <div id="discover-toast" role="status" aria-live="polite"></div>
 
 <div id="review-photo-lightbox" class="review-photo-lightbox" role="dialog" aria-modal="true" aria-label="Expanded review photo" hidden>
@@ -1029,6 +1061,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   const modeRecentButton=document.getElementById('discover-mode-recent');
   const modeNearbyButton=document.getElementById('discover-mode-nearby');
   const discoverIntro=document.getElementById('discover-intro');
+  const galaxyRail=document.getElementById('discover-galaxy-rail');
   const recentlyViewedPanel=document.getElementById('recently-viewed-panel');
   const recentlyViewedGrid=document.getElementById('recently-viewed-grid');
   const recentlyViewedCount=document.getElementById('recently-viewed-count');
@@ -1331,6 +1364,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   function renderCarouselNeighbors(){
     renderSideCard(previousSideCard,currentIndex>0?profiles[currentIndex-1]:null);
     renderSideCard(nextSideCard,currentIndex<profiles.length-1?profiles[currentIndex+1]:null);
+    if(galaxyRail)galaxyRail.hidden=activeDiscoverMode!=='discover'||!profiles.length;
     if(carouselProgress){carouselProgress.innerHTML='';const total=Math.min(profiles.length,7);const start=Math.max(0,Math.min(currentIndex-3,profiles.length-total));for(let i=0;i<total;i++){const dot=document.createElement('span');dot.className='discover-carousel-dot'+(start+i===currentIndex?' is-active':'');carouselProgress.appendChild(dot);}}
     if(carouselNextButton)carouselNextButton.disabled=currentIndex>=profiles.length-1||!profiles.length;
     if(carouselPrevButton)carouselPrevButton.disabled=!window.SEEN_API||!SEEN_API.getToken();
@@ -1622,6 +1656,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   function setDiscoverMode(mode){
     activeDiscoverMode=mode;const isDiscover=mode==='discover',isRecent=mode==='recent';
     if(discoverIntro)discoverIntro.hidden=!isDiscover;
+    if(galaxyRail)galaxyRail.hidden=!isDiscover||!profiles.length;
     const container=document.getElementById('card-container');if(container)container.hidden=!isDiscover;
     if(carouselFooter)carouselFooter.hidden=!isDiscover||!profiles.length;
     if(recentlyViewedPanel)recentlyViewedPanel.hidden=!isRecent;
