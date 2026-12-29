@@ -592,45 +592,31 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       .profile-modal{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
     }
 
-/* SEEN animated card frame: animated gradient stays clipped to the border shape. */
+/* SEEN Explore cards: animate the border background itself.
+   The card surface covers the center, leaving the moving gradient visible
+   only as a clean 2px frame. This avoids Safari mask/clip animation issues. */
 @keyframes seenCardBorderFlow{
   0%{background-position:0% 50%}
   100%{background-position:100% 50%}
 }
 .card-item,.card-item.is-front-and-center{
-  padding:2px!important;background:transparent!important;
+  position:relative!important;box-sizing:border-box!important;
+  padding:2px!important;border-radius:22px!important;
   overflow:hidden!important;isolation:isolate!important;
-  border-radius:22px!important;position:relative!important;
+  background:linear-gradient(135deg,#7c3aed 0%,#ec4899 25%,#06b6d4 50%,#7c3aed 75%,#ec4899 100%)!important;
+  background-size:300% 300%!important;
+  animation:seenCardBorderFlow 3.2s linear infinite!important;
 }
-.card-item::before{
-  content:"";position:absolute;inset:0;z-index:0;box-sizing:border-box;
-  padding:2px;border-radius:22px!important;pointer-events:none;
-  background:linear-gradient(135deg,#7c3aed,#ec4899,#06b6d4,#7c3aed,#ec4899);
-  background-size:300% 300%;
-  animation:seenCardBorderFlow 5s ease-in-out infinite;
-  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
-  -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
-  mask-composite:exclude;
-}
-.card-item .card-inner{position:relative;z-index:1;border-radius:20px}
-.profile-feed-item{
-  isolation:isolate;position:relative!important;overflow:hidden!important;
+.card-item::before{content:none!important;display:none!important}
+.card-item .card-inner{
+  position:relative!important;z-index:1!important;
+  width:100%!important;height:100%!important;
   border-radius:20px!important;
 }
-.profile-feed-item::before{
-  content:"";position:absolute;inset:0;z-index:30;box-sizing:border-box;
-  padding:2px;border-radius:20px;pointer-events:none;
-  background:linear-gradient(135deg,#7c3aed,#ec4899,#06b6d4,#7c3aed,#ec4899);
-  background-size:300% 300%;
-  animation:seenCardBorderFlow 5s ease-in-out infinite;
-  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
-  -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
-  mask-composite:exclude;
-}
 @media(prefers-reduced-motion:reduce){
-  .card-item::before,.profile-feed-item::before{animation:none!important}
+  /* Keep this low-motion color flow: the card itself never rotates or scales. */
+  .card-item,.card-item.is-front-and-center{animation:seenCardBorderFlow 3.2s linear infinite!important}
 }
-
 </style>
 <script src="api-config.js"></script>
 <script src="api-client.js?v=galaxy-frontcenter-v2-20261228"></script>
