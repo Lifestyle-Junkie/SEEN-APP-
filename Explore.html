@@ -591,6 +591,38 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       .presence-badge{-webkit-backdrop-filter:blur(5px)!important;backdrop-filter:blur(5px)!important}
       .profile-modal{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
     }
+
+/* Shared animated SEEN member-card frame: matches Save & Preview. */
+@keyframes seenCardRingSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.card-item{
+  padding:2px!important;background:transparent!important;
+}
+.card-item::before{
+  content:"";position:absolute;inset:0;z-index:0;box-sizing:border-box;
+  padding:2px;border-radius:inherit;pointer-events:none;
+  background:conic-gradient(from 0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed);
+  transform-origin:center center;animation:seenCardRingSpin 6s linear infinite;
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;
+}
+.card-item .card-inner{position:relative;z-index:1;border-radius:20px}
+.profile-feed-item{
+  isolation:isolate;
+}
+.profile-feed-item::before{
+  content:"";position:absolute;inset:1px;z-index:30;box-sizing:border-box;
+  padding:2px;border-radius:0;pointer-events:none;
+  background:conic-gradient(from 0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed);
+  transform-origin:center center;animation:seenCardRingSpin 6s linear infinite;
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;
+}
+@media(prefers-reduced-motion:reduce){
+  .card-item::before,.profile-feed-item::before{animation:none!important}
+}
+
 </style>
 <script src="api-config.js"></script>
 <script src="api-client.js?v=galaxy-frontcenter-v2-20261228"></script>
