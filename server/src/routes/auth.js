@@ -12,7 +12,33 @@ const resendSchema=z.object({challengeId:z.string().uuid()}).strict();
 async function issueSession(userId){const token=newSessionToken(),tokenHash=hashSessionToken(token),expiresAt=new Date(Date.now()+30*86400000);await pool.query('INSERT INTO sessions (id,user_id,token_hash,expires_at) VALUES ($1,$2,$3,$4)',[newId(),userId,tokenHash,expiresAt]);return{token,expiresAt:expiresAt.toISOString()};}
 function codeHash(id,code){return createHash('sha256').update(id+':'+code).digest('hex');}
 function maskedEmail(email){const[name,domain]=email.split('@');return name.slice(0,2)+'***@'+domain;}
-async function sendVerificationEmail(email,code){const apiKey=process.env.RESEND_API_KEY,from=process.env.RESEND_FROM_EMAIL;if(!apiKey||!from)throw Object.assign(new Error('Email verification is not configured yet. Add RESEND_API_KEY and RESEND_FROM_EMAIL in Railway.'),{status:503});const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({from,to:[email],subject:'Your SEEN verification code',text:'Your SEEN verification code is '+code+'. It expires in 10 minutes. If you did not request this, ignore this email.',html:'<div style="font-family:Arial;background:#08070c;color:#fff;padding:28px"><h1 style="color:#c4b5fd">SEEN</h1><p>Your six-digit verification code is:</p><h2 style="letter-spacing:8px;color:#c4b5fd">'+code+'</h2><p>This code expires in 10 minutes. If you did not request it, ignore this email.</p></div>'})});if(!response.ok){console.error('Resend email failed:',response.status,await response.text());throw Object.assign(new Error('Could not send verification email. Check Resend sender setup.'),{status:502});}}
+async function sendVerificationEmail(email,code){
+  const apiKey=process.env.RESEND_API_KEY,from=process.env.RESEND_FROM_EMAIL;
+  if(!apiKey||!from)throw Object.assign(new Error('Email verification is not configured yet. Add RESEND_API_KEY and RESEND_FROM_EMAIL in Railway.'),{status:503});
+  const response=await fetch('https://api.resend.com/emails',{
+    method:'POST',
+    headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
+    body:JSON.stringify({
+      from,
+      to:[email],
+      subject:'Your SEEN verification code',
+      text:'Your SEEN verification code is '+code+'. It expires in 10 minutes. If you did not request this, ignore this email.',
+      html:'<div style="font-family:Arial;background:#08070c;color:#fff;padding:28px"><h1 style="color:#c4b5fd">SEEN</h1><p>Your six-digit verification code is:</p><h2 style="letter-spacing:8px;color:#c4b5fd">'+code+'</h2><p>This code expires in 10 minutes. If you did not request it, ignore this email.</p></div>'
+    })
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok){
+    console.error('Resend email failed:',response.status,JSON.stringify(result));
+    throw Object.assign(new Error('Could not send verification email. Check Resend sender setup.'),{status:502});
+  }
+  const recipientDomain=String(email.split('@')[1]||'unknown').toLowerCase();
+  if(result.id){
+    console.info('Resend accepted SEEN verification email:',JSON.stringify({emailId:result.id,recipientDomain}));
+  }else{
+    console.warn('Resend returned success without an email ID:',JSON.stringify({status:response.status,recipientDomain}));
+  }
+  return {emailId:result.id||null};
+}
 async function startChallenge(userId,email,purpose){const recent=await pool.query("SELECT created_at FROM auth_email_codes WHERE user_id=$1 AND purpose=$2 AND used_at IS NULL ORDER BY created_at DESC LIMIT 1",[userId,purpose]);if(recent.rowCount&&Date.now()-new Date(recent.rows[0].created_at).getTime()<60000)throw Object.assign(new Error('A code was just sent. Check your inbox and spam folder, then wait 60 seconds before requesting another.'),{status:429});const id=newId(),code=String(randomInt(0,1000000)).padStart(6,'0');await pool.query("INSERT INTO auth_email_codes (id,user_id,purpose,code_hash,expires_at) VALUES ($1,$2,$3,$4,NOW()+INTERVAL '10 minutes')",[id,userId,purpose,codeHash(id,code)]);try{await sendVerificationEmail(email,code);}catch(error){await pool.query("DELETE FROM auth_email_codes WHERE id=$1",[id]);throw error;}await pool.query("UPDATE auth_email_codes SET used_at=NOW() WHERE user_id=$1 AND purpose=$2 AND id<>$3 AND used_at IS NULL",[userId,purpose,id]);return{challengeId:id,maskedEmail:maskedEmail(email),expiresInSeconds:600};}
 
 const agreementSchema=z.object({version:z.string().min(1).max(32),termsAccepted:z.literal(true),privacyAccepted:z.literal(true),meetupRiskAcknowledged:z.literal(true),safetyGuidelinesAccepted:z.literal(true)}).strict();
