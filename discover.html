@@ -1069,9 +1069,65 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   #main-card .discover-profile-heading .swipe-rating-pill{font-size:8px!important;padding:3px 6px!important}
 }
 
+  
+/* Reviews / Back button: one consistent glass pill in both profile states. */
+#main-card .discover-reviews-toggle-wrap,
+#main-card.showing-reviews .discover-reviews-toggle-wrap{
+  display:flex!important;
+  flex:0 0 32px!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  width:100%!important;
+  min-height:32px!important;
+  margin:6px 0 0!important;
+  padding:0 2px!important;
+  border:0!important;
+  border-top:0!important;
+  box-sizing:border-box!important;
+}
+#main-card .discover-reviews-toggle,
+#main-card.showing-reviews .discover-reviews-toggle{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-height:30px!important;
+  padding:6px 13px!important;
+  border:1px solid rgba(196,181,253,.3)!important;
+  border-radius:999px!important;
+  background:linear-gradient(135deg,rgba(167,139,250,.17),rgba(86,65,132,.13))!important;
+  color:#d9c7ff!important;
+  font:800 9px/1.1 'Poppins',sans-serif!important;
+  letter-spacing:.35px!important;
+  text-decoration:none!important;
+  text-underline-offset:0!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 3px 12px rgba(0,0,0,.16)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+  backdrop-filter:blur(12px)!important;
+  cursor:pointer!important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease!important;
+}
+#main-card .discover-reviews-toggle:active,
+#main-card.showing-reviews .discover-reviews-toggle:active{
+  transform:scale(.97)!important;
+}
+#main-card .discover-reviews-toggle:focus-visible{
+  outline:2px solid rgba(196,181,253,.75)!important;
+  outline-offset:3px!important;
+}
+@media(max-width:380px){
+  #main-card .discover-reviews-toggle-wrap,
+  #main-card.showing-reviews .discover-reviews-toggle-wrap{
+    flex-basis:30px!important;min-height:30px!important;margin-top:5px!important;
+  }
+  #main-card .discover-reviews-toggle,
+  #main-card.showing-reviews .discover-reviews-toggle{
+    min-height:28px!important;padding:5px 11px!important;font-size:8px!important;
+  }
+}
+
   </style>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=discover-clean-rating-hierarchy-v8-20261229"></script>
+<script src="api-client.js?v=discover-reviews-toggle-consistent-v9-20261229"></script>
 <script>
 (function(){
   const pill=document.getElementById('guest-points-pill');
