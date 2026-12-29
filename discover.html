@@ -694,9 +694,74 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       .swipe-bio-panel{-webkit-backdrop-filter:blur(6px) saturate(115%)!important;backdrop-filter:blur(6px) saturate(115%)!important}
       .swipe-rating-pill{-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important}
     }
-</style>
+
+/* Premium member carousel + Recently Viewed */
+.app-header{height:88px!important;z-index:2200}
+.discover-mode-tabs{position:absolute;top:calc(91px + env(safe-area-inset-top,0px));left:18px;right:18px;z-index:2100;display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:4px;max-width:430px;height:44px;margin:0 auto;padding:4px;border:1px solid rgba(196,181,253,.2);border-radius:999px;background:rgba(25,22,34,.84);box-shadow:inset 0 1px rgba(255,255,255,.06);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.discover-mode-tab{min-width:0;border:0;border-radius:999px;background:transparent;color:rgba(235,229,248,.62);font:600 11px/1 'Poppins',sans-serif;white-space:nowrap;cursor:pointer}
+.discover-mode-tab.is-active{color:#fff;background:linear-gradient(135deg,rgba(167,139,250,.32),rgba(124,58,237,.2));border:1px solid rgba(196,181,253,.34);box-shadow:0 0 18px rgba(139,92,246,.18),inset 0 1px rgba(255,255,255,.1)}
+.discover-intro{position:absolute;top:calc(151px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:10;text-align:center;pointer-events:none}
+.discover-intro h1{margin:0;color:#fff;font-size:clamp(18px,5vw,24px);font-weight:900}
+.discover-intro p{margin:5px 0 0;color:rgba(222,215,238,.66);font-size:10px;line-height:1.4}
+#card-container{position:absolute!important;top:calc(218px + env(safe-area-inset-top,0px))!important;bottom:calc(76px + env(safe-area-inset-bottom,0px) + 82px)!important;left:0!important;right:0!important;width:100%!important;max-width:430px!important;margin:0 auto!important;overflow:visible!important;touch-action:pan-y}
+#main-card{position:absolute!important;left:50%!important;top:50%!important;width:min(82vw,360px)!important;height:100%!important;max-height:560px!important;margin:0!important;transform:translate(-50%,-50%)!important;z-index:5!important;overflow:visible!important;border:1px solid rgba(196,181,253,.24);border-radius:28px;background:#0c0a12;box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 38px rgba(124,58,237,.15)}
+#main-card[hidden]{display:none!important}#main-card>.animate-mythic{display:none!important}
+#main-card>.swipe-card-surface{inset:0!important;border:1px solid rgba(196,181,253,.18);border-radius:27px!important;background:linear-gradient(155deg,#181522,#08070d)!important;overflow:hidden!important}
+#main-card .swipe-card-media{height:56%!important;min-height:0;flex:0 0 56%;overflow:hidden;border-radius:25px 25px 0 0}
+#main-card .swipe-card-media>img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+#main-card .swipe-card-details{min-height:0;padding:12px 15px 13px!important;overflow:hidden}
+#main-card .swipe-card-details h2{font-size:clamp(16px,4.6vw,20px);line-height:1.2}
+#main-card .swipe-bio-panel{min-height:48px;max-height:92px;padding:11px 12px!important;border-radius:15px!important}
+#main-card #bio-content{font-size:11px;line-height:1.5}#main-card #reviews-content{font-size:10px;line-height:1.5}
+#main-card .swipe-actions{flex:0 0 auto;gap:38px;margin-top:10px;padding:0}
+#main-card .swipe-action{width:58px;height:58px;border-width:1.5px;background:rgba(255,255,255,.07);box-shadow:0 7px 22px rgba(0,0,0,.3)}
+#main-card .swipe-action svg{width:25px;height:25px}
+#main-card .pass-action{border-color:rgba(251,113,133,.75);color:#fb7185;box-shadow:0 0 18px rgba(251,113,133,.15)}
+#main-card .like-action{border-color:rgba(110,231,183,.75);color:#6ee7b7;box-shadow:0 0 18px rgba(110,231,183,.15)}
+#main-card .discover-rewind-icon{top:12px;right:12px}#main-card .choice-btn{display:none!important}
+.discover-side-card{position:absolute;left:50%;top:50%;width:min(78vw,335px);height:88%;max-height:510px;z-index:1;overflow:hidden;border:1px solid rgba(196,181,253,.2);border-radius:26px;background:#100d19;box-shadow:0 18px 50px rgba(0,0,0,.55);opacity:.72;cursor:pointer}
+.discover-side-card.is-previous{transform:translate(-50%,-50%) translateX(-132px) rotate(-8deg) scale(.84)}
+.discover-side-card.is-next{transform:translate(-50%,-50%) translateX(132px) rotate(8deg) scale(.84)}
+.discover-side-card[hidden]{display:none!important}.discover-side-photo{position:absolute;inset:0}.discover-side-photo img{width:100%;height:100%;object-fit:cover;filter:brightness(.68)}
+.discover-side-gradient{position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(8,7,12,.96))}
+.discover-side-copy{position:absolute;left:13px;right:13px;bottom:18px;color:#fff;font-size:12px;font-weight:800;text-shadow:0 2px 9px #000}
+.discover-side-copy small{display:block;margin-top:4px;color:rgba(255,255,255,.7);font-size:9px;font-weight:600}
+.discover-carousel-footer{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px) + 12px);transform:translateX(-50%);z-index:1800;display:flex;align-items:center;justify-content:center;gap:15px;width:min(260px,80vw);height:46px;padding:0 12px;border:1px solid rgba(196,181,253,.18);border-radius:999px;background:rgba(17,14,26,.72);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.discover-carousel-arrow{display:grid;place-items:center;width:31px;height:31px;border:1px solid rgba(196,181,253,.2);border-radius:50%;background:rgba(255,255,255,.06);color:#dcd3f5;font:400 25px/1 'Poppins',sans-serif;cursor:pointer}
+.discover-carousel-arrow:disabled{opacity:.28;cursor:not-allowed}
+.discover-carousel-progress{display:flex;align-items:center;justify-content:center;gap:7px;min-width:82px}
+.discover-carousel-dot{width:7px;height:7px;border-radius:50%;background:rgba(220,213,238,.25)}
+.discover-carousel-dot.is-active{width:9px;height:9px;background:#eee8ff;box-shadow:0 0 10px rgba(196,181,253,.65)}
+.recently-viewed-panel{position:absolute;top:calc(157px + env(safe-area-inset-top,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px) + 14px);left:14px;right:14px;max-width:430px;margin:0 auto;padding:18px 14px 24px;overflow-x:hidden;overflow-y:auto;border:1px solid rgba(196,181,253,.14);border-radius:24px;background:radial-gradient(circle at 50% 0,rgba(124,58,237,.16),transparent 36%),linear-gradient(155deg,rgba(22,18,33,.96),rgba(7,6,11,.98));box-shadow:0 20px 55px rgba(0,0,0,.4);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.recently-viewed-panel[hidden]{display:none!important}
+.recently-viewed-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.recently-viewed-kicker{color:#ad9cda;font-size:8px;font-weight:900;letter-spacing:1.5px}
+.recently-viewed-heading h1{margin:5px 0 0;color:#fff;font-size:22px;font-weight:900}
+.recently-viewed-heading p{margin:4px 0 0;color:rgba(220,213,238,.62);font-size:10px}
+.recently-viewed-count{flex:0 0 auto;padding:7px 9px;border:1px solid rgba(196,181,253,.23);border-radius:999px;color:#e4d9ff;font-size:8px;font-weight:900}
+.recently-viewed-wallet{display:flex;align-items:center;gap:9px;margin:18px 0 14px;padding:10px 12px;border:1px solid rgba(196,181,253,.17);border-radius:14px;background:rgba(255,255,255,.045)}
+.recently-viewed-wallet span{color:#c4b5fd;font-size:8px;font-weight:900;letter-spacing:.8px}.recently-viewed-wallet strong{color:#fff;font-size:12px;font-weight:900}
+.recently-viewed-wallet button{margin-left:auto;padding:6px 10px;border:1px solid rgba(196,181,253,.22);border-radius:999px;background:rgba(167,139,250,.12);color:#e8dfff;font-size:8px;font-weight:800}
+.recently-viewed-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.recently-viewed-card{position:relative;min-width:0;overflow:hidden;padding:10px;border:1px solid rgba(196,181,253,.16);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(17,13,29,.78));box-shadow:inset 0 1px rgba(255,255,255,.04);cursor:pointer}
+.recently-viewed-card.is-locked{cursor:default}
+.recently-viewed-avatar{position:relative;width:100%;aspect-ratio:1.12/1;overflow:hidden;border-radius:12px;background:linear-gradient(145deg,#44345f,#15111f)}
+.recently-viewed-avatar img{width:100%;height:100%;object-fit:cover}
+.recently-viewed-card.is-locked .recently-viewed-avatar img{filter:blur(13px) brightness(.55);transform:scale(1.12)}
+.recently-viewed-lock{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:23px;text-shadow:0 2px 9px #000}
+.recently-viewed-copy{padding-top:8px}.recently-viewed-copy strong{display:block;overflow:hidden;color:#f7f3ff;font-size:11px;font-weight:850;text-overflow:ellipsis;white-space:nowrap}
+.recently-viewed-copy span{display:block;margin-top:4px;color:rgba(220,213,238,.62);font-size:8px}
+.recently-viewed-card button{width:100%;margin-top:9px;padding:8px 6px;border:1px solid rgba(196,181,253,.32);border-radius:10px;background:rgba(167,139,250,.16);color:#e8dfff;font-size:8px;font-weight:900}
+.recently-viewed-card button:disabled{opacity:.55}
+.recently-viewed-message{min-height:16px;margin:12px 2px 0;color:#c4b5fd;font-size:9px;line-height:1.5}
+.profile-viewers-empty{grid-column:1/-1;padding:17px 12px;border:1px dashed rgba(196,181,253,.2);border-radius:13px;color:rgba(235,229,248,.68);font-size:10px;line-height:1.6;text-align:center}
+#discover-empty-state{z-index:20}#discover-toast{z-index:6000}
+@media(max-width:380px){.discover-mode-tabs{left:10px;right:10px}.discover-mode-tab{font-size:9px}#main-card{width:min(84vw,360px)!important}.discover-side-card.is-previous{transform:translate(-50%,-50%) translateX(-110px) rotate(-8deg) scale(.8)}.discover-side-card.is-next{transform:translate(-50%,-50%) translateX(110px) rotate(8deg) scale(.8)}#main-card .swipe-card-details{padding:10px 12px!important}#main-card .swipe-action{width:52px;height:52px}}
+@media(max-height:760px){.discover-intro{top:calc(144px + env(safe-area-inset-top,0px))}#card-container{top:calc(202px + env(safe-area-inset-top,0px))!important}#main-card .swipe-card-media{height:52%!important;flex-basis:52%}#main-card .swipe-bio-panel{max-height:62px}}
+
+  </style>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=galaxy-frontcenter-v2-20261228"></script>
+<script src="api-client.js?v=discover-carousel-recently-viewed-v1-20261228"></script>
 <script>
 (function(){
   const pill=document.getElementById('guest-points-pill');
@@ -738,8 +803,15 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     <span class="message-request-badge" id="message-request-badge" aria-hidden="true" hidden></span>
   </button>
 </header>
-
+<div class="discover-mode-tabs" role="tablist" aria-label="Discover sections">
+  <button type="button" class="discover-mode-tab is-active" id="discover-mode-discover" role="tab" aria-selected="true">Discover</button>
+  <button type="button" class="discover-mode-tab" id="discover-mode-recent" role="tab" aria-selected="false">Recently Viewed</button>
+  <button type="button" class="discover-mode-tab" id="discover-mode-nearby" role="tab" aria-selected="false">Nearby</button>
+</div>
+<section class="discover-intro" id="discover-intro" aria-live="polite"><h1>DISCOVER MEMBERS</h1><p>Swipe right to continue · Swipe left to rewind for 100 points</p></section>
 <div id="card-container">
+  <div class="discover-side-card is-previous" id="discover-prev-card" aria-hidden="true" hidden></div>
+  <div class="discover-side-card is-next" id="discover-next-card" aria-hidden="true" hidden></div>
   <article id="main-card" hidden class="rounded-3xl overflow-hidden shadow-2xl relative">
     <div class="absolute inset-0 animate-mythic p-[2px] bg-[conic-gradient(from_0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed)]">
       <div class="w-full h-full bg-black rounded-3xl"></div>
@@ -797,8 +869,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         </div>
       </div>
     </div>
-    <div class="choice-btn nope">NOPE</div>
-    <div class="choice-btn like">LIKE</div>
   </article>
   <div id="discover-empty-state" hidden>
     <div class="empty-deck-mark">✓</div>
@@ -807,6 +877,17 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     <button type="button" id="reset-discover-deck">Refresh profiles</button>
   </div>
 </div>
+<div class="discover-carousel-footer" id="discover-carousel-footer">
+  <button type="button" class="discover-carousel-arrow" id="discover-carousel-prev" aria-label="Rewind to the previous profile for 100 points">‹</button>
+  <div class="discover-carousel-progress" id="discover-carousel-progress" aria-label="Carousel position"></div>
+  <button type="button" class="discover-carousel-arrow" id="discover-carousel-next" aria-label="Continue to the next profile">›</button>
+</div>
+<section class="recently-viewed-panel" id="recently-viewed-panel" hidden aria-labelledby="recently-viewed-title">
+  <div class="recently-viewed-heading"><div><span class="recently-viewed-kicker">YOUR PROFILE ACTIVITY</span><h1 id="recently-viewed-title">Recently Viewed</h1><p>See who's been checking out your profile.</p></div><div class="recently-viewed-count" id="recently-viewed-count">— VIEWS</div></div>
+  <div class="recently-viewed-wallet"><span>✦ SEEN POINTS</span><strong id="recently-viewed-points">—</strong><button type="button" id="recently-viewed-refresh">Refresh</button></div>
+  <div class="recently-viewed-grid" id="recently-viewed-grid" aria-live="polite"><div class="profile-viewers-empty">Loading your recent profile views…</div></div>
+  <p class="recently-viewed-message" id="recently-viewed-message" role="status" aria-live="polite"></p>
+</section>
 <div id="discover-toast" role="status" aria-live="polite"></div>
 
 <div id="review-photo-lightbox" class="review-photo-lightbox" role="dialog" aria-modal="true" aria-label="Expanded review photo" hidden>
@@ -894,6 +975,23 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   const emptyDeck = document.getElementById('discover-empty-state');
   const resetDeckButton = document.getElementById('reset-discover-deck');
   const toast = document.getElementById('discover-toast');
+  const previousSideCard=document.getElementById('discover-prev-card');
+  const nextSideCard=document.getElementById('discover-next-card');
+  const carouselProgress=document.getElementById('discover-carousel-progress');
+  const carouselNextButton=document.getElementById('discover-carousel-next');
+  const carouselPrevButton=document.getElementById('discover-carousel-prev');
+  const carouselFooter=document.getElementById('discover-carousel-footer');
+  const modeDiscoverButton=document.getElementById('discover-mode-discover');
+  const modeRecentButton=document.getElementById('discover-mode-recent');
+  const modeNearbyButton=document.getElementById('discover-mode-nearby');
+  const discoverIntro=document.getElementById('discover-intro');
+  const recentlyViewedPanel=document.getElementById('recently-viewed-panel');
+  const recentlyViewedGrid=document.getElementById('recently-viewed-grid');
+  const recentlyViewedCount=document.getElementById('recently-viewed-count');
+  const recentlyViewedMessage=document.getElementById('recently-viewed-message');
+  const recentlyViewedPoints=document.getElementById('recently-viewed-points');
+  const recentlyViewedRefresh=document.getElementById('recently-viewed-refresh');
+  let activeDiscoverMode='discover',recentlyViewedRequest=0;
   let profiles = [];
   let currentIndex = 0;
   const requestedRewindProfile = new URLSearchParams(window.location.search).get('rewindProfile');
@@ -1177,6 +1275,25 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     card.classList.toggle('is-front-and-center',hasActiveFrontAndCenter(currentProfile?.activeBoost));
   }
 
+  function renderSideCard(node,profile){
+    if(!node)return;if(!profile){node.hidden=true;node.innerHTML='';return;}
+    node.hidden=false;node.innerHTML='';
+    const media=document.createElement('div');media.className='discover-side-photo';
+    const image=document.createElement('img');image.src=profile.image||(profile.photos&&profile.photos[0])||'';image.alt='';image.loading='lazy';media.appendChild(image);
+    const gradient=document.createElement('div');gradient.className='discover-side-gradient';
+    const copy=document.createElement('div');copy.className='discover-side-copy';copy.textContent=(profile.name||'SEEN Member')+(profile.age?', '+profile.age:'');
+    const small=document.createElement('small');small.textContent='Tap to view profile';copy.appendChild(small);node.append(media,gradient,copy);
+  }
+  function renderCarouselNeighbors(){
+    renderSideCard(previousSideCard,currentIndex>0?profiles[currentIndex-1]:null);
+    renderSideCard(nextSideCard,currentIndex<profiles.length-1?profiles[currentIndex+1]:null);
+    if(carouselProgress){carouselProgress.innerHTML='';const total=Math.min(profiles.length,7);const start=Math.max(0,Math.min(currentIndex-3,profiles.length-total));for(let i=0;i<total;i++){const dot=document.createElement('span');dot.className='discover-carousel-dot'+(start+i===currentIndex?' is-active':'');carouselProgress.appendChild(dot);}}
+    if(carouselNextButton)carouselNextButton.disabled=currentIndex>=profiles.length-1||!profiles.length;
+    if(carouselPrevButton)carouselPrevButton.disabled=!window.SEEN_API||!SEEN_API.getToken();
+    if(carouselFooter)carouselFooter.hidden=activeDiscoverMode!=='discover'||!profiles.length;
+  }
+  function advanceDiscoverForward(){if(isDeciding||activeDiscoverMode!=='discover')return;if(currentIndex>=profiles.length-1){showToast('You are at the newest available profile.');return;}currentIndex++;renderProfile(profiles[currentIndex]);}
+
   function renderProfile(profile) {
     currentProfile = profile;
     clearReviewObjectUrls();
@@ -1184,6 +1301,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       card.hidden = true;
       card.classList.remove('is-front-and-center');
       emptyDeck.hidden = false;
+      renderCarouselNeighbors();
       return;
     }
     card.hidden = false;
@@ -1202,6 +1320,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const token = ++reviewLoadToken;
     renderReviewCards(profile,[]);
     loadProfileReviews(profile,token);
+    renderCarouselNeighbors();
   }
 
   // Keep boost state fresh while a Discover deck remains open. The compact
@@ -1305,66 +1424,21 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
   }
 
-  async function handleDecision(liked) {
-    if (!currentProfile || isDragging || isDeciding) return;
-    if (!window.SEEN_API || !SEEN_API.getToken()) {
-      showToast('Sign in with your SEEN account to like or pass on members.');
-      return;
-    }
-
-    isDeciding = true;
-    const profile = currentProfile;
-    let result;
-    try {
-      result = await SEEN_API.recordDiscoveryAction({
-        page:'discover',
-        profileId:profile.id,
-        action:liked ? 'like' : 'nope'
-      });
-      lastDiscoverActionPromise = Promise.resolve(result);
-    } catch (error) {
-      isDeciding = false;
-      card.style.transition = '';
-      card.style.transform = '';
-      card.style.opacity = '1';
-      showToast(error.message || 'Your swipe could not be confirmed. Please try again.');
-      return;
-    }
-
-    card.style.transition = 'transform .42s ease, opacity .42s ease';
-    card.style.transform = liked ? 'translateX(145%) rotate(28deg)' : 'translateX(-145%) rotate(-28deg)';
-    card.style.opacity = '0';
-
-    if (!liked) {
-      showToast('Passed on ' + profile.name);
-    } else if (result.matched) {
-      try {
-        const chat = await SEEN_API.createChatConversation(profile.id);
-        const conversationId = chat && chat.conversation && chat.conversation.id;
-        if (!conversationId) throw new Error('The match was saved, but the chat could not be opened.');
-        showToast("It's a match! Opening your conversation…");
-        window.setTimeout(() => {
-          window.location.href = 'Texting.html?id=' + encodeURIComponent(profile.id) +
-            '&name=' + encodeURIComponent(profile.name) +
-            '&conversationId=' + encodeURIComponent(conversationId) + '&chatBuild=20261228-0715-composer-bottom-spacing';
-        },320);
-      } catch (error) {
-        showToast("It's a match! Open Messages to start your conversation.");
-        console.error('Matched chat initialization failed:',error);
-      }
-    } else {
-      showToast(result.requestCreated ? 'Like request sent. They can accept it in Notifications.' : 'Your like is saved. Check Notifications for any response.');
-    }
-
-    window.setTimeout(() => {
-      profiles = profiles.filter(item => String(item.id) !== String(profile.id));
-      currentIndex = 0;
-      card.style.transition = '';
-      card.style.transform = '';
-      card.style.opacity = '';
-      renderProfile(profiles[0] || null);
-      isDeciding = false;
-    },460);
+  async function handleDecision(liked){
+    if(!currentProfile||isDragging||isDeciding||activeDiscoverMode!=='discover')return;
+    if(!window.SEEN_API||!SEEN_API.getToken()){showToast('Sign in with your SEEN account to like or pass on members.');return;}
+    isDeciding=true;const profile=currentProfile;let result;
+    try{result=await SEEN_API.recordDiscoveryAction({page:'discover',profileId:profile.id,action:liked?'like':'nope'});lastDiscoverActionPromise=Promise.resolve(result);}
+    catch(error){isDeciding=false;showToast(error.message||'Your action could not be confirmed. Please try again.');return;}
+    if(!liked)showToast('Passed on '+profile.name);
+    else if(result.matched){
+      try{const chat=await SEEN_API.createChatConversation(profile.id);const conversationId=chat&&chat.conversation&&chat.conversation.id;if(!conversationId)throw new Error('The match was saved, but the chat could not be opened.');
+        showToast("It's a match! Opening your conversation…");window.setTimeout(()=>{window.location.href='Texting.html?id='+encodeURIComponent(profile.id)+'&name='+encodeURIComponent(profile.name)+'&conversationId='+encodeURIComponent(conversationId)+'&chatBuild=20261228-0715-composer-bottom-spacing';},320);
+      }catch(error){showToast("It's a match! Open Messages to start your conversation.");console.error('Matched chat initialization failed:',error);}
+    }else showToast(result.requestCreated?'Like request sent. They can accept it in Notifications.':'Your like is saved. Check Notifications for any response.');
+    const actedIndex=profiles.findIndex(item=>String(item.id)===String(profile.id));
+    if(actedIndex>=0){profiles.splice(actedIndex,1);currentIndex=Math.min(actedIndex,Math.max(0,profiles.length-1));}
+    renderProfile(profiles[currentIndex]||null);isDeciding=false;
   }
 
   async function loadDiscoverProfiles(restoreProfileId = '') {
@@ -1480,68 +1554,79 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   });
   resetDeckButton.addEventListener('click', () => loadDiscoverProfiles());
 
-  function handleStart(event) {
-    if (isDeciding || card.classList.contains('showing-reviews') ||
-        event.target.closest('button') || event.target.closest('#reviews-content')) return;
-    if (event.type.includes('mouse')) {
-      if (event.button !== 0) return;
-      startX = event.pageX;
-    } else {
-      startX = event.touches[0].clientX;
-    }
-    currentX = startX;
-    isDragging = true;
-    card.style.transition = 'none';
+  function handleStart(event){
+    if(isDeciding||activeDiscoverMode!=='discover'||card.classList.contains('showing-reviews')||event.target.closest('button')||event.target.closest('#reviews-content')||event.target.closest('.swipe-actions'))return;
+    if(event.type.includes('mouse')&&event.button!==0)return;
+    startX=event.type.includes('mouse')?event.pageX:event.touches[0].clientX;currentX=startX;isDragging=true;
   }
-  function handleMove(event) {
-    if (!isDragging || card.classList.contains('showing-reviews')) return;
-    currentX = event.type.includes('mouse') ? event.pageX : event.touches[0].clientX;
-    const diff = currentX - startX;
-    card.style.transform = 'translateX(' + diff + 'px) rotate(' + (diff / 15) + 'deg)';
-    card.querySelector('.nope').style.opacity = diff < -60 ? '1' : '0';
-    card.querySelector('.like').style.opacity = diff > 60 ? '1' : '0';
-  }
-  function handleEnd() {
-    if (!isDragging) return;
-    isDragging = false;
-    const diff = currentX - startX;
-    card.style.transition = '';
-    card.querySelectorAll('.choice-btn').forEach(element => element.style.opacity = '0');
-    if (Math.abs(diff) > 120) {
-      suppressPhotoClick = true;
-      window.setTimeout(() => { suppressPhotoClick = false; }, 500);
-      handleDecision(diff > 0);
-    } else card.style.transform = '';
-  }
-
-  if (photoMedia) {
-    photoMedia.addEventListener('click', function (event) {
-      if (suppressPhotoClick || isDeciding || false) {
-        suppressPhotoClick = false;
-        return;
-      }
-      advanceDiscoverPhoto();
+  function handleMove(event){if(!isDragging||card.classList.contains('showing-reviews'))return;currentX=event.type.includes('mouse')?event.pageX:event.touches[0].clientX;}
+  function handleEnd(){if(!isDragging)return;isDragging=false;const diff=currentX-startX;if(Math.abs(diff)>78){suppressPhotoClick=true;window.setTimeout(()=>{suppressPhotoClick=false;},450);if(diff>0)advanceDiscoverForward();else performDiscoverRewind();}}
+  if(photoMedia){
+    photoMedia.addEventListener('click',function(){if(suppressPhotoClick||isDeciding){suppressPhotoClick=false;return;}advanceDiscoverPhoto();});
+    photoMedia.addEventListener('keydown',function(event){
+      if(event.key==='Enter'||event.key===' '||event.key==='ArrowRight'){event.preventDefault();advanceDiscoverPhoto();}
+      else if(event.key==='ArrowLeft'){event.preventDefault();if(profilePhotoUrls.length>1){currentPhotoIndex=(currentPhotoIndex-1+profilePhotoUrls.length)%profilePhotoUrls.length;renderDiscoverPhoto();}}
     });
-    photoMedia.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowRight') {
-        event.preventDefault();
-        advanceDiscoverPhoto();
-      } else if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        if (profilePhotoUrls.length > 1) {
-          currentPhotoIndex = (currentPhotoIndex - 1 + profilePhotoUrls.length) % profilePhotoUrls.length;
-          renderDiscoverPhoto();
+  }
+  card.addEventListener('touchstart',handleStart,{passive:true});card.addEventListener('touchmove',handleMove,{passive:true});card.addEventListener('touchend',handleEnd);
+  card.addEventListener('mousedown',handleStart);window.addEventListener('mousemove',handleMove);window.addEventListener('mouseup',handleEnd);
+  if(nextSideCard)nextSideCard.addEventListener('click',advanceDiscoverForward);
+  if(previousSideCard)previousSideCard.addEventListener('click',performDiscoverRewind);
+  if(carouselNextButton)carouselNextButton.addEventListener('click',advanceDiscoverForward);
+  if(carouselPrevButton)carouselPrevButton.addEventListener('click',performDiscoverRewind);
+
+  function setDiscoverMode(mode){
+    activeDiscoverMode=mode;const isDiscover=mode==='discover',isRecent=mode==='recent';
+    if(discoverIntro)discoverIntro.hidden=!isDiscover;
+    const container=document.getElementById('card-container');if(container)container.hidden=!isDiscover;
+    if(carouselFooter)carouselFooter.hidden=!isDiscover||!profiles.length;
+    if(recentlyViewedPanel)recentlyViewedPanel.hidden=!isRecent;
+    [[modeDiscoverButton,isDiscover],[modeRecentButton,isRecent],[modeNearbyButton,false]].forEach(([button,active])=>{if(!button)return;button.classList.toggle('is-active',active);button.setAttribute('aria-selected',active?'true':'false');});
+    if(isRecent)loadRecentlyViewed();
+  }
+  async function refreshRecentlyViewedWallet(){
+    if(!recentlyViewedPoints)return;
+    try{const result=await SEEN_API.getWallet();recentlyViewedPoints.textContent=Number(result&&result.wallet&&result.wallet.balance||0).toLocaleString();}
+    catch(error){recentlyViewedPoints.textContent='—';}
+  }
+  async function loadRecentlyViewed(){
+    const requestId=++recentlyViewedRequest;if(!recentlyViewedGrid||!recentlyViewedCount)return;recentlyViewedGrid.innerHTML='';
+    if(!window.SEEN_API||!SEEN_API.getToken()){recentlyViewedCount.textContent='SIGN IN';recentlyViewedGrid.innerHTML='<div class="profile-viewers-empty">Sign in to see who has recently viewed your profile.</div>';if(recentlyViewedPoints)recentlyViewedPoints.textContent='—';return;}
+    recentlyViewedGrid.innerHTML='<div class="profile-viewers-empty">Loading recent profile views…</div>';await refreshRecentlyViewedWallet();
+    try{
+      const result=await SEEN_API.getProfileViews();if(requestId!==recentlyViewedRequest)return;
+      const viewers=Array.isArray(result.viewers)?result.viewers:[],total=Number(result.total||viewers.length);
+      recentlyViewedCount.textContent=total.toLocaleString()+' VIEW'+(total===1?'ER':'ERS');recentlyViewedGrid.innerHTML='';
+      if(!viewers.length){recentlyViewedGrid.innerHTML='<div class="profile-viewers-empty">No profile views yet. When a member opens your profile, they will appear here.</div>';return;}
+      viewers.forEach(viewer=>{
+        const item=document.createElement('article');item.className='recently-viewed-card'+(viewer.revealed?'':' is-locked');
+        const avatar=document.createElement('div');avatar.className='recently-viewed-avatar';
+        if(viewer.avatarUrl&&viewer.revealed){const image=document.createElement('img');image.src=viewer.avatarUrl;image.alt='';image.loading='lazy';avatar.appendChild(image);}
+        else if(!viewer.revealed){const lock=document.createElement('span');lock.className='recently-viewed-lock';lock.textContent='✦';avatar.appendChild(lock);}
+        else{const initial=document.createElement('span');initial.className='recently-viewed-lock';initial.textContent=String(viewer.displayName||'?').trim().charAt(0).toUpperCase();avatar.appendChild(initial);}
+        const copy=document.createElement('div');copy.className='recently-viewed-copy';const name=document.createElement('strong');
+        name.textContent=viewer.revealed?((viewer.displayName||viewer.username||'SEEN member')+(viewer.age?', '+viewer.age:'')):'Hidden member';
+        const date=document.createElement('span');date.textContent='Viewed '+new Date(viewer.viewedAt).toLocaleDateString();if(viewer.revealed&&viewer.location)date.textContent+=' · '+viewer.location;
+        copy.append(name,date);item.append(avatar,copy);
+        if(!viewer.revealed){
+          const unlock=document.createElement('button');unlock.type='button';unlock.textContent='REVEAL · 25 POINTS';
+          unlock.addEventListener('click',async event=>{event.preventDefault();event.stopPropagation();unlock.disabled=true;unlock.textContent='UNLOCKING…';if(recentlyViewedMessage)recentlyViewedMessage.textContent='';
+            try{const revealed=await SEEN_API.revealProfileViewer(viewer.id);if(recentlyViewedMessage)recentlyViewedMessage.textContent=(revealed.viewer&&revealed.viewer.displayName||'Viewer')+' revealed.';await loadRecentlyViewed();}
+            catch(error){unlock.disabled=false;unlock.textContent='REVEAL · 25 POINTS';if(recentlyViewedMessage)recentlyViewedMessage.textContent=error.message||'Could not reveal this viewer.';}
+          });item.appendChild(unlock);
+        }else if(viewer.profileId){
+          item.setAttribute('role','button');item.tabIndex=0;const open=()=>{window.location.href='discover.html?profileId='+encodeURIComponent(viewer.profileId);};
+          item.addEventListener('click',open);item.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}});
         }
-      }
-    });
+        recentlyViewedGrid.appendChild(item);
+      });
+    }catch(error){if(requestId!==recentlyViewedRequest)return;recentlyViewedCount.textContent='UNAVAILABLE';recentlyViewedGrid.innerHTML='<div class="profile-viewers-empty">'+String(error.message||'Could not load your recent profile views.').replace(/[<>]/g,'')+'</div>';}
   }
-
-  card.addEventListener('touchstart', handleStart, {passive:true});
-  card.addEventListener('touchmove', handleMove, {passive:true});
-  card.addEventListener('touchend', handleEnd);
-  card.addEventListener('mousedown', handleStart);
-  window.addEventListener('mousemove', handleMove);
-  window.addEventListener('mouseup', handleEnd);
+  if(modeDiscoverButton)modeDiscoverButton.addEventListener('click',()=>setDiscoverMode('discover'));
+  if(modeRecentButton)modeRecentButton.addEventListener('click',()=>setDiscoverMode('recent'));
+  if(modeNearbyButton)modeNearbyButton.addEventListener('click',()=>{window.location.href='Explore.html';});
+  if(recentlyViewedRefresh)recentlyViewedRefresh.addEventListener('click',loadRecentlyViewed);
+  window.addEventListener('focus',()=>{if(activeDiscoverMode==='recent')loadRecentlyViewed();});
 
   const reviewPhotoLightbox = document.getElementById('review-photo-lightbox');
   const reviewPhotoLightboxImage = document.getElementById('review-photo-lightbox-image');
@@ -1591,6 +1676,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   });
 
   loadDiscoverProfiles();
+  renderCarouselNeighbors();
 </script>
 <script src="nav-haptics.bundle.js" defer></script>
 </body>
