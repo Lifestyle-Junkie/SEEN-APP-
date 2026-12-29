@@ -611,7 +611,14 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 .card-item .card-inner{
   position:relative!important;z-index:1!important;
   width:100%!important;height:100%!important;
-  border-radius:20px!important;
+  border-radius:20px!important;overflow:hidden!important;
+  background:#08070d!important;
+  background-image:none!important;
+}
+/* When a member has no photo, keep the card body dark; only the 2px
+   animated outer padding should reveal the moving gradient. */
+.card-item .card-inner:not(:has(img)){
+  background:linear-gradient(155deg,#171321,#07070c 72%)!important;
 }
 @media(prefers-reduced-motion:reduce){
   /* Keep this low-motion color flow: the card itself never rotates or scales. */
