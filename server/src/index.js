@@ -44,12 +44,15 @@ app.use('/api/profiles/me/photos/upload',express.raw({
 }));
 app.use(express.json({ limit: '100kb', strict: true }));
 
-const authLimiter = rateLimit({
+// Keep the Admin Portal protected from repeated login attempts. The regular
+// member auth endpoints are intentionally unthrottled during active QA account
+// creation/deletion testing; restore a member-auth limiter before public launch.
+const adminPortalLoginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  message: { error: 'Too many sign-in attempts. Try again in 15 minutes.' }
+  message: { error: 'Too many Admin Portal sign-in attempts. Try again in 15 minutes.' }
 });
 
 app.get('/api/health', async (_req, res) => {
@@ -61,11 +64,10 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-app.use('/api/auth/register', authLimiter);
-app.use('/api/auth/guest', authLimiter);
-app.use('/api/auth/login', authLimiter);
+// Member registration/login are not rate-limited during QA account churn.
 app.use('/api/auth', authRoutes);
-app.use('/api/admin-portal/login', authLimiter);
+// Keep the separate Admin Portal login rate limit enabled.
+app.use('/api/admin-portal/login', adminPortalLoginLimiter);
 app.use('/api/admin-portal', adminPortalAuthRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/profiles', profileRoutes);
