@@ -1413,9 +1413,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 }
 
 
-    /* Final Discover placement: Reviews sits on the name row, not in a
-       separate row that pushes the bio down. This block intentionally wins
-       over the older incremental layout overrides above. */
+    /* Place Reviews on the same horizontal line as the member's rating pill.
+       Keep it out of the normal flow so it cannot push the bio downward. */
     #main-card .swipe-card-details{
       position:relative!important;
     }
@@ -1424,7 +1423,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       width:100%!important;
       min-height:28px!important;
       margin:0 0 5px!important;
-      padding:0 108px 0 0!important;
+      padding:0!important;
       box-sizing:border-box!important;
     }
     #main-card .swipe-card-details>.discover-profile-heading h2{
@@ -1434,18 +1433,17 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
     #main-card .swipe-card-details>.discover-reviews-toggle-wrap{
       position:absolute!important;
-      top:6px!important;
+      top:30px!important;
       right:14px!important;
       bottom:auto!important;
       left:auto!important;
-      inset:auto 14px auto auto!important;
       display:flex!important;
       flex:0 0 auto!important;
       align-items:center!important;
       justify-content:flex-end!important;
       width:auto!important;
-      height:30px!important;
-      min-height:30px!important;
+      height:28px!important;
+      min-height:28px!important;
       margin:0!important;
       padding:0!important;
       border:0!important;
@@ -1469,13 +1467,13 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       #main-card .swipe-card-details>.discover-profile-heading{
         min-height:27px!important;
         margin-bottom:4px!important;
-        padding-right:100px!important;
+        padding:0!important;
       }
       #main-card .swipe-card-details>.discover-reviews-toggle-wrap{
-        top:5px!important;
+        top:27px!important;
         right:11px!important;
-        height:28px!important;
-        min-height:28px!important;
+        height:26px!important;
+        min-height:26px!important;
       }
       #main-card .swipe-card-details>.discover-reviews-toggle-wrap .discover-reviews-toggle{
         height:26px!important;
