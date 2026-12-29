@@ -424,6 +424,22 @@
 .nav-bar .active-nav,.nav-bar .active-nav .icon,.nav-bar .active-nav svg{color:#c4b5fd!important;filter:drop-shadow(0 0 7px rgba(196,181,253,.7))!important}
 body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
+
+/* Shared animated SEEN member-card frame: matches Save & Preview. */
+@keyframes seenCardRingSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.notification-profile-card::before{
+  content:"";position:absolute;inset:0;z-index:30;box-sizing:border-box;
+  padding:2px;border-radius:inherit;pointer-events:none;
+  background:conic-gradient(from 0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed);
+  transform-origin:center center;animation:seenCardRingSpin 6s linear infinite;
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;
+}
+@media(prefers-reduced-motion:reduce){
+  .notification-profile-card::before{animation:none!important}
+}
+
 </style>
   <link rel="manifest" href="manifest.webmanifest">
   <script>
