@@ -15,6 +15,7 @@ import adminRoutes from './routes/admin.js';
 import adminPortalAuthRoutes from './routes/admin-portal-auth.js';
 import chatMessageRoutes from './routes/chat-messages.js';
 import presenceRoutes from './routes/presence.js';
+import nearbyRoutes from './routes/nearby.js';
 
 const app = express();
 if (config.TRUST_PROXY) app.set('trust proxy', 1);
@@ -79,6 +80,7 @@ app.use('/api/profiles', profileRoutes);
 app.use('/api/matches', matchRoutes);
 app.use('/api/chat', chatMessageRoutes);
 app.use('/api/presence', presenceRoutes);
+app.use('/api/nearby', nearbyRoutes);
 app.use('/api', reviewRoutes);
 app.use('/api/points', pointsRoutes);
 

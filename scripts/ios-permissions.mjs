@@ -9,7 +9,8 @@ const plist = process.argv[2] || path.join(root, 'ios', 'App', 'App', 'Info.plis
 const reasons = {
   NSPhotoLibraryUsageDescription: 'SEEN uses the photos you choose for your profile, chats and reviews.',
   NSCameraUsageDescription: 'SEEN uses the camera when you take a photo or video to share.',
-  NSMicrophoneUsageDescription: 'SEEN uses the microphone when you record a voice message or video.'
+  NSMicrophoneUsageDescription: 'SEEN uses the microphone when you record a voice message or video.',
+  NSLocationWhenInUseUsageDescription: 'SEEN uses your approximate area to show members near you when you turn on Nearby.'
 };
 
 try {

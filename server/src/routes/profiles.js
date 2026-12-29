@@ -18,7 +18,7 @@ const s3 = config.objectStorageEnabled ? new S3Client({
 const PROFILE_PHOTO_TYPES = new Set(['image/jpeg','image/png','image/webp']);
 const MAX_PROFILE_PHOTOS = 12;
 
-async function signedProfilePhotos(userIds) {
+export async function signedProfilePhotos(userIds) {
   if (!s3 || !userIds.length) return new Map();
   const result = await pool.query(
     'SELECT user_id,object_key,mime_type,size_bytes FROM profile_photos WHERE user_id=ANY($1::uuid[]) ORDER BY position ASC',

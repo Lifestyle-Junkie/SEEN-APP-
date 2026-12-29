@@ -1575,10 +1575,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     <span class="message-request-badge" id="message-request-badge" aria-hidden="true" hidden></span>
   </button>
 </header>
-<div class="discover-mode-tabs" style="grid-template-columns:1fr 1fr" role="tablist" aria-label="Discover sections">
+<div class="discover-mode-tabs" role="tablist" aria-label="Discover sections">
   <button type="button" class="discover-mode-tab is-active" id="discover-mode-discover" role="tab" aria-selected="true">Discover</button>
   <button type="button" class="discover-mode-tab" id="discover-mode-recent" role="tab" aria-selected="false">Recently Viewed</button>
-  <button type="button" class="discover-mode-tab" id="discover-mode-nearby" hidden role="tab" aria-selected="false">Nearby</button>
+  <button type="button" class="discover-mode-tab" id="discover-mode-nearby" role="tab" aria-selected="false">Nearby</button>
 </div>
 <section class="discover-intro" id="discover-intro" aria-live="polite"><h1>DISCOVER MEMBERS</h1><p>Swipe left to continue · Swipe right to rewind for 100 points</p></section>
 <div id="card-container">
@@ -2535,7 +2535,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   }
   if(modeDiscoverButton)modeDiscoverButton.addEventListener('click',()=>setDiscoverMode('discover'));
   if(modeRecentButton)modeRecentButton.addEventListener('click',()=>setDiscoverMode('recent'));
-  if(modeNearbyButton)modeNearbyButton.addEventListener('click',()=>{window.location.href='Explore.html';});
+  if(modeNearbyButton)modeNearbyButton.addEventListener('click',()=>{window.location.href='nearby.html';});
   if(recentlyViewedRefresh)recentlyViewedRefresh.addEventListener('click',loadRecentlyViewed);
   window.addEventListener('focus',()=>{if(activeDiscoverMode==='recent')loadRecentlyViewed();});
 
