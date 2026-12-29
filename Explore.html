@@ -596,10 +596,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 @keyframes seenCardRingSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 .card-item,.card-item.is-front-and-center{
   padding:2px!important;background:transparent!important;
+  overflow:hidden!important;isolation:isolate!important;
+  border-radius:22px!important;
 }
 .card-item::before{
   content:"";position:absolute;inset:0;z-index:0;box-sizing:border-box;
-  padding:2px;border-radius:inherit;pointer-events:none;
+  padding:2px;border-radius:22px!important;pointer-events:none;
   background:conic-gradient(from 0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed);
   animation:seenCardRingSpin 6s linear infinite;
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
