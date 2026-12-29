@@ -486,6 +486,7 @@
       color:#fff; background:rgba(8,8,14,.48); font-size:9px; font-weight:700;
       pointer-events:none; font-variant-numeric:tabular-nums;
     }
+    .profile-photo-count[hidden]{display:none!important}
     .profile-gallery-hint {
       position:absolute; bottom:13px; left:50%; z-index:3; transform:translateX(-50%);
       padding:6px 10px; border-radius:99px; color:#fff;
@@ -952,17 +953,20 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const image = item.querySelector('.profile-gallery-photo');
     const progress = item.querySelector('.profile-gallery-progress');
     progress.innerHTML = '';
+    const photoCount = item.querySelector('.profile-photo-count');
     if (!photos.length) {
       image.hidden = true;
       image.removeAttribute('src');
-      item.querySelector('.profile-photo-count').textContent = '';
+      photoCount.textContent = '';
+      photoCount.hidden = true;
       return;
     }
     image.hidden = false;
     profile.photoIndex = ((profile.photoIndex % photos.length) + photos.length) % photos.length;
     image.src = photos[profile.photoIndex];
     image.alt = profile.name + ', photo ' + (profile.photoIndex + 1) + ' of ' + photos.length;
-    item.querySelector('.profile-photo-count').textContent = (profile.photoIndex + 1) + ' / ' + photos.length;
+    photoCount.textContent = (profile.photoIndex + 1) + ' / ' + photos.length;
+    photoCount.hidden = false;
     photos.forEach((source,index) => {
       const segment = document.createElement('button');
       segment.type = 'button';
