@@ -34,6 +34,33 @@ async function sendVerificationEmail(email,code){
   const recipientDomain=String(email.split('@')[1]||'unknown').toLowerCase();
   if(result.id){
     console.info('Resend accepted SEEN verification email:',JSON.stringify({emailId:result.id,recipientDomain}));
+    // Acceptance is not proof of delivery. Retrieve Resend's current event so
+    // QA can distinguish sent, delivered, delayed, bounced, and suppressed.
+    try{
+      const statusResponse=await fetch('https://api.resend.com/emails/'+encodeURIComponent(result.id),{
+        headers:{Authorization:'Bearer '+apiKey},
+        signal:AbortSignal.timeout(2500)
+      });
+      const statusPayload=await statusResponse.json().catch(()=>({}));
+      if(statusResponse.ok){
+        console.info('Resend SEEN verification delivery status:',JSON.stringify({
+          emailId:result.id,
+          lastEvent:statusPayload.last_event||'unknown',
+          messageId:statusPayload.message_id||null
+        }));
+      }else{
+        console.warn('Resend delivery status lookup unavailable:',JSON.stringify({
+          emailId:result.id,
+          status:statusResponse.status,
+          reason:statusPayload.message||statusPayload.name||'status lookup rejected'
+        }));
+      }
+    }catch(statusError){
+      console.warn('Resend delivery status lookup failed:',JSON.stringify({
+        emailId:result.id,
+        reason:statusError.name==='TimeoutError'?'timeout':'network_error'
+      }));
+    }
   }else{
     console.warn('Resend returned success without an email ID:',JSON.stringify({status:response.status,recipientDomain}));
   }
