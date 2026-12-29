@@ -1412,6 +1412,78 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   #main-card .swipe-card-details>.swipe-bio-panel>#bio-content{font-size:10px!important;line-height:1.45!important}
 }
 
+
+    /* Final Discover placement: Reviews sits on the name row, not in a
+       separate row that pushes the bio down. This block intentionally wins
+       over the older incremental layout overrides above. */
+    #main-card .swipe-card-details{
+      position:relative!important;
+    }
+    #main-card .swipe-card-details>.discover-profile-heading{
+      position:relative!important;
+      width:100%!important;
+      min-height:28px!important;
+      margin:0 0 5px!important;
+      padding:0 108px 0 0!important;
+      box-sizing:border-box!important;
+    }
+    #main-card .swipe-card-details>.discover-profile-heading h2{
+      width:100%!important;
+      max-width:100%!important;
+      margin:0!important;
+    }
+    #main-card .swipe-card-details>.discover-reviews-toggle-wrap{
+      position:absolute!important;
+      top:6px!important;
+      right:14px!important;
+      bottom:auto!important;
+      left:auto!important;
+      inset:auto 14px auto auto!important;
+      display:flex!important;
+      flex:0 0 auto!important;
+      align-items:center!important;
+      justify-content:flex-end!important;
+      width:auto!important;
+      height:30px!important;
+      min-height:30px!important;
+      margin:0!important;
+      padding:0!important;
+      border:0!important;
+      z-index:12!important;
+      overflow:visible!important;
+    }
+    #main-card .swipe-card-details>.discover-reviews-toggle-wrap .discover-reviews-toggle{
+      display:inline-flex!important;
+      align-items:center!important;
+      justify-content:center!important;
+      height:28px!important;
+      min-height:28px!important;
+      margin:0!important;
+      padding:5px 10px!important;
+      white-space:nowrap!important;
+    }
+    #main-card .swipe-card-details>.swipe-bio-panel{
+      margin:0!important;
+    }
+    @media(max-width:380px){
+      #main-card .swipe-card-details>.discover-profile-heading{
+        min-height:27px!important;
+        margin-bottom:4px!important;
+        padding-right:100px!important;
+      }
+      #main-card .swipe-card-details>.discover-reviews-toggle-wrap{
+        top:5px!important;
+        right:11px!important;
+        height:28px!important;
+        min-height:28px!important;
+      }
+      #main-card .swipe-card-details>.discover-reviews-toggle-wrap .discover-reviews-toggle{
+        height:26px!important;
+        min-height:26px!important;
+        padding:4px 8px!important;
+        font-size:8px!important;
+      }
+    }
   </style>
 <script src="api-config.js"></script>
 <script src="api-client.js?v=discover-long-bio-scroll-v13-20261229"></script>
