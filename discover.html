@@ -726,43 +726,11 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 .discover-side-gradient{position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(8,7,12,.96))}
 .discover-side-copy{position:absolute;left:13px;right:13px;bottom:18px;color:#fff;font-size:12px;font-weight:800;text-shadow:0 2px 9px #000}
 .discover-side-copy small{display:block;margin-top:4px;color:rgba(255,255,255,.7);font-size:9px;font-weight:600}
-.discover-carousel-footer{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px) + 12px);transform:translateX(-50%);z-index:1800;display:flex;align-items:center;justify-content:center;gap:15px;width:min(260px,80vw);height:46px;padding:0 12px;border:1px solid rgba(196,181,253,.18);border-radius:999px;background:rgba(17,14,26,.72);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 /* Luminous curved carousel rail from the SEEN visual reference */
-.discover-carousel-footer{isolation:isolate;overflow:visible;background:rgba(17,14,26,.72)}
-.discover-carousel-footer::before,
-.discover-carousel-footer::after{
-  content:"";
-  position:absolute;
-  left:50%;
-  top:-27px;
-  width:calc(100vw - 24px);
-  height:90px;
-  border-radius:50%;
-  transform:translateX(-50%);
-  pointer-events:none;
-  z-index:-1;
-}
-.discover-carousel-footer::before{
-  border-bottom:2px solid rgba(190,168,255,.92);
-  box-shadow:0 7px 12px rgba(155,110,255,.5),0 10px 28px rgba(111,74,255,.4),0 13px 44px rgba(94,52,220,.26);
-  animation:seenCarouselRailPulse 4.8s ease-in-out infinite;
-}
-.discover-carousel-footer::after{
-  top:-23px;
-  height:86px;
-  border-bottom:10px solid rgba(135,91,255,.24);
-  filter:blur(10px);
-  opacity:.95;
-}
-@keyframes seenCarouselRailPulse{
-  0%,100%{opacity:.74;filter:brightness(.9)}
-  50%{opacity:1;filter:brightness(1.22)}
-}
-@media(prefers-reduced-motion:reduce){
-  .discover-carousel-footer::before{animation:none}
-}
-.discover-carousel-arrow{display:grid;place-items:center;width:31px;height:31px;border:1px solid rgba(196,181,253,.2);border-radius:50%;background:rgba(255,255,255,.06);color:#dcd3f5;font:400 25px/1 'Poppins',sans-serif;cursor:pointer}
-.discover-carousel-arrow:disabled{opacity:.28;cursor:not-allowed}
+.discover-carousel-rail{position:absolute;left:50%;top:-27px;width:calc(100vw - 24px);height:90px;border-radius:50%;transform:translateX(-50%);pointer-events:none;z-index:-1;border-bottom:2px solid rgba(190,168,255,.92);box-shadow:0 7px 12px rgba(155,110,255,.5),0 10px 28px rgba(111,74,255,.4),0 13px 44px rgba(94,52,220,.26);animation:seenCarouselRailPulse 4.8s ease-in-out infinite}
+.discover-carousel-rail-glow{position:absolute;left:50%;top:-23px;width:calc(100vw - 24px);height:86px;border-radius:50%;transform:translateX(-50%);pointer-events:none;z-index:-1;border-bottom:10px solid rgba(135,91,255,.24);filter:blur(10px);opacity:.95}
+@keyframes seenCarouselRailPulse{0%,100%{opacity:.74;filter:brightness(.9)}50%{opacity:1;filter:brightness(1.22)}}
+@media(prefers-reduced-motion:reduce){.discover-carousel-rail{animation:none}}
 .discover-carousel-progress{display:flex;align-items:center;justify-content:center;gap:7px;min-width:82px}
 .discover-carousel-dot{width:7px;height:7px;border-radius:50%;background:rgba(220,213,238,.25)}
 .discover-carousel-dot.is-active{width:9px;height:9px;background:#eee8ff;box-shadow:0 0 10px rgba(196,181,253,.65)}
@@ -795,7 +763,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
   </style>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=discover-carousel-glow-rail-v2-20261229"></script>
+<script src="api-client.js?v=discover-swipe-reverse-no-arrows-v3-20261229"></script>
 <script>
 (function(){
   const pill=document.getElementById('guest-points-pill');
@@ -911,11 +879,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     <button type="button" id="reset-discover-deck">Refresh profiles</button>
   </div>
 </div>
-<div class="discover-carousel-footer" id="discover-carousel-footer">
-  <button type="button" class="discover-carousel-arrow" id="discover-carousel-prev" aria-label="Rewind to the previous profile for 100 points">‹</button>
-  <div class="discover-carousel-progress" id="discover-carousel-progress" aria-label="Carousel position"></div>
-  <button type="button" class="discover-carousel-arrow" id="discover-carousel-next" aria-label="Continue to the next profile">›</button>
-</div>
+
 <section class="recently-viewed-panel" id="recently-viewed-panel" hidden aria-labelledby="recently-viewed-title">
   <div class="recently-viewed-heading"><div><span class="recently-viewed-kicker">YOUR PROFILE ACTIVITY</span><h1 id="recently-viewed-title">Recently Viewed</h1><p>See who's been checking out your profile.</p></div><div class="recently-viewed-count" id="recently-viewed-count">— VIEWS</div></div>
   <div class="recently-viewed-wallet"><span>✦ SEEN POINTS</span><strong id="recently-viewed-points">—</strong><button type="button" id="recently-viewed-refresh">Refresh</button></div>
@@ -1594,7 +1558,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     startX=event.type.includes('mouse')?event.pageX:event.touches[0].clientX;currentX=startX;isDragging=true;
   }
   function handleMove(event){if(!isDragging||card.classList.contains('showing-reviews'))return;currentX=event.type.includes('mouse')?event.pageX:event.touches[0].clientX;}
-  function handleEnd(){if(!isDragging)return;isDragging=false;const diff=currentX-startX;if(Math.abs(diff)>78){suppressPhotoClick=true;window.setTimeout(()=>{suppressPhotoClick=false;},450);if(diff>0)advanceDiscoverForward();else performDiscoverRewind();}}
+  function handleEnd(){if(!isDragging)return;isDragging=false;const diff=currentX-startX;if(Math.abs(diff)>78){suppressPhotoClick=true;window.setTimeout(()=>{suppressPhotoClick=false;},450);if(diff<0)advanceDiscoverForward();else performDiscoverRewind();}}
   if(photoMedia){
     photoMedia.addEventListener('click',function(){if(suppressPhotoClick||isDeciding){suppressPhotoClick=false;return;}advanceDiscoverPhoto();});
     photoMedia.addEventListener('keydown',function(event){
