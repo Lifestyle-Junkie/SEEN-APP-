@@ -2508,9 +2508,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       viewers.forEach(viewer=>{
         const item=document.createElement('article');item.className='recently-viewed-card'+(viewer.revealed?'':' is-locked');
         const avatar=document.createElement('div');avatar.className='recently-viewed-avatar';
-        if(viewer.avatarUrl&&viewer.revealed){const image=document.createElement('img');image.src=viewer.avatarUrl;image.alt='';image.loading='lazy';avatar.appendChild(image);}
-        else if(!viewer.revealed){const lock=document.createElement('span');lock.className='recently-viewed-lock';lock.textContent='✦';avatar.appendChild(lock);}
-        else{const initial=document.createElement('span');initial.className='recently-viewed-lock';initial.textContent=String(viewer.displayName||'?').trim().charAt(0).toUpperCase();avatar.appendChild(initial);}
+        // Revealed viewers without a photo get the same blank user icon as everywhere else.
+        if(viewer.revealed){const image=document.createElement('img');image.alt='';SEEN_API.showPhoto(image,viewer.avatarUrl);avatar.appendChild(image);}
+        else{const lock=document.createElement('span');lock.className='recently-viewed-lock';lock.textContent='✦';avatar.appendChild(lock);}
         const copy=document.createElement('div');copy.className='recently-viewed-copy';const name=document.createElement('strong');
         name.textContent=viewer.revealed?((viewer.displayName||viewer.username||'SEEN member')+(viewer.age?', '+viewer.age:'')):'Hidden member';
         const date=document.createElement('span');date.textContent='Viewed '+new Date(viewer.viewedAt).toLocaleDateString();if(viewer.revealed&&viewer.location)date.textContent+=' · '+viewer.location;
