@@ -160,11 +160,7 @@
       animation:none;
     }
     .card-item.is-front-and-center .card-inner{position:relative;z-index:1;border-color:rgba(225,207,255,.68)}
-    .card-item.is-front-and-center .card-inner::after{
-      content:"";position:absolute;inset:0;z-index:12;pointer-events:none;border-radius:inherit;
-      background:linear-gradient(112deg,transparent 0%,rgba(255,255,255,.01) 38%,rgba(255,255,255,.19) 50%,rgba(255,255,255,.01) 62%,transparent 100%);
-      background-size:230% 100%;background-position:150% 0;opacity:.75;
-      animation:seenSpotlightSurfaceSheen 5.4s ease-in-out infinite;
+    .card-item.is-front-and-center .card-inner::after{content:none!important;display:none!important}
     }
     @keyframes seenSpotlightBorderFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
     @keyframes seenSpotlightSurfaceSheen{0%,18%{background-position:150% 0}56%,100%{background-position:-130% 0}}
@@ -610,10 +606,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 .card-item::before{content:none!important;display:none!important}
 .card-item .card-inner{
   position:relative!important;z-index:1!important;
-  width:100%!important;height:100%!important;
+  box-sizing:border-box!important;width:100%!important;height:100%!important;
   border-radius:20px!important;overflow:hidden!important;
-  background:#08070d!important;
-  background-image:none!important;
+  background-color:#08070d!important;background-image:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 /* When a member has no photo, keep the card body dark; only the 2px
    animated outer padding should reveal the moving gradient. */
