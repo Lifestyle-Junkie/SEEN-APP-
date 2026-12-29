@@ -588,37 +588,49 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       .profile-modal{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
     }
 
-/* SEEN Explore cards: animate the border background itself.
-   The card surface covers the center, leaving the moving gradient visible
-   only as a clean 2px frame. This avoids Safari mask/clip animation issues. */
-@keyframes seenCardBorderFlow{
-  0%{background-position:0% 50%}
-  100%{background-position:100% 50%}
+/* Explore member cards use the same clipped, rotating conic ring as Discover. */
+@keyframes seenExploreCardSpin{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
 }
 .card-item,.card-item.is-front-and-center{
   position:relative!important;box-sizing:border-box!important;
-  padding:2px!important;border-radius:22px!important;
+  padding:0!important;border:0!important;border-radius:22px!important;
   overflow:hidden!important;isolation:isolate!important;
-  background:linear-gradient(135deg,#7c3aed 0%,#ec4899 25%,#06b6d4 50%,#7c3aed 75%,#ec4899 100%)!important;
-  background-size:300% 300%!important;
-  animation:seenCardBorderFlow 3.2s linear infinite!important;
+  background:#08070d!important;animation:none!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.32),0 0 18px rgba(124,58,237,.12)!important;
 }
-.card-item::before{content:none!important;display:none!important}
+.card-item .explore-card-frame-clip{
+  position:absolute!important;inset:0!important;z-index:0!important;
+  overflow:hidden!important;border-radius:22px!important;
+  pointer-events:none!important;isolation:isolate!important;
+}
+.card-item .explore-card-frame-spin{
+  position:absolute!important;inset:0!important;
+  width:100%!important;height:100%!important;box-sizing:border-box!important;
+  padding:2px!important;border-radius:22px!important;
+  background:conic-gradient(from 0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed)!important;
+  transform-origin:center center!important;
+  animation:seenExploreCardSpin 6s linear infinite!important;
+  will-change:transform!important;
+}
+.card-item .explore-card-frame-fill{
+  display:block!important;width:100%!important;height:100%!important;
+  border-radius:20px!important;background:#08070d!important;
+}
 .card-item .card-inner{
-  position:relative!important;z-index:1!important;
-  box-sizing:border-box!important;width:100%!important;height:100%!important;
+  position:absolute!important;inset:2px!important;z-index:1!important;
+  box-sizing:border-box!important;width:auto!important;height:auto!important;
   border-radius:20px!important;overflow:hidden!important;
-  background-color:#08070d!important;background-image:none!important;
+  background:#08070d!important;background-image:none!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
-/* When a member has no photo, keep the card body dark; only the 2px
-   animated outer padding should reveal the moving gradient. */
 .card-item .card-inner:not(:has(img)){
   background:linear-gradient(155deg,#171321,#07070c 72%)!important;
 }
+.card-item.is-front-and-center .card-inner::after{content:none!important;display:none!important}
 @media(prefers-reduced-motion:reduce){
-  /* Keep this low-motion color flow: the card itself never rotates or scales. */
-  .card-item,.card-item.is-front-and-center{animation:seenCardBorderFlow 3.2s linear infinite!important}
+  .card-item .explore-card-frame-spin{animation:none!important}
 }
 </style>
 <script src="api-config.js"></script>
@@ -1246,6 +1258,17 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         card.dataset.profileAgeDays = String(profileAgeDays);
         card.dataset.presenceStatus = 'unknown';
         card._seenProfile = profile;
+        const frameClip = document.createElement('div');
+        frameClip.className = 'explore-card-frame-clip';
+        frameClip.setAttribute('aria-hidden','true');
+        const frameSpin = document.createElement('div');
+        frameSpin.className = 'explore-card-frame-spin';
+        const frameFill = document.createElement('div');
+        frameFill.className = 'explore-card-frame-fill';
+        frameSpin.appendChild(frameFill);
+        frameClip.appendChild(frameSpin);
+        card.appendChild(frameClip);
+
         const inner = document.createElement('div');
         inner.className = 'card-inner';
         if (member.avatarUrl || photos[0]) {
