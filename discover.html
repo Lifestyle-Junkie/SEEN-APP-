@@ -1509,22 +1509,25 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       }
     }
   
-/* Shared animated SEEN member-card frame: matches Save & Preview. */
-@property --seen-card-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
-@keyframes seenCardRingSpin{to{--seen-card-angle:360deg}}
-#main-card>.animate-mythic{
-  display:block!important;position:absolute!important;inset:0!important;z-index:0!important;
-  padding:2px!important;border-radius:28px!important;
-  background:conic-gradient(from var(--seen-card-angle,0deg),#7c3aed,#ec4899,#06b6d4,#7c3aed)!important;
-  animation:seenCardRingSpin 6s linear infinite!important;
+/* Same rotating gradient layer used by the Save & Preview card. */
+.seen-card-frame-clip{
+  position:absolute!important;inset:0!important;z-index:0!important;
+  overflow:hidden!important;border-radius:28px!important;pointer-events:none!important;
+  isolation:isolate!important;
+}
+.seen-card-frame-clip>.animate-mythic{
+  position:absolute!important;inset:0!important;display:block!important;
+  z-index:0!important;padding:2px!important;border-radius:28px!important;
+  background:conic-gradient(from 0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed)!important;
+  transform-origin:center center!important;animation:spin 6s linear infinite!important;
   pointer-events:none!important;
 }
-#main-card>.animate-mythic>div{width:100%!important;height:100%!important;border-radius:26px!important;background:#08070d!important}
+.seen-card-frame-clip>.animate-mythic>div{
+  width:100%!important;height:100%!important;border-radius:26px!important;background:#08070d!important;
+}
 #main-card>.swipe-card-surface{inset:2px!important;z-index:1!important;border-radius:26px!important}
-#main-card.is-front-and-center>.animate-mythic{display:block!important;animation:seenCardRingSpin 6s linear infinite!important}
-#main-card.is-front-and-center>.swipe-card-surface{inset:2px!important}
 @media(prefers-reduced-motion:reduce){
-  #main-card>.animate-mythic{animation:none!important}
+  .seen-card-frame-clip>.animate-mythic{animation:none!important}
 }
 
 </style>
@@ -1581,8 +1584,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   <div class="discover-side-card is-previous" id="discover-prev-card" aria-hidden="true" hidden></div>
   <div class="discover-side-card is-next" id="discover-next-card" aria-hidden="true" hidden></div>
   <article id="main-card" hidden class="rounded-3xl overflow-hidden shadow-2xl relative">
-    <div class="absolute inset-0 animate-mythic p-[2px] bg-[conic-gradient(from_0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed)]">
-      <div class="w-full h-full bg-black rounded-3xl"></div>
+    <div class="seen-card-frame-clip" aria-hidden="true">
+      <div class="absolute inset-0 animate-mythic p-[2px] bg-[conic-gradient(from_0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed)]">
+        <div class="w-full h-full bg-black rounded-3xl"></div>
+      </div>
     </div>
     <div class="absolute inset-[2px] swipe-card-surface rounded-3xl flex flex-col overflow-hidden">
       
