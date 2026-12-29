@@ -304,8 +304,12 @@
       padding: 20px;
       backdrop-filter: blur(10px);
     }
-    @keyframes seenCardRingSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .animate-mythic { animation: seenCardRingSpin 6s linear infinite; }
+    @property --seen-card-angle { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+    @keyframes seenCardRingSpin { to { --seen-card-angle:360deg; } }
+    .animate-mythic {
+      animation:seenCardRingSpin 6s linear infinite;
+      background:conic-gradient(from var(--seen-card-angle,0deg),#7c3aed,#ec4899,#06b6d4,#7c3aed) !important;
+    }
     @media (prefers-reduced-motion: reduce) { .animate-mythic { animation: none !important; } }
     /* Glassmorphism for the profile card users create and preview */
     #previewModal .profile-preview-card {
