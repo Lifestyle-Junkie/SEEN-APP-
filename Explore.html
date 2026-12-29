@@ -592,31 +592,37 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       .profile-modal{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
     }
 
-/* Shared animated SEEN member-card frame: matches Save & Preview. */
-@keyframes seenCardRingSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+/* SEEN animated card frame: animated gradient stays clipped to the border shape. */
+@keyframes seenCardBorderFlow{
+  0%{background-position:0% 50%}
+  100%{background-position:100% 50%}
+}
 .card-item,.card-item.is-front-and-center{
   padding:2px!important;background:transparent!important;
   overflow:hidden!important;isolation:isolate!important;
-  border-radius:22px!important;
+  border-radius:22px!important;position:relative!important;
 }
 .card-item::before{
   content:"";position:absolute;inset:0;z-index:0;box-sizing:border-box;
   padding:2px;border-radius:22px!important;pointer-events:none;
-  background:conic-gradient(from 0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed);
-  animation:seenCardRingSpin 6s linear infinite;
+  background:linear-gradient(135deg,#7c3aed,#ec4899,#06b6d4,#7c3aed,#ec4899);
+  background-size:300% 300%;
+  animation:seenCardBorderFlow 5s ease-in-out infinite;
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   mask-composite:exclude;
 }
 .card-item .card-inner{position:relative;z-index:1;border-radius:20px}
 .profile-feed-item{
-  isolation:isolate;
+  isolation:isolate;position:relative!important;overflow:hidden!important;
+  border-radius:20px!important;
 }
 .profile-feed-item::before{
-  content:"";position:absolute;inset:1px;z-index:30;box-sizing:border-box;
-  padding:2px;border-radius:0;pointer-events:none;
-  background:conic-gradient(from 0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed);
-  animation:seenCardRingSpin 6s linear infinite;
+  content:"";position:absolute;inset:0;z-index:30;box-sizing:border-box;
+  padding:2px;border-radius:20px;pointer-events:none;
+  background:linear-gradient(135deg,#7c3aed,#ec4899,#06b6d4,#7c3aed,#ec4899);
+  background-size:300% 300%;
+  animation:seenCardBorderFlow 5s ease-in-out infinite;
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   mask-composite:exclude;
