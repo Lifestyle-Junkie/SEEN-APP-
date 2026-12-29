@@ -1510,12 +1510,13 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
   
 /* Shared animated SEEN member-card frame: matches Save & Preview. */
-@keyframes seenCardRingSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@property --seen-card-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes seenCardRingSpin{to{--seen-card-angle:360deg}}
 #main-card>.animate-mythic{
   display:block!important;position:absolute!important;inset:0!important;z-index:0!important;
   padding:2px!important;border-radius:28px!important;
-  background:conic-gradient(from 0deg,#7c3aed,#ec4899,#06b6d4,#7c3aed)!important;
-  transform-origin:center center!important;animation:seenCardRingSpin 6s linear infinite!important;
+  background:conic-gradient(from var(--seen-card-angle,0deg),#7c3aed,#ec4899,#06b6d4,#7c3aed)!important;
+  animation:seenCardRingSpin 6s linear infinite!important;
   pointer-events:none!important;
 }
 #main-card>.animate-mythic>div{width:100%!important;height:100%!important;border-radius:26px!important;background:#08070d!important}
