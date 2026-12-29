@@ -835,9 +835,134 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 @media(max-width:380px){.discover-mode-tabs{left:10px;right:10px}.discover-mode-tab{font-size:9px}#main-card{width:min(84vw,360px)!important}.discover-side-card.is-previous{transform:translate(-50%,-50%) translateX(-110px) rotate(-8deg) scale(.8)}.discover-side-card.is-next{transform:translate(-50%,-50%) translateX(110px) rotate(8deg) scale(.8)}#main-card .swipe-card-details{padding:10px 12px!important}#main-card .swipe-action{width:52px;height:52px}}
 @media(max-height:760px){.discover-intro{top:calc(144px + env(safe-area-inset-top,0px))}#card-container{top:calc(202px + env(safe-area-inset-top,0px))!important}#main-card .swipe-card-media{height:52%!important;flex-basis:52%}#main-card .swipe-bio-panel{max-height:62px}}
 
+  
+/* Discover card layout: keep decisions visible above Reviews, never below the card edge. */
+#main-card .swipe-card-details{
+  display:flex!important;flex-direction:column!important;min-height:0!important;
+  padding:10px 15px 11px!important;overflow:hidden!important;gap:0!important;
+}
+#main-card .swipe-card-details>.flex.justify-between{
+  flex:0 0 auto!important;min-height:26px!important;margin:0 0 7px!important;
+}
+#main-card .swipe-card-details>.flex.justify-between h2{
+  min-width:0!important;max-width:68%!important;font-size:clamp(15px,4.4vw,19px)!important;
+  line-height:1.15!important;overflow-wrap:anywhere!important;
+}
+#main-card .swipe-bio-panel{
+  flex:1 1 48px!important;min-height:42px!important;max-height:78px!important;
+  margin:0!important;padding:9px 11px!important;overflow:hidden!important;
+}
+#main-card #bio-content{font-size:11px!important;line-height:1.45!important}
+#main-card .swipe-actions{
+  position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;
+  flex:0 0 52px!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:clamp(32px,9vw,46px)!important;width:100%!important;margin:7px 0 0!important;
+  padding:0!important;overflow:visible!important;pointer-events:auto!important;z-index:30!important;
+}
+#main-card .swipe-actions .swipe-action{
+  position:relative!important;flex:0 0 52px!important;width:52px!important;min-width:52px!important;
+  height:52px!important;display:grid!important;place-items:center!important;pointer-events:auto!important;
+  border-radius:50%!important;background:rgba(22,18,33,.96)!important;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+#main-card .swipe-actions .pass-action{
+  border:1.5px solid rgba(251,113,133,.9)!important;color:#fb7185!important;
+  box-shadow:0 0 0 3px rgba(10,8,16,.55),0 0 16px rgba(251,113,133,.2),0 7px 18px rgba(0,0,0,.34)!important;
+}
+#main-card .swipe-actions .like-action{
+  border:1.5px solid rgba(110,231,183,.9)!important;color:#6ee7b7!important;
+  box-shadow:0 0 0 3px rgba(10,8,16,.55),0 0 16px rgba(110,231,183,.2),0 7px 18px rgba(0,0,0,.34)!important;
+}
+#main-card .swipe-actions .swipe-action svg{width:24px!important;height:24px!important;display:block!important}
+#main-card .discover-reviews-toggle-wrap{
+  display:flex!important;flex:0 0 20px!important;align-items:center!important;justify-content:flex-end!important;
+  margin:2px 0 0!important;padding:0!important;min-height:20px!important;
+}
+#main-card .discover-reviews-toggle{
+  padding:2px 0!important;border:0!important;background:transparent!important;color:#c4a5ff!important;
+  font:900 10px/1.2 'Poppins',sans-serif!important;letter-spacing:.7px!important;
+  text-decoration:underline;text-underline-offset:4px;cursor:pointer;
+}
+#main-card.showing-reviews .swipe-card-media{display:none!important}
+#main-card.showing-reviews .swipe-card-details{
+  flex:1 1 100%!important;min-height:0!important;margin:0!important;
+  padding:14px 14px 12px!important;border-radius:22px!important;overflow:hidden!important;
+}
+#main-card.showing-reviews .swipe-card-details>.flex.justify-between{margin-bottom:12px!important}
+#main-card.showing-reviews .swipe-actions{display:none!important}
+#main-card.showing-reviews .swipe-bio-panel{
+  flex:1 1 0!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:12px!important;overflow:hidden!important;
+}
+#main-card.showing-reviews #bio-content{display:none!important}
+#main-card.showing-reviews #reviews-content{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;gap:12px!important;
+  width:100%!important;height:100%!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;
+  padding:3px 3px 14px!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+}
+#main-card.showing-reviews .discover-review-card{
+  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;align-items:stretch!important;
+  gap:10px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  padding:14px!important;border:1px solid rgba(196,181,253,.22)!important;border-radius:17px!important;
+  background:linear-gradient(150deg,rgba(40,32,58,.92),rgba(15,12,23,.96))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.18)!important;
+}
+#main-card.showing-reviews .discover-review-meta{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;width:100%!important;min-width:0!important}
+#main-card.showing-reviews .discover-review-author{min-width:0!important;color:#f5f0ff!important;font-size:12px!important}
+#main-card.showing-reviews .discover-review-rating{flex:0 0 auto!important;padding:6px 9px!important;border-radius:10px!important;background:rgba(248,212,119,.09)!important;border-color:rgba(248,212,119,.25)!important}
+#main-card.showing-reviews .discover-review-date{color:rgba(220,213,237,.58)!important;font-size:10px!important}
+#main-card.showing-reviews .discover-review-copy{width:100%!important;min-width:0!important;color:rgba(248,245,255,.9)!important;font-size:12px!important;line-height:1.7!important;overflow-wrap:anywhere!important}
+#main-card.showing-reviews .discover-review-media{display:flex!important;flex-direction:column!important;gap:8px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding-top:10px!important;border-top:1px solid rgba(196,181,253,.13)!important}
+#main-card.showing-reviews .discover-review-photos{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;width:100%!important;max-width:none!important}
+#main-card.showing-reviews .discover-review-photos img{width:100%!important;aspect-ratio:1!important;border-radius:11px!important}
+#main-card .discover-review-audio{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  height:44px!important;min-height:44px!important;box-sizing:border-box!important;margin:0!important;
+  border-radius:11px!important;filter:none!important;accent-color:#a78bfa;
+}
+#main-card .discover-review-video{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  height:auto!important;max-height:min(34vh,250px)!important;aspect-ratio:16/9!important;
+  box-sizing:border-box!important;align-self:stretch!important;object-fit:contain!important;
+  margin:0!important;border:1px solid rgba(196,181,253,.2)!important;border-radius:13px!important;
+  background:#05040a!important;
+}
+#main-card .discover-review-unavailable{
+  display:block!important;width:100%!important;box-sizing:border-box!important;padding:10px 11px!important;
+  border:1px dashed rgba(196,181,253,.24)!important;border-radius:11px!important;
+  color:rgba(235,229,248,.7)!important;font-size:10px!important;line-height:1.5!important;
+}
+#main-card.showing-reviews .discover-review-empty{
+  padding:20px 14px!important;border-color:rgba(196,181,253,.26)!important;background:rgba(255,255,255,.035)!important;
+}
+#main-card.showing-reviews .discover-reviews-toggle-wrap{
+  flex:0 0 auto!important;justify-content:flex-end!important;margin:8px 0 0!important;padding:8px 2px 0!important;
+  border-top:1px solid rgba(196,181,253,.12)!important;
+}
+#main-card.showing-reviews .discover-reviews-toggle{
+  padding:7px 11px!important;border:1px solid rgba(196,181,253,.28)!important;border-radius:999px!important;
+  background:rgba(167,139,250,.12)!important;color:#e7dcff!important;text-decoration:none!important;
+  font-size:9px!important;letter-spacing:.5px!important;
+}
+@media(max-width:380px){
+  #main-card .swipe-card-details{padding:8px 12px 9px!important}
+  #main-card .swipe-card-details>.flex.justify-between h2{font-size:15px!important}
+  #main-card .swipe-bio-panel{max-height:72px!important}
+  #main-card .swipe-actions{flex-basis:48px!important;margin-top:5px!important}
+  #main-card .swipe-actions .swipe-action{flex-basis:48px!important;width:48px!important;min-width:48px!important;height:48px!important}
+  #main-card .discover-reviews-toggle-wrap{margin-top:1px!important}
+}
+@media(max-height:760px){
+  #main-card .swipe-card-media{height:52%!important;flex-basis:52%!important}
+  #main-card .swipe-bio-panel{max-height:66px!important}
+  #main-card .swipe-actions{flex-basis:46px!important;margin-top:4px!important}
+  #main-card .swipe-actions .swipe-action{flex-basis:46px!important;width:46px!important;min-width:46px!important;height:46px!important}
+}
+
   </style>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=discover-independent-galaxy-rail-v5-20261229"></script>
+<script src="api-client.js?v=discover-actions-reviews-media-v6-20261229"></script>
 <script>
 (function(){
   const pill=document.getElementById('guest-points-pill');
@@ -932,9 +1057,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             <div class="pb-2">"Wait till you hear his stories!" <span class="block text-[10px] text-purple-400">- David ★★★★★</span></div>
           </div>
         </div>
-        <div class="flex justify-end mt-4 text-[10px] font-black uppercase tracking-widest text-purple-400">
-          <button id="btn-reviews" class="hover:text-white underline underline-offset-4">Reviews (12)</button>
-        </div>
         <div class="swipe-actions" aria-label="Profile actions">
           <button type="button" id="btn-pass" class="swipe-action pass-action" aria-label="Pass on this profile" title="Pass">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
@@ -942,6 +1064,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <button type="button" id="btn-like" class="swipe-action like-action" aria-label="Like this profile" title="Like">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8.2-4.8-10.2-10.1C.2 6.6 2.5 3 6.4 3c2.3 0 4.1 1.3 5.6 3.2C13.5 4.3 15.3 3 17.6 3c3.9 0 6.2 3.6 4.6 7.9C20.2 16.2 12 21 12 21Z"/></svg>
           </button>
+        </div>
+        <div class="discover-reviews-toggle-wrap">
+          <button id="btn-reviews" class="discover-reviews-toggle" type="button">Reviews (12)</button>
         </div>
       </div>
     </div>
@@ -1255,26 +1380,79 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         item.appendChild(media);
       }
 
-      if (review.video instanceof Blob && review.video.size > 0) {
-        const media = document.createElement('div'); media.className = 'discover-review-media';
-        const mediaTitle = document.createElement('span'); mediaTitle.className = 'discover-review-media-title'; mediaTitle.textContent = 'Review video';
-        const video = document.createElement('video'); video.controls = true; video.playsInline = true; video.preload = 'none'; video.style.cssText = 'display:block;width:100%;max-height:260px;border-radius:12px';
-        const videoUrl = URL.createObjectURL(review.video); reviewObjectUrls.push(videoUrl); video.src = videoUrl;
-        media.append(mediaTitle,video); item.appendChild(media);
-      }
-
-      const voiceItem = reviewMedia.find(item => item && item.mediaType === 'voice');
-      const voiceSource = voiceItem && typeof voiceItem.url === 'string' ? voiceItem.url : null;
-      if (voiceItem) {
+      // Server-backed review videos arrive in review.media as signed S3 URLs.
+      // Keep the older local Blob format working for previously stored demo reviews.
+      const videoItems = reviewMedia.filter(mediaItem => mediaItem && mediaItem.mediaType === 'video');
+      videoItems.forEach((videoItem,index) => {
         const media = document.createElement('div');
         media.className = 'discover-review-media';
         const mediaTitle = document.createElement('span');
         mediaTitle.className = 'discover-review-media-title';
-        mediaTitle.textContent = 'Voice note';
-        if (voiceItem.unavailable || !voiceSource) {
+        mediaTitle.textContent = videoItems.length > 1 ? 'Review video ' + (index + 1) : 'Review video';
+        const videoUrl = typeof videoItem.url === 'string' && /^https:\/\//i.test(videoItem.url) ? videoItem.url : '';
+        if (videoItem.unavailable || !videoUrl) {
           const unavailable = document.createElement('span');
-          unavailable.className = 'discover-review-copy';
-          unavailable.textContent = 'Voice memo attached, but this older recording did not capture playable audio. New voice reviews should work with the updated recorder.';
+          unavailable.className = 'discover-review-copy discover-review-unavailable';
+          unavailable.textContent = 'This review video is currently unavailable.';
+          media.append(mediaTitle,unavailable);
+        } else {
+          const video = document.createElement('video');
+          video.className = 'discover-review-video';
+          video.controls = true;
+          video.playsInline = true;
+          video.preload = 'metadata';
+          video.setAttribute('playsinline','');
+          video.setAttribute('webkit-playsinline','');
+          video.setAttribute('aria-label','Video attached to this review');
+          video.src = videoUrl;
+          video.addEventListener('error',() => {
+            if (video.dataset.errorShown) return;
+            video.dataset.errorShown = '1';
+            const error = document.createElement('span');
+            error.className = 'discover-review-copy discover-review-unavailable';
+            error.textContent = 'This review video could not be loaded. Reopen the profile and try again.';
+            media.appendChild(error);
+          });
+          media.append(mediaTitle,video);
+          video.load();
+        }
+        item.appendChild(media);
+      });
+
+      if (!videoItems.length && review.video instanceof Blob && review.video.size > 0) {
+        const media = document.createElement('div');
+        media.className = 'discover-review-media';
+        const mediaTitle = document.createElement('span');
+        mediaTitle.className = 'discover-review-media-title';
+        mediaTitle.textContent = 'Review video';
+        const video = document.createElement('video');
+        video.className = 'discover-review-video';
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = 'metadata';
+        video.setAttribute('playsinline','');
+        video.setAttribute('webkit-playsinline','');
+        const videoUrl = URL.createObjectURL(review.video);
+        reviewObjectUrls.push(videoUrl);
+        video.src = videoUrl;
+        media.append(mediaTitle,video);
+        item.appendChild(media);
+        video.load();
+      }
+
+      // A review can contain more than one voice attachment; render each one.
+      const voiceItems = reviewMedia.filter(mediaItem => mediaItem && mediaItem.mediaType === 'voice');
+      voiceItems.forEach((voiceItem,index) => {
+        const media = document.createElement('div');
+        media.className = 'discover-review-media';
+        const mediaTitle = document.createElement('span');
+        mediaTitle.className = 'discover-review-media-title';
+        mediaTitle.textContent = voiceItems.length > 1 ? 'Voice note ' + (index + 1) : 'Voice note';
+        const voiceUrl = typeof voiceItem.url === 'string' && /^https:\/\//i.test(voiceItem.url) ? voiceItem.url : '';
+        if (voiceItem.unavailable || !voiceUrl) {
+          const unavailable = document.createElement('span');
+          unavailable.className = 'discover-review-copy discover-review-unavailable';
+          unavailable.textContent = 'This voice memo is currently unavailable.';
           media.append(mediaTitle,unavailable);
         } else {
           const audio = document.createElement('audio');
@@ -1282,25 +1460,25 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           audio.controls = true;
           audio.preload = 'metadata';
           audio.playsInline = true;
+          audio.setAttribute('playsinline','');
           audio.setAttribute('aria-label','Voice note attached to this review');
           const source = document.createElement('source');
-          source.src = voiceSource;
+          source.src = voiceUrl;
           if (voiceItem.mimeType) source.type = voiceItem.mimeType;
           audio.appendChild(source);
-          audio.addEventListener('error', () => {
+          audio.addEventListener('error',() => {
+            if (audio.dataset.errorShown) return;
+            audio.dataset.errorShown = '1';
             const error = document.createElement('span');
-            error.className = 'discover-review-copy';
-            error.textContent = 'This voice memo could not be played. Try reopening the profile to refresh its media link.';
-            if (!audio.dataset.errorShown) {
-              audio.dataset.errorShown = '1';
-              media.appendChild(error);
-            }
+            error.className = 'discover-review-copy discover-review-unavailable';
+            error.textContent = 'This voice memo could not be played. Reopen the profile and try again.';
+            media.appendChild(error);
           });
           media.append(mediaTitle,audio);
           audio.load();
         }
         item.appendChild(media);
-      }
+      });
 
       reviewsContent.appendChild(item);
     });
@@ -1605,7 +1783,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     isDragging = false;
     card.style.transition = '';
     card.style.transform = '';
-    // Reuse the Reviews button as a back toggle while in the reviews view.
     if (card.classList.contains('showing-reviews')) {
       card.classList.remove('showing-reviews');
       reviewsContent.classList.add('hidden');
@@ -1618,6 +1795,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     bioContent.style.display = 'none';
     reviewsContent.classList.remove('hidden');
     reviewBubbles.style.display = 'none';
+    btnReviews.textContent = 'Back to profile';
     if (currentProfile) {
       const token = ++reviewLoadToken;
       loadProfileReviews(currentProfile,token);
