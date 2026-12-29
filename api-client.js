@@ -153,6 +153,8 @@
     const reveal = () => { if (current()) image.style.opacity = ''; };
     image.style.opacity = '0';
     image.onload = () => {
+      // Some iPhones never finish `decode()` for icons, so do not wait on it for long.
+      window.setTimeout(reveal, 250);
       if (typeof image.decode === 'function') image.decode().then(reveal, reveal);
       else reveal();
     };

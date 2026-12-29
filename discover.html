@@ -778,6 +778,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 .recently-viewed-avatar{position:relative;width:100%;aspect-ratio:1.12/1;overflow:hidden;border-radius:12px;background:linear-gradient(145deg,#44345f,#15111f)}
 .recently-viewed-avatar img{width:100%;height:100%;object-fit:cover}
 .recently-viewed-card.is-locked .recently-viewed-avatar img{filter:blur(13px) brightness(.55);transform:scale(1.12)}
+.recently-viewed-card.is-locked .recently-viewed-avatar img.is-blank-user{filter:none;transform:none}
 .recently-viewed-lock{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:23px;text-shadow:0 2px 9px #000}
 .recently-viewed-copy{padding-top:8px}.recently-viewed-copy strong{display:block;overflow:hidden;color:#f7f3ff;font-size:11px;font-weight:850;text-overflow:ellipsis;white-space:nowrap}
 .recently-viewed-copy span{display:block;margin-top:4px;color:rgba(220,213,238,.62);font-size:8px}
@@ -1532,7 +1533,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
 </style>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=blank-user-icon-1"></script>
+<script src="api-client.js?v=blank-user-icon-2"></script>
 <script>
 (function(){
   const pill=document.getElementById('guest-points-pill');
@@ -2508,9 +2509,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       viewers.forEach(viewer=>{
         const item=document.createElement('article');item.className='recently-viewed-card'+(viewer.revealed?'':' is-locked');
         const avatar=document.createElement('div');avatar.className='recently-viewed-avatar';
-        // Revealed viewers without a photo get the same blank user icon as everywhere else.
-        if(viewer.revealed){const image=document.createElement('img');image.alt='';SEEN_API.showPhoto(image,viewer.avatarUrl);avatar.appendChild(image);}
-        else{const lock=document.createElement('span');lock.className='recently-viewed-lock';lock.textContent='✦';avatar.appendChild(lock);}
+        // Everyone without a visible photo gets the blank user icon. Hidden viewers all
+        // get the same one, so it never gives away who they are.
+        const image=document.createElement('img');image.alt='';
+        const viewerPhoto=viewer.revealed?viewer.avatarUrl:'';
+        if(!viewerPhoto)image.className='is-blank-user';
+        avatar.appendChild(image);SEEN_API.showPhoto(image,viewerPhoto);
         const copy=document.createElement('div');copy.className='recently-viewed-copy';const name=document.createElement('strong');
         name.textContent=viewer.revealed?((viewer.displayName||viewer.username||'SEEN member')+(viewer.age?', '+viewer.age:'')):'Hidden member';
         const date=document.createElement('span');date.textContent='Viewed '+new Date(viewer.viewedAt).toLocaleDateString();if(viewer.revealed&&viewer.location)date.textContent+=' · '+viewer.location;
