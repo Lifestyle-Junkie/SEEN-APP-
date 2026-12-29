@@ -1,8 +1,9 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { config } from '../config.js';
+import { stableSignedUrl } from '../storage.js';
 import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
@@ -97,7 +98,7 @@ router.post('/reviews/media/upload', requireAuth, express.raw({ type: Object.key
   });
 });
 
-router.get('/profiles/:profileId/reviews', async (req, res) => {
+router.get('/profiles/:profileId/reviews', requireAuth, async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.profileId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
   const result = await pool.query(
@@ -125,12 +126,7 @@ router.get('/profiles/:profileId/reviews', async (req, res) => {
     const media = await Promise.all((row.media || []).map(async item => ({
       unavailable: item.mediaType === 'voice' && Number(item.sizeBytes) < 512,
       id: item.id,
-      url: s3 ? await getSignedUrl(s3, new GetObjectCommand({
-        Bucket: config.S3_BUCKET,
-        Key: item.objectKey,
-        ResponseContentType: item.mimeType,
-        ResponseContentDisposition: 'inline'
-      }), { expiresIn: 3600 }) : null,
+      url: s3 ? await stableSignedUrl(s3, item.objectKey, { mimeType: item.mimeType }) : null,
       mediaType: item.mediaType,
       mimeType: item.mimeType,
       sizeBytes: item.sizeBytes

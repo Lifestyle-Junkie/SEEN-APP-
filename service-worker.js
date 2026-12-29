@@ -4,7 +4,7 @@ const DATABASE_NAME = 'seen-share-bridge';
 const STORE_NAME = 'incoming';
 const MAX_SHARED_BYTES = 12 * 1024 * 1024;
 
-const APP_SHELL_CACHE = 'seen-shell-20261229-save-preview-spin-v31';
+const APP_SHELL_CACHE = 'seen-shell-20261229-speed-photos-bugfixes-v1';
 const APP_SHELL_PAGES = [
   './index.html',
   './discover.html',
@@ -15,6 +15,7 @@ const APP_SHELL_PAGES = [
   './store.html',
   './notification.html',
   './agreement.html',
+  './add-photos.html',
   './seen-ai.html'
 ];
 
@@ -73,6 +74,38 @@ async function saveSharedScreenshot(file) {
   });
 }
 
+const VENDOR_CACHE = 'seen-vendor-v1';
+const VENDOR_HOSTS = new Set([
+  'cdn.tailwindcss.com','cdnjs.cloudflare.com','fonts.googleapis.com','fonts.gstatic.com'
+]);
+const VENDOR_REFRESH_MS = 24 * 60 * 60 * 1000;
+const vendorRefreshedAt = new Map();
+
+async function vendorResponse(event) {
+  const request = event.request;
+  let cache;
+  let cached;
+  try {
+    cache = await caches.open(VENDOR_CACHE);
+    cached = await cache.match(request);
+  } catch (error) {
+    return fetch(request);
+  }
+  const download = async () => {
+    const response = await fetch(request);
+    if (response && (response.ok || response.type === 'opaque')) {
+      vendorRefreshedAt.set(request.url,Date.now());
+      event.waitUntil(cache.put(request,response.clone()).catch(() => undefined));
+    }
+    return response;
+  };
+  if (!cached) return download();
+  if (Date.now() - (vendorRefreshedAt.get(request.url) || 0) > VENDOR_REFRESH_MS) {
+    event.waitUntil(download().catch(() => undefined));
+  }
+  return cached;
+}
+
 self.addEventListener('fetch',event => {
   const request = event.request;
   const url = new URL(request.url);
@@ -100,6 +133,13 @@ self.addEventListener('fetch',event => {
         return Response.redirect(new URL('seen-ai.html?shareError=1',self.registration.scope).href,303);
       }
     })());
+    return;
+  }
+
+  // Keep the third-party page files (styling script, fonts, icons, jQuery) on the
+  // device so pages do not wait for them, and refresh them in the background.
+  if (request.method === 'GET' && VENDOR_HOSTS.has(url.hostname)) {
+    event.respondWith(vendorResponse(event));
     return;
   }
 

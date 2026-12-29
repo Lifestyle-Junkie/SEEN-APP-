@@ -581,6 +581,7 @@
     @keyframes seenSpotlightSheen{0%,18%{background-position:150% 0}55%,100%{background-position:-130% 0}}
     @keyframes seenSpotlightIgnite{0%{opacity:0;filter:brightness(1)}35%{opacity:1;filter:brightness(1.55)}100%{opacity:1;filter:brightness(1)}}
     @media(prefers-reduced-motion:reduce){.seen-boost-card-frame.is-spotlight::before,.seen-boost-card-frame.is-spotlight .seen-boost-card-stage::after,.seen-boost-card-frame.is-spotlight-entering::before{animation:none}}
+    .seen-boost-card-photo[hidden]{display:none!important}
     .seen-boost-card-photo{display:block;width:100%;height:113px;object-fit:cover;object-position:center 30%;border-radius:11px;background:linear-gradient(135deg,#66547d,#211b31)}
     .seen-boost-card-name{display:block;margin:6px 3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:9px;font-weight:900}
     .seen-boost-card-label{display:block;margin:3px 3px 0;color:#d8c7ff;font-size:6px;letter-spacing:1px;font-weight:900}
@@ -844,7 +845,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             </div>
             <div class="identity-copy">
               <h2><span id="identity-display-name">Untitled</span> <span class="verified-word">✓</span></h2>
-              <p>Florida <span class="identity-separator">•</span> Your personal space</p>
+              <p><span id="identity-location" hidden></span>Your personal space</p>
               <div class="identity-chips"><span>Member profile</span><span>On SEEN</span></div>
             </div>
           </div>
@@ -877,7 +878,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <article class="dashboard-stat">
             <span class="stat-icon">▧</span>
             <span class="stat-label">PHOTOS</span>
-            <strong><span id="photo-count-stat">1</span><small> / 3</small></strong>
+            <strong><span id="photo-count-stat">1</span><small> / 12</small></strong>
             <span class="stat-foot">Gallery slots filled</span>
           </article>
           <article class="dashboard-stat">
@@ -1065,7 +1066,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 <input type="file" id="photo-upload" accept="image/*" aria-label="Choose a profile photo" style="position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;">
 
 <script src="api-config.js"></script>
-<script src="api-client.js?v=discover-carousel-recently-viewed-v1-20261228"></script>
+<script src="api-client.js?v=blank-user-icon-1"></script>
 <script>
 (function () {
   'use strict';
@@ -1602,6 +1603,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       const result = await SEEN_API.me();
       const profile = result.user || {};
       currentProfileAge = profile.age || null;
+      const locationLabel = byId('identity-location');
+      if (locationLabel) {
+        const place = String(profile.location || '').trim();
+        locationLabel.textContent = place ? place + ' • ' : '';
+        locationLabel.hidden = !place;
+      }
       if (displayNameInput) displayNameInput.value = String(profile.displayName || 'Untitled').trim() || 'Untitled';
       renderProfileName();
       try {

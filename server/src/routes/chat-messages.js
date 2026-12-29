@@ -1,9 +1,10 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { config } from '../config.js';
-import { pool } from '../db.js';
+import { stableSignedUrl } from '../storage.js';
+import { AGE_SQL, pool } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
 import { chatCollection, FieldValue } from '../firebase.js';
@@ -42,12 +43,7 @@ async function presentChatMessage(message, conversationId = message?.conversatio
     try {
       // The database stores the permanent object key, never this temporary URL.
       // Re-sign every history/live response so reopening chat gets a fresh link.
-      media.url = await getSignedUrl(mediaS3, new GetObjectCommand({
-        Bucket: config.S3_BUCKET,
-        Key: media.objectKey,
-        ResponseContentType: media.mimeType,
-        ResponseContentDisposition: 'inline'
-      }), { expiresIn: 604800 });
+      media.url = await stableSignedUrl(mediaS3, media.objectKey, { mimeType: media.mimeType, expiresIn: 604800 });
     } catch (error) {
       console.error('[SEEN_CHAT_MEDIA] Could not refresh attachment URL:', error?.message || error);
     }
@@ -110,10 +106,7 @@ async function firstProfilePhotoUrl(userId, fallbackUrl) {
       [userId]
     );
     if (!photo.rowCount) return fallbackUrl || null;
-    return await getSignedUrl(mediaS3, new GetObjectCommand({
-      Bucket: config.S3_BUCKET,
-      Key: photo.rows[0].object_key
-    }), { expiresIn: 900 });
+    return await stableSignedUrl(mediaS3, photo.rows[0].object_key);
   } catch (error) {
     console.warn('[SEEN_CHAT_AVATAR] Could not sign the member profile photo:', error?.message || error);
     return fallbackUrl || null;
@@ -842,19 +835,22 @@ router.post('/open', async (req,res) => {
       logFirestoreFailure('open_conversation_create_failed',error,{uid:req.user.id,conversationId:ref.id});
       throw error;
     }
-  } else {
-    await ref.update({hidden_for:FieldValue.arrayRemove(req.user.id)});
   }
 
   try {
-    const [snap,partnerResult]=await Promise.all([
+    const [snap,partnerResult,photoUrl]=await Promise.all([
       messageCollection(ref.id).orderBy('created_at','asc').limit(2000).get(),
       pool.query(
-        `SELECT u.id,u.account_type,p.username,p.display_name,p.bio,p.age,p.location,p.avatar_url
+        `SELECT u.id,u.account_type,p.username,p.display_name,p.bio,${AGE_SQL} AS age,p.location,p.avatar_url
            FROM users u LEFT JOIN profiles p ON p.user_id=u.id
           WHERE u.id=$1 AND u.is_active=TRUE`,
         [other]
-      )
+      ),
+      firstProfilePhotoUrl(other,null),
+      // Only write when this member had actually hidden the thread.
+      !created && (conversationData?.hidden_for || []).includes(req.user.id)
+        ? ref.update({hidden_for:FieldValue.arrayRemove(req.user.id)})
+        : null
     ]);
     // /open is the app's primary chat-reentry path. Re-sign every stored
     // photo and voice object here as well as in GET /messages, so reopening
@@ -866,7 +862,7 @@ router.post('/open', async (req,res) => {
       edited_at:d.data().edited_at?iso(d.data().edited_at):null
     },ref.id)));
     const partner=partnerResult.rows[0] || {};
-    const avatarUrl=await firstProfilePhotoUrl(other,partner.avatar_url || null);
+    const avatarUrl=photoUrl || partner.avatar_url || null;
     const otherUser={
       id:other,
       accountType:partner.account_type || null,
@@ -900,16 +896,46 @@ router.get('/conversations', async (req,res) => {
   chatLog('list_conversations_start', {uid:req.user.id});
   const snap=await chatCollection.where('participants','array-contains',req.user.id).get();
   chatLog('list_conversations_success', {uid:req.user.id,messageCount:snap.size});
-  const conversations=(await Promise.all(snap.docs.map(async doc=>{
+  const visibleDocs=snap.docs.filter(doc=>!(doc.data().hidden_for || []).includes(req.user.id));
+  const otherIdOf=data=>(data.participants||[]).find(id=>id!==req.user.id);
+  const otherIds=[...new Set(visibleDocs.map(doc=>otherIdOf(doc.data())).filter(Boolean))];
+  // Load every contact in one query, alongside the latest messages, instead of
+  // making several database round trips for each conversation.
+  const [profileResult,latestSnapshots]=await Promise.all([
+    otherIds.length ? pool.query(
+      `SELECT p.user_id,p.username,p.display_name,p.avatar_url,photo.object_key
+         FROM profiles p
+         LEFT JOIN LATERAL (
+           SELECT object_key FROM profile_photos
+            WHERE user_id=p.user_id ORDER BY position ASC LIMIT 1
+         ) photo ON TRUE
+        WHERE p.user_id=ANY($1::uuid[])`,
+      [otherIds]
+    ) : {rows:[]},
+    Promise.all(visibleDocs.map(doc=>messageCollection(doc.id).orderBy('created_at','desc').limit(1).get()))
+  ]);
+  const profilesById=new Map(profileResult.rows.map(row=>[row.user_id,row]));
+  const conversations=(await Promise.all(visibleDocs.map(async (doc,index)=>{
     const data=doc.data();
-    if ((data.hidden_for || []).includes(req.user.id)) return null;
-    const otherId=(data.participants||[]).find(id=>id!==req.user.id);
-    const profile=await pool.query('SELECT username,display_name,avatar_url FROM profiles WHERE user_id=$1',[otherId]);
-    const latest=await messageCollection(doc.id).orderBy('created_at','desc').limit(1).get();
+    const otherId=otherIdOf(data);
+    const profile=profilesById.get(otherId);
+    // The other member deleted their account, so there is nobody to show.
+    if(!profile) {
+      // Clear leftovers so a hidden thread cannot keep the unread badge lit.
+      if(Number((data.unread_counts||{})[req.user.id]||0)) {
+        void doc.ref.update({[`unread_counts.${req.user.id}`]:0}).catch(()=>undefined);
+      }
+      return null;
+    }
+    const latest=latestSnapshots[index];
     const m=latest.empty?null:latest.docs[0].data();
-    const avatarUrl=await firstProfilePhotoUrl(otherId,profile.rows[0]?.avatar_url||null);
+    let avatarUrl=profile?.avatar_url||null;
+    if(mediaS3 && profile?.object_key) {
+      try { avatarUrl=await stableSignedUrl(mediaS3,profile.object_key); }
+      catch(error) { console.warn('[SEEN_CHAT_AVATAR] Could not sign the member profile photo:',error?.message||error); }
+    }
     return {id:doc.id,updated_at:iso(data.updated_at),other_user_id:otherId,
-      username:profile.rows[0]?.username||'',display_name:profile.rows[0]?.display_name||'',
+      username:profile?.username||'',display_name:profile?.display_name||'',
       avatar_url:avatarUrl,latest_message:m?.body||null,latest_message_at:m?iso(m.created_at):null,
       unread_count:Number((data.unread_counts||{})[req.user.id]||0)};
   }))).filter(Boolean);

@@ -186,7 +186,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
   </div>
 
   <script src="api-config.js"></script>
-  <script src="api-client.js"></script>
+  <script src="api-client.js?v=blank-user-icon-1"></script>
   <script>
     (function(){
       'use strict';
@@ -302,7 +302,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
             if(previewUrl)URL.revokeObjectURL(previewUrl);
             previewUrl=objectUrl;
             imageData=data;
-            await saveAiScreenshot(data);
+            // Saving is only for coming back later; private browsing may not allow it.
+            await saveAiScreenshot(data).catch(error=>console.warn('Could not keep the screenshot on this device:',error));
             previewImage.src=previewUrl;
             previewWrap.classList.add('visible');
             resetResults();
@@ -552,7 +553,6 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
         try{
           if(!imageData)await restoreAiScreenshot();
           payload.imageData=imageData;
-          if(!payload.imageData)throw new Error('Your saved screenshot could not be restored. Please upload it again.');
           try{
             const current=await SEEN_API.getAIJob(state.jobId);
             if(current&&current.job){
@@ -563,6 +563,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
             if(error.status!==404)throw error;
             // The user may have switched tabs while the screenshot was still uploading.
             // Retry the same idempotent job with the locally saved screenshot.
+            if(!payload.imageData){clearActiveAiJob();throw new Error('Your saved screenshot could not be restored. Please upload it again.');}
             await SEEN_API.startAIJob(payload);
           }
           await pollAiJob(state);

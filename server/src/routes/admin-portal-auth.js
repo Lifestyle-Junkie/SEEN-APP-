@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { pool, withTransaction } from '../db.js';
+import { AGE_SQL, pool, withTransaction } from '../db.js';
 import { creditPoints, debitPoints } from '../points.js';
 import { newId } from '../security.js';
+import { eraseMemberData, reviewFilesAbout } from '../account-cleanup.js';
 import { chatCollection } from '../firebase.js';
 
 const router = Router();
@@ -40,6 +41,29 @@ function requirePortalAdmin(req, res, next) {
     return next();
   } catch {
     return res.status(401).json({ error: 'Invalid Admin Portal session.' });
+  }
+}
+
+// The portal refreshes open chats every few seconds. Record each chat an admin
+// opens, then stay quiet about the refreshes for 15 minutes.
+const VIEW_LOG_INTERVAL_MS = 15 * 60 * 1000;
+const lastViewLogged = new Map();
+async function logPrivateView(req, action, subjectId, metadata) {
+  const key = [req.portalAdmin.username, action, subjectId].join('|');
+  const now = Date.now();
+  if (now - (lastViewLogged.get(key) || 0) < VIEW_LOG_INTERVAL_MS) return;
+  for (const [oldKey, at] of lastViewLogged) if (now - at >= VIEW_LOG_INTERVAL_MS) lastViewLogged.delete(oldKey);
+  lastViewLogged.set(key, now);
+  try {
+    await pool.query(
+      `INSERT INTO admin_audit_logs (id,actor_user_id,action,target_user_id,metadata,ip_address,user_agent)
+       VALUES ($1,NULL,$2,NULL,$3::jsonb,$4,$5)`,
+      [newId(), action, JSON.stringify({ adminUsername: req.portalAdmin.username, ...metadata }),
+        req.ip || null, String(req.get('user-agent') || '').slice(0, 500)]
+    );
+  } catch (error) {
+    lastViewLogged.delete(key);
+    throw error;
   }
 }
 
@@ -102,7 +126,7 @@ router.get('/users', requirePortalAdmin, async (req, res) => {
 router.get('/users/:id/profile', requirePortalAdmin, async (req, res) => {
   const result = await pool.query(
     `SELECT u.id,u.email,u.role,u.is_active,u.created_at,
-            p.username,p.display_name,p.bio,p.age,p.location,p.avatar_url,p.updated_at,
+            p.username,p.display_name,p.bio,${AGE_SQL} AS age,p.location,p.avatar_url,p.updated_at,
             COALESCE(w.balance,0)::bigint AS points_balance,
             COALESCE(w.lifetime_earned,0)::bigint AS lifetime_points
        FROM users u
@@ -125,19 +149,17 @@ router.get('/users/:id/message-history', requirePortalAdmin, async (req, res) =>
   const conversations = await Promise.all(snap.docs.map(async doc => {
     const data=doc.data(), otherId=(data.participants||[]).find(id=>id!==userId.data);
     const profile=await pool.query('SELECT username,display_name FROM profiles WHERE user_id=$1',[otherId]);
-    const messages=await chatCollection.doc(doc.id).collection('messages').orderBy('created_at','asc').get();
-    const rows=messages.docs.map(d=>d.data()), latest=rows[rows.length-1];
+    // Only the newest message and a count are needed here, not the whole chat.
+    const messages=chatCollection.doc(doc.id).collection('messages');
+    const [newest,counted]=await Promise.all([messages.orderBy('created_at','desc').limit(1).get(),messages.count().get()]);
+    const latest=newest.docs[0]?.data();
     return {id:doc.id,created_at:data.created_at?.toDate?.().toISOString()||data.created_at,
       updated_at:data.updated_at?.toDate?.().toISOString()||data.updated_at,other_user_id:otherId,
       other_username:profile.rows[0]?.username||'',other_display_name:profile.rows[0]?.display_name||'',
-      message_count:rows.length,latest_message:latest?.body||null,latest_message_at:latest?.created_at?.toDate?.().toISOString()||latest?.created_at||null};
+      message_count:counted.data().count,latest_message:latest?.body||null,latest_message_at:latest?.created_at?.toDate?.().toISOString()||latest?.created_at||null};
   }));
   conversations.sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
-  await pool.query(
-    `INSERT INTO admin_audit_logs (id,actor_user_id,action,target_user_id,metadata,ip_address,user_agent)
-     VALUES ($1,NULL,$2,NULL,$3::jsonb,$4,$5)`,
-    [newId(),'admin.message_history_viewed',JSON.stringify({adminUsername:req.portalAdmin.username,targetUserId:userId.data,targetEmail:member.rows[0].email,conversationCount:conversations.length}),req.ip||null,String(req.get('user-agent')||'').slice(0,500)]
-  );
+  await logPrivateView(req,'admin.message_history_viewed',userId.data,{targetUserId:userId.data,targetEmail:member.rows[0].email,conversationCount:conversations.length});
   return res.json({ member_id:userId.data,conversation_count:conversations.length,conversations });
 });
 
@@ -147,18 +169,12 @@ router.get('/conversations/:conversationId/messages', requirePortalAdmin, async 
   const ref=chatCollection.doc(conversationId.data),conversation=await ref.get();
   if(!conversation.exists) return res.status(404).json({error:'Conversation not found.'});
   const data=conversation.data();
-  const messagesSnap=await ref.collection('messages').orderBy('created_at','asc').limit(2000).get();
-  const messages=messagesSnap.docs.map(d=>{
+  const messagesSnap=await ref.collection('messages').orderBy('created_at','desc').limit(2000).get();
+  const messages=messagesSnap.docs.reverse().map(d=>{
     const m=d.data();return {...m,created_at:m.created_at?.toDate?.().toISOString()||m.created_at,
       edited_at:m.edited_at?.toDate?.().toISOString()||m.edited_at||null};
   });
-  if(req.query.live!=='1'){
-    await pool.query(
-      `INSERT INTO admin_audit_logs (id,actor_user_id,action,target_user_id,metadata,ip_address,user_agent)
-       VALUES ($1,NULL,$2,NULL,$3::jsonb,$4,$5)`,
-      [newId(),'admin.conversation_messages_viewed',JSON.stringify({adminUsername:req.portalAdmin.username,conversationId:conversationId.data,participants:data.participants||[],messageCount:messages.length}),req.ip||null,String(req.get('user-agent')||'').slice(0,500)]
-    );
-  }
+  await logPrivateView(req,'admin.conversation_messages_viewed',conversationId.data,{conversationId:conversationId.data,participants:data.participants||[],messageCount:messages.length});
   return res.json({conversation:{id:conversationId.data,participants:data.participants||[]},messages});
 });
 
@@ -382,6 +398,7 @@ router.delete('/users/:id', requirePortalAdmin, async (req, res) => {
     return res.status(403).json({ error: 'Admin-role accounts cannot be deleted from this portal.' });
   }
 
+  const reviewFiles = await reviewFilesAbout(target.id);
   await withTransaction(async client => {
     await client.query('DELETE FROM users WHERE id=$1', [target.id]);
     await client.query(
@@ -393,6 +410,7 @@ router.delete('/users/:id', requirePortalAdmin, async (req, res) => {
         req.ip || null, String(req.get('user-agent') || '').slice(0, 500)]
     );
   });
+  await eraseMemberData(target.id, reviewFiles);
   return res.json({ deleted: true, user: { id: target.id, email: target.email } });
 });
 

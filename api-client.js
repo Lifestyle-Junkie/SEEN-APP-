@@ -94,13 +94,95 @@
     return pending;
   }
 
+  // Reuse the last member deck briefly so moving between tabs is instant and its
+  // photos are already on the device. Swiped members are removed right away.
+  const DECK_KEY = 'seen_recent_deck_v1';
+  const DECK_MAX_AGE_MS = 90000;
+  function clearDeck() { try { sessionStorage.removeItem(DECK_KEY); } catch {} }
+  function readDeck(key) {
+    try {
+      const deck = JSON.parse(sessionStorage.getItem(DECK_KEY) || 'null');
+      if (!deck || deck.key !== key || Date.now() - deck.savedAt > DECK_MAX_AGE_MS || deck.profiles.length < 5) return null;
+      return deck;
+    } catch { return null; }
+  }
+  function dropFromDeck(profileId) {
+    try {
+      const deck = JSON.parse(sessionStorage.getItem(DECK_KEY) || 'null');
+      if (!deck) return;
+      deck.profiles = deck.profiles.filter(item => String(item.id) !== String(profileId));
+      sessionStorage.setItem(DECK_KEY, JSON.stringify(deck));
+    } catch { clearDeck(); }
+  }
+  async function getProfiles(params) {
+    const query = params ? '?' + new URLSearchParams(params) : '';
+    const key = query + '|' + getToken().slice(-12);
+    const deck = readDeck(key);
+    if (deck) return { profiles: deck.profiles };
+    const result = await request('/api/profiles' + query);
+    try {
+      sessionStorage.setItem(DECK_KEY, JSON.stringify({ key, savedAt: Date.now(), profiles: result.profiles || [] }));
+    } catch { clearDeck(); }
+    return result;
+  }
+
+  // Download and decode photos before they are shown.
+  const warmedPhotos = new Map();
+  function warmPhotos(sources) {
+    (sources || []).filter(Boolean).forEach(source => {
+      if (warmedPhotos.has(source)) return;
+      const image = new Image();
+      image.decoding = 'async';
+      warmedPhotos.set(source, image);
+      image.onerror = () => warmedPhotos.delete(source);
+      image.src = source;
+      image.decode?.().catch(() => undefined);
+      if (warmedPhotos.size > 24) warmedPhotos.delete(warmedPhotos.keys().next().value);
+    });
+  }
+  // Never leave the previous member's photo on screen: hide the picture until the
+  // new one is decoded. Members without a photo, or whose photo fails to load, get
+  // the neutral SEEN silhouette. Removing `src` is not enough, because some phones
+  // keep painting the last image.
+  const NO_PHOTO = 'default-avatar.svg';
+  function showPhoto(image, source) {
+    const next = source || NO_PHOTO;
+    image.hidden = false;
+    if (image.getAttribute('src') === next) return;
+    const current = () => image.getAttribute('src') === next;
+    const reveal = () => { if (current()) image.style.opacity = ''; };
+    image.style.opacity = '0';
+    image.onload = () => {
+      if (typeof image.decode === 'function') image.decode().then(reveal, reveal);
+      else reveal();
+    };
+    image.onerror = () => {
+      if (!current()) return;
+      if (next === NO_PHOTO) reveal();
+      else showPhoto(image, '');
+    };
+    image.src = next;
+  }
+  warmPhotos([NO_PHOTO]);
+
   function getToken() {
     try { return localStorage.getItem(TOKEN_KEY) || ''; }
     catch { return ''; }
   }
 
+  // Profile details cached for one account must never appear on the next account
+  // that signs in on this phone. The server copy is loaded again each time.
+  function clearProfileCache() {
+    try {
+      ['seen_profile_bio','seen_profile_interests','seen_profile_photos','seen_profile_photos:local']
+        .forEach(key => localStorage.removeItem(key));
+    } catch {}
+  }
+
   function saveSession(token, user) {
     if (!token) throw new Error('The server did not return a session token.');
+    clearDeck();
+    clearProfileCache();
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user || {}));
     // Notify same-tab pages so the shared live chat stream can authenticate immediately.
@@ -110,6 +192,8 @@
   }
 
   function clearSession() {
+    clearDeck();
+    clearProfileCache();
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     window.dispatchEvent(new Event('seen:session-updated'));
@@ -235,7 +319,9 @@
     acceptAgreement: data => request('/api/auth/accept-agreement', { method: 'POST', body: JSON.stringify(data) }),
     logout: () => request('/api/auth/logout', { method: 'POST' }),
     terminateAccount: () => request('/api/auth/account', { method: 'DELETE' }),
-    getProfiles: params => request('/api/profiles' + (params ? '?' + new URLSearchParams(params) : '')),
+    getProfiles,
+    warmPhotos,
+    showPhoto,
     getProfileBoosts: userIds => {
       const ids = (Array.isArray(userIds) ? userIds : []).filter(Boolean).map(String).slice(0,100);
       return ids.length
@@ -329,8 +415,12 @@
       return result;
     },
     claimPoints: kind => isGuestMode() ? Promise.resolve(guestClaimPoints(kind)) : request('/api/points/claim', { method: 'POST', body: JSON.stringify({kind}) }),
-    recordDiscoveryAction: data => request('/api/points/actions', { method: 'POST', body: JSON.stringify(data) }),
-    rewind: () => request('/api/points/rewind', { method: 'POST' }),
+    recordDiscoveryAction: data => {
+      dropFromDeck(data.profileId);
+      // keepalive lets a swipe finish saving even if the member changes tabs.
+      return request('/api/points/actions', { method: 'POST', body: JSON.stringify(data), keepalive: true });
+    },
+    rewind: () => { clearDeck(); return request('/api/points/rewind', { method: 'POST' }); },
     startFrontAndCenter: durationMinutes => isGuestMode() ? Promise.resolve(guestBoost(durationMinutes)) : request('/api/points/boost', { method: 'POST', body: JSON.stringify({durationMinutes}) }),
     startPointGame: () => isGuestMode() ? Promise.resolve(guestStartGame()).then(game => { guestGameAnswers=game._answers; delete game._answers; return game; }) : request('/api/points/games/start', { method: 'POST' }),
     completePointGame: data => isGuestMode() ? Promise.resolve(guestCompleteGame(data)) : request('/api/points/games/complete', { method: 'POST', body: JSON.stringify(data) }),
@@ -524,6 +614,7 @@
   let stopStream = null;
   let refreshing = false;
   let refreshAgain = false;
+  let streamHasCount = false;
 
   function setUnreadBadge(count) {
     const badge = document.getElementById('message-request-badge');
@@ -626,17 +717,24 @@
       return;
     }
     if (stopStream) return;
-    refreshUnreadCount();
+    // The live stream sends the unread total as soon as it connects. Only load the
+    // whole inbox for the badge if the stream has not answered after a few seconds.
+    streamHasCount = false;
+    window.setTimeout(() => { if (!streamHasCount) void refreshUnreadCount(); }, 5000);
     stopStream = SEEN_API.subscribeToChatEvents(event => {
       if (!event || !event.data) return;
       if (event.type === 'unread-count') {
+        streamHasCount = true;
         setUnreadBadge(event.data.count);
         return;
       }
       if (event.type !== 'message') return;
       window.dispatchEvent(new CustomEvent('seen:chat-message', { detail: event.data }));
       showMessageToast(event.data);
-    }, error => console.warn('SEEN live chat stream will reconnect:', error.message));
+    }, error => {
+      streamHasCount = false;
+      console.warn('SEEN live chat stream will reconnect:', error.message);
+    });
   }
 
   function restart() {
@@ -645,11 +743,10 @@
   }
 
   window.addEventListener('seen:session-updated', restart);
-  window.addEventListener('seen:unread-count-changed', refreshUnreadCount);
+  window.addEventListener('seen:unread-count-changed', () => { if (!streamHasCount) void refreshUnreadCount(); });
   window.addEventListener('storage', event => {
     if (event.key === 'seen_api_token' || event.key === 'seen_api_user' || event.key === null) restart();
   });
-  window.addEventListener('focus', refreshUnreadCount);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refreshUnreadCount();
   });
@@ -734,8 +831,13 @@
   const MAX_CONTEXTS = 4;
   const BLEED = 260;
   const renderers = new Map();
+  // Finished glows are kept and moved to the next card. Phones allow only a few
+  // graphics contexts, and building a new one on every swipe made them drop the glow.
+  const idleRenderers = [];
+  let contextLosses = 0;
   let animationFrame = 0;
   let startedAt = 0;
+  let lastDrawAt = 0;
   let mutationObserver = null;
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -826,7 +928,40 @@
     return shader;
   }
 
+  function attachRenderer(renderer,target){
+    renderer.target=target;
+    target.classList.add('seen-galaxy-target');
+    target.classList.remove('seen-galaxy-fallback');
+    target.appendChild(renderer.canvas);
+    resizeRenderer(renderer);
+    renderer.resizeObserver?.observe(target);
+    return renderer;
+  }
+
+  function handleContextLoss(renderer){
+    contextLosses++;
+    renderer.lost=true;
+    renderer.resizeObserver?.disconnect();
+    renderer.canvas.remove();
+    const idleIndex=idleRenderers.indexOf(renderer);
+    if(idleIndex>=0) idleRenderers.splice(idleIndex,1);
+    if(renderers.get(renderer.target)===renderer){
+      renderers.delete(renderer.target);
+      // Glow with plain CSS until the animated border is back.
+      renderer.target.classList.add('seen-galaxy-fallback');
+      window.setTimeout(scheduleSync,Math.min(2000,150*contextLosses));
+    }
+  }
+
   function createRenderer(target){
+    while(idleRenderers.length){
+      const reused=idleRenderers.pop();
+      if(!reused.lost&&!reused.gl.isContextLost()) return attachRenderer(reused,target);
+    }
+    if(contextLosses>8){
+      target.classList.add('seen-galaxy-fallback');
+      return null;
+    }
     const canvas=document.createElement('canvas');
     canvas.className='seen-galaxy-border';
     canvas.setAttribute('aria-hidden','true');
@@ -884,6 +1019,10 @@
         width:0,height:0,dpr:1,cssWidth:0,cssHeight:0,radius:18,
         resizeObserver:null
       };
+      canvas.addEventListener('webglcontextlost',event=>{
+        event.preventDefault();
+        if(!renderer.lost) handleContextLoss(renderer);
+      });
       resizeRenderer(renderer);
       if(typeof ResizeObserver!=='undefined'){
         renderer.resizeObserver=new ResizeObserver(()=>resizeRenderer(renderer));
@@ -930,6 +1069,7 @@
   }
 
   function drawRenderer(renderer,time){
+    if(renderer.lost) return;
     if(!renderer.target.isConnected||renderer.target.hidden) return;
     const gl=renderer.gl;
     gl.useProgram(renderer.program);
@@ -939,6 +1079,18 @@
     gl.viewport(0,0,renderer.width,renderer.height);
     gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    // The glow canvas is much larger than the screen. Shade only the part that
+    // is visible; the border looks identical but costs far less to draw.
+    const box=renderer.canvas.getBoundingClientRect();
+    const unrotated=Math.abs(box.width-renderer.cssWidth)<2&&Math.abs(box.height-renderer.cssHeight)<2;
+    if(unrotated){
+      const left=Math.max(0,-box.left),right=Math.min(box.width,window.innerWidth-box.left);
+      const top=Math.max(0,-box.top),bottom=Math.min(box.height,window.innerHeight-box.top);
+      if(right<=left||bottom<=top) return;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(Math.floor(left*renderer.dpr),Math.floor((box.height-bottom)*renderer.dpr),
+        Math.ceil((right-left)*renderer.dpr)+1,Math.ceil((bottom-top)*renderer.dpr)+1);
+    }
     const u=renderer.uniforms;
     gl.uniform2f(u.resolution,renderer.cssWidth,renderer.cssHeight);
     gl.uniform2f(u.halfSize,
@@ -950,16 +1102,20 @@
     gl.uniform1f(u.dpr,renderer.dpr);
     gl.uniform1f(u.time,time);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    gl.disable(gl.SCISSOR_TEST);
   }
 
   function removeRenderer(target,renderer){
     if(renderer.resizeObserver) renderer.resizeObserver.disconnect();
+    renderer.canvas.remove();
+    target.classList.remove('seen-galaxy-target','seen-galaxy-fallback');
+    if(renderer.lost) return;
+    if(idleRenderers.length<2){ idleRenderers.push(renderer); return; }
+    renderer.lost=true;
     try{
       const lose=renderer.gl.getExtension('WEBGL_lose_context');
       if(lose) lose.loseContext();
     }catch(error){}
-    renderer.canvas.remove();
-    target.classList.remove('seen-galaxy-target','seen-galaxy-fallback');
   }
 
   function isVisibleTarget(target){
@@ -972,7 +1128,11 @@
   }
 
   function syncTargets(){
-    const targets=Array.from(document.querySelectorAll(SELECTOR)).filter(isVisibleTarget);
+    // With a profile open, the grid cards behind it do not need their own glow.
+    const feedOpen=Boolean(document.querySelector('.profile-modal:not([hidden]) .profile-feed-item'));
+    const targets=Array.from(document.querySelectorAll(SELECTOR))
+      .filter(target=>!(feedOpen&&target.classList.contains('card-item')))
+      .filter(isVisibleTarget);
     const visibleTargets=new Set(targets);
     const allowed=new Set(targets.slice(0,MAX_CONTEXTS));
     document.querySelectorAll('.seen-galaxy-fallback').forEach(target=>{
@@ -1001,6 +1161,9 @@
     animationFrame=0;
     if(document.hidden) return;
     if(!startedAt) startedAt=now;
+    // 30 drawings a second is smooth for a glow and leaves the phone free for swipes.
+    if(now-lastDrawAt<30){animationFrame=requestAnimationFrame(animate);return;}
+    lastDrawAt=now;
     const time=reducedMotion?0:(now-startedAt)/1000;
     for(const [target,renderer] of renderers){
       if(renderer) drawRenderer(renderer,time);
@@ -1042,7 +1205,7 @@
 
   function init(){
     syncTargets();
-    mutationObserver=new MutationObserver(()=>syncTargets());
+    mutationObserver=new MutationObserver(scheduleSync);
     mutationObserver.observe(document.documentElement,{
       subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style']
     });

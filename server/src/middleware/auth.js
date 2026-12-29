@@ -27,7 +27,8 @@ export async function requireAuth(req, res, next) {
 
     req.user = result.rows[0];
     req.sessionTokenHash = tokenHash;
-    void pool.query('UPDATE sessions SET last_used_at = NOW() WHERE token_hash = $1', [tokenHash]).catch(() => {});
+    // One write a minute is enough; writing on every request slowed the database.
+    void pool.query('UPDATE sessions SET last_used_at = NOW() WHERE token_hash = $1 AND last_used_at < NOW() - INTERVAL \'1 minute\'', [tokenHash]).catch(() => {});
     return next();
   } catch (error) {
     return next(error);

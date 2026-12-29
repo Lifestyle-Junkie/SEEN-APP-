@@ -8,12 +8,8 @@ import { debitPoints, ensureWallet } from '../points.js';
 import { aiGenerationCollection } from '../firebase.js';
 
 const router = Router();
-// Signed-in users use their server wallet. Guest demo requests may use the AI
-// endpoint without an account; their demo points are tracked by the frontend.
-router.use((req, res, next) => {
-  if (!req.get('authorization')) return next();
-  return requireAuth(req, res, next);
-});
+// Every SEEN AI request needs a signed-in member, so points are always charged.
+router.use(requireAuth);
 router.use(express.json({ limit: '6mb', strict: true }));
 
 const tones = [

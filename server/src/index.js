@@ -1,4 +1,5 @@
 import express from 'express';
+import compression from 'compression';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -24,6 +25,10 @@ app.use(helmet({
   contentSecurityPolicy: false
 }));
 
+// Shrink JSON responses. The live chat stream is sent as `no-transform`, which
+// compression leaves untouched so messages still arrive instantly.
+app.use(compression());
+
 const allowedOrigins = new Set(config.corsOrigins);
 app.use(cors({
   origin(origin, callback) {
@@ -34,7 +39,7 @@ app.use(cors({
   },
   methods: ['GET','POST','PATCH','DELETE','OPTIONS'],
   allowedHeaders: ['Content-Type','Authorization'],
-  maxAge: 600
+  maxAge: 7200
 }));
 // SEEN AI accepts a compressed screenshot payload. Its router owns a tighter 6 MB JSON parser.
 app.use('/api/ai', aiRoutes);
@@ -79,7 +84,12 @@ app.use('/api/points', pointsRoutes);
 
 app.use((_req, res) => res.status(404).json({ error: 'API route not found.' }));
 
+// PostgreSQL codes for malformed IDs, text and numbers sent by the client.
+const BAD_INPUT_CODES = new Set(['22P02','22021','22003']);
 app.use((error, _req, res, _next) => {
+  if (BAD_INPUT_CODES.has(error.code) && !res.headersSent) {
+    return res.status(400).json({ error: 'Some of the information sent was not valid.' });
+  }
   console.error('SEEN API request failed:', error);
   if (res.headersSent) return;
   const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 600 ? error.status : 500;

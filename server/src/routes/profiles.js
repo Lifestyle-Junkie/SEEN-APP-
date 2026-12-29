@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { stableSignedUrl } from '../storage.js';
 import { config } from '../config.js';
-import { pool, withTransaction } from '../db.js';
+import { AGE_SQL, pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId, safePublicProfile } from '../security.js';
 import { debitPoints, ensureWallet } from '../points.js';
@@ -31,7 +31,7 @@ async function signedProfilePhotos(userIds) {
       objectKey:row.object_key,
       mimeType:row.mime_type,
       sizeBytes:Number(row.size_bytes),
-      url:await getSignedUrl(s3,new GetObjectCommand({Bucket:config.S3_BUCKET,Key:row.object_key}),{expiresIn:900})
+      url:await stableSignedUrl(s3,row.object_key)
     });
   }
   return grouped;
@@ -51,7 +51,7 @@ router.get('/', requireAuth, async (req, res) => {
   const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 40));
   const result = await pool.query(
     `SELECT p.user_id,p.username,p.display_name,p.bio,
-            COALESCE(p.age,EXTRACT(YEAR FROM AGE(CURRENT_DATE,u.date_of_birth))::int) AS age,
+            ${AGE_SQL} AS age,
             p.location,p.avatar_url,p.created_at,
             review_stats.rating_average,review_stats.review_count,
             active_boost.duration_minutes AS active_boost_duration_minutes,
@@ -73,7 +73,7 @@ router.get('/', requireAuth, async (req, res) => {
           ORDER BY b.ends_at DESC LIMIT 1
        ) active_boost ON TRUE
       WHERE p.user_id <> $1
-        AND COALESCE(p.age,EXTRACT(YEAR FROM AGE(CURRENT_DATE,u.date_of_birth))::int) >= 18
+        AND ${AGE_SQL} >= 18
         AND ($2='' OR p.display_name ILIKE $3 OR COALESCE(p.username,'') ILIKE $3)
         AND NOT EXISTS (
           SELECT 1 FROM point_discovery_actions a
@@ -182,8 +182,9 @@ router.post('/me/photos',requireAuth,async (req,res) => {
 
 router.get('/me', requireAuth, async (req, res) => {
   const result = await pool.query(`
-    SELECT p.*,review_stats.rating_average,review_stats.review_count
+    SELECT p.*,${AGE_SQL} AS age,review_stats.rating_average,review_stats.review_count
       FROM profiles p
+      JOIN users u ON u.id=p.user_id
       LEFT JOIN LATERAL (
         SELECT ROUND(AVG(r.rating)::numeric,2) AS rating_average,COUNT(*)::int AS review_count
           FROM reviews r WHERE r.subject_user_id=p.user_id
@@ -206,7 +207,7 @@ router.get('/me/views', requireAuth, async (req,res) => {
     );
     const rows = await client.query(
       `SELECT v.id,v.viewer_id,v.viewed_at,v.revealed_at,
-              p.display_name,p.username,p.age,p.location,p.avatar_url
+              p.display_name,p.username,${AGE_SQL} AS age,p.location,p.avatar_url
          FROM profile_views v
          JOIN profiles p ON p.user_id=v.viewer_id
          JOIN users u ON u.id=v.viewer_id AND u.is_active=TRUE
@@ -255,7 +256,7 @@ router.post('/me/views/:viewId/reveal', requireAuth, async (req,res) => {
     await client.query('SELECT user_id FROM point_wallets WHERE user_id=$1 FOR UPDATE',[req.user.id]);
     const found = await client.query(
       `SELECT v.id,v.viewer_id,v.viewed_at,v.revealed_at,
-              p.display_name,p.username,p.age,p.location,p.avatar_url
+              p.display_name,p.username,${AGE_SQL} AS age,p.location,p.avatar_url
          FROM profile_views v
          JOIN profiles p ON p.user_id=v.viewer_id
          JOIN users u ON u.id=v.viewer_id AND u.is_active=TRUE
@@ -343,7 +344,7 @@ router.get('/:userId', requireAuth, async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.userId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
   const result = await pool.query(
-    `SELECT p.*,u.account_type,review_stats.rating_average,review_stats.review_count,
+    `SELECT p.*,${AGE_SQL} AS age,u.account_type,review_stats.rating_average,review_stats.review_count,
             active_boost.duration_minutes AS active_boost_duration_minutes,
             active_boost.starts_at AS active_boost_starts_at,
             active_boost.ends_at AS active_boost_ends_at
@@ -389,6 +390,13 @@ router.get('/:userId', requireAuth, async (req, res) => {
 router.patch('/me', requireAuth, async (req, res) => {
   const parsed = profileUpdateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Profile details are invalid.', details: parsed.error.issues });
+
+  if (parsed.data.age !== undefined) {
+    const born = await pool.query('SELECT date_of_birth FROM users WHERE id=$1', [req.user.id]);
+    if (born.rows[0]?.date_of_birth) {
+      return res.status(403).json({ error: 'Your age comes from your date of birth and cannot be changed.' });
+    }
+  }
 
   const columns = {
     username: 'username',

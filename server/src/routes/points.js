@@ -57,6 +57,10 @@ const dailyLoginRewardTrack = [
   { day:7, points:25, rewinds:0, spotlightMinutes:0, title:'25 points' }
 ];
 const dailyRewardTimeZone = process.env.SEEN_DAILY_REWARD_TIME_ZONE || 'America/New_York';
+if (!/^[A-Za-z0-9_+\/-]+$/.test(dailyRewardTimeZone)) throw new Error('SEEN_DAILY_REWARD_TIME_ZONE is not a valid time zone name.');
+// Swipes and quiz plays reset at the same midnight as the daily rewards. The
+// server clock is UTC, which used to reset them in the early evening.
+const DAY_START_SQL = `(date_trunc('day',NOW() AT TIME ZONE '${dailyRewardTimeZone}') AT TIME ZONE '${dailyRewardTimeZone}')`;
 function dailyRewardDate(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-US',{
     timeZone:dailyRewardTimeZone,year:'numeric',month:'2-digit',day:'2-digit'
@@ -116,7 +120,7 @@ router.get('/wallet', async (req, res) => {
     const membershipRow=membershipResult.rows[0];
     const membershipActive=Boolean(membershipRow && membershipRow.active);
     const swipesResult=await client.query(
-      "SELECT COUNT(*)::int AS used FROM point_discovery_actions WHERE user_id=$1 AND created_at>=date_trunc('day',NOW())",
+      `SELECT COUNT(*)::int AS used FROM point_discovery_actions WHERE user_id=$1 AND created_at>=${DAY_START_SQL} AND reversed_at IS NULL`,
       [req.user.id]
     );
     const swipesUsed=Number(swipesResult.rows[0].used);
@@ -345,7 +349,7 @@ router.post('/actions', async (req, res) => {
     const membership = membershipResult.rows[0];
     const unlimited = Boolean(membership && membership.active);
     const usedResult = await client.query(
-      "SELECT COUNT(*)::int AS used FROM point_discovery_actions WHERE user_id=$1 AND created_at>=date_trunc('day',NOW())",
+      `SELECT COUNT(*)::int AS used FROM point_discovery_actions WHERE user_id=$1 AND created_at>=${DAY_START_SQL} AND reversed_at IS NULL`,
       [req.user.id]
     );
     const used = Number(usedResult.rows[0].used);
@@ -357,33 +361,37 @@ router.post('/actions', async (req, res) => {
     );
 
     let matchRequest = null;
+    let matched = false;
     if (parsed.data.action === 'like') {
       const existing = await client.query(
         `SELECT id,status,initiator_id,recipient_id
            FROM matches
           WHERE (initiator_id=$1 AND recipient_id=$2)
              OR (initiator_id=$2 AND recipient_id=$1)
-          ORDER BY created_at DESC LIMIT 1
+          ORDER BY created_at DESC
           FOR UPDATE`,
         [req.user.id,targetId]
       );
       if (existing.rowCount) {
-        const previousRequest=existing.rows[0];
-        if (previousRequest.status === 'blocked' || previousRequest.status === 'rejected') {
+        const accepted=existing.rows.find(row=>row.status==='accepted');
+        const theirLike=existing.rows.find(row=>row.status==='pending' && row.initiator_id===targetId);
+        if (accepted) {
+          matchRequest=accepted;
+          matched=true;
+        } else if (['blocked','rejected'].includes(existing.rows[0].status)) {
           return {blocked:true};
-        }
-        if (previousRequest.status === 'pending' &&
-            previousRequest.initiator_id !== req.user.id &&
-            previousRequest.recipient_id === req.user.id) {
-          // When the recipient likes back, create a reciprocal pending request.
-          // Both people then see an approval notification; either approval opens the chat.
-          const reciprocal=await client.query(
-            "INSERT INTO matches (id,initiator_id,recipient_id,status) VALUES ($1,$2,$3,'pending') RETURNING id,status,initiator_id,recipient_id,created_at",
-            [newId(),req.user.id,targetId]
+        } else if (theirLike) {
+          // They already liked this member, so liking back is a match for both.
+          await client.query(
+            `UPDATE matches SET status='accepted',updated_at=NOW()
+              WHERE status='pending'
+                AND ((initiator_id=$1 AND recipient_id=$2) OR (initiator_id=$2 AND recipient_id=$1))`,
+            [req.user.id,targetId]
           );
-          matchRequest=reciprocal.rows[0];
+          matchRequest={...theirLike,status:'accepted'};
+          matched=true;
         } else {
-          matchRequest=previousRequest;
+          matchRequest=existing.rows[0];
         }
       } else {
         const rejectedByTarget=await client.query(
@@ -417,7 +425,8 @@ router.post('/actions', async (req, res) => {
     return {
       action:inserted.rows[0],
       matchRequest,
-      requestCreated:Boolean(matchRequest && matchRequest.initiator_id===req.user.id),
+      matched,
+      requestCreated:Boolean(!matched && matchRequest && matchRequest.initiator_id===req.user.id),
       membership:{plan:unlimited?membership.plan:'free',unlimitedSwipes:unlimited},
       swipes:{used:used+1,limit:unlimited?null:25,remaining:unlimited?null:Math.max(0,24-used),unlimited}
     };
@@ -557,7 +566,7 @@ router.post('/games/start', async (req,res) => {
     await ensureWallet(client,req.user.id);
     await client.query('SELECT user_id FROM point_wallets WHERE user_id=$1 FOR UPDATE',[req.user.id]);
     const used = await client.query(
-      "SELECT COUNT(*)::int AS count FROM point_game_sessions WHERE user_id=$1 AND created_at>=date_trunc('day',NOW())",
+      `SELECT COUNT(*)::int AS count FROM point_game_sessions WHERE user_id=$1 AND created_at>=${DAY_START_SQL}`,
       [req.user.id]
     );
     if (used.rows[0].count >= 2) return { limitReached:true };
@@ -613,18 +622,20 @@ router.post('/games/complete', async (req,res) => {
     }
 
     const score = questions.reduce((total,question)=>total+(answerMap.get(question.id)===question.answerId?1:0),0);
-    const reward = await creditPoints(
-      client,req.user.id,5,'mini_game','Completed Quick Quiz','mini-game:'+session.id,
+    // Points now depend on correct answers: 3 right = 5, 2 right = 3, 1 right = 1.
+    const earned = [0,1,3,5][score] || 0;
+    const reward = earned ? await creditPoints(
+      client,req.user.id,earned,'mini_game','Completed Quick Quiz','mini-game:'+session.id,
       {sessionId:session.id,score,total:questions.length}
-    );
+    ) : {credited:false,wallet:await ensureWallet(client,req.user.id)};
     await client.query(
       'UPDATE point_game_sessions SET completed_at=NOW(),score=$2,points_awarded=$3 WHERE id=$1',
-      [session.id,score,reward.credited?5:0]
+      [session.id,score,reward.credited?earned:0]
     );
     return {
       score,
       total:questions.length,
-      pointsAwarded:reward.credited?5:0,
+      pointsAwarded:reward.credited?earned:0,
       balance:Number(reward.wallet.balance)
     };
   });

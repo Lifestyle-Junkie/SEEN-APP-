@@ -248,8 +248,7 @@
       text-align: center;
       overflow-wrap: anywhere;
     }
-    .form-control[hidden] { display: none !important; }
-    .btn[hidden], .google-btn[hidden] { display:none !important; }
+    #seen-auth-form [hidden] { display: none !important; }
     .age-check{display:flex;gap:10px;align-items:flex-start;color:#aaa;font:500 11px/1.5 'Montserrat',sans-serif;margin:3px 0 14px}.age-check input{accent-color:#8b5cf6;margin-top:2px}.google-btn{width:100%;margin:0 0 12px;background:#090909;border:1px solid #333;border-radius:24px;color:#ddd;height:44px;font:700 11px 'Montserrat',sans-serif;letter-spacing:.7px;cursor:pointer}.google-btn:disabled{opacity:.5}
     .btn:disabled { opacity: .55; cursor: wait; transform: none; }
     .auth-mode-note {
@@ -468,7 +467,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
     })();
   </script>
   <script src="api-config.js"></script>
-  <script src="api-client.js"></script>
+  <script src="api-client.js?v=blank-user-icon-1"></script>
   <script>
     (function () {
       const form = document.getElementById('seen-auth-form');
@@ -504,7 +503,17 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
       }
 
       function setMode(nextMode) {
-        if (verificationStage) return;
+        if (verificationStage) {
+          // Leave the code screen and bring the normal sign-in fields back.
+          verificationStage = false;
+          challengeId = '';
+          verificationCode.value = '';
+          verificationWrap.hidden = true;
+          resendButton.hidden = true;
+          emailInput.closest('.form-control').hidden = false;
+          passwordInput.closest('.form-control').hidden = false;
+          forgotNote.hidden = false;
+        }
         mode = nextMode;
         const registering = mode === 'register';
         nameWrap.hidden = !registering;
@@ -627,9 +636,9 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
   </script>
   <script>
     const slidesData = [
-      { image: 'gamergirl.png', tagline: 'Find gothically inclined people near you.' },
-      { image: 'Girlwithhat.png', tagline: 'Discover real energy. Real people.' },
-      { image: 'Lightskin.png', tagline: 'She’s waiting. Will you swipe?' }
+      { image: 'gamergirl.webp', tagline: 'Find gothically inclined people near you.' },
+      { image: 'Girlwithhat.webp', tagline: 'Discover real energy. Real people.' },
+      { image: 'Lightskin.webp', tagline: 'She’s waiting. Will you swipe?' }
     ];
     const carousel = document.querySelector('.carousel');
     let currentIndex = 0;

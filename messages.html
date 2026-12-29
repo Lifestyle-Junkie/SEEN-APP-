@@ -362,7 +362,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   </div>
 
   <script src="api-config.js"></script>
-  <script src="api-client.js"></script>
+  <script src="api-client.js?v=blank-user-icon-1"></script>
   <script>
     const CHATS_KEY = 'seen_chats';
     const CHAT_BUILD_ID = '20261228-0715-composer-bottom-spacing';
@@ -431,7 +431,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             selection.className = 'selection-circle';
             const avatar = document.createElement('img');
             avatar.className = 'avatar';
-            avatar.src = conversation.avatar_url || ('https://i.pravatar.cc/150?u=' + encodeURIComponent(id));
+            avatar.src = conversation.avatar_url || 'default-avatar.svg';
             avatar.alt = '';
             const info = document.createElement('div');
             info.className = 'chat-info';
@@ -446,6 +446,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             tile.appendChild(inner);
             tileWrapper.appendChild(tile);
           });
+          applyChatSearch();
           return;
         } catch (error) {
           console.error('Could not load Railway conversations:', error);
@@ -498,7 +499,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         selection.className = 'selection-circle';
         const avatar = document.createElement('img');
         avatar.className = 'avatar';
-        avatar.src = chat.avatar || ('https://i.pravatar.cc/150?u=' + encodeURIComponent(chat.id || chat.name));
+        avatar.src = chat.avatar || 'default-avatar.svg';
         avatar.alt = '';
         const info = document.createElement('div');
         info.className = 'chat-info';
@@ -716,6 +717,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       editToggle.setAttribute('aria-pressed', String(isEditing));
       headerLogo.style.display = isEditing ? 'none' : 'block';
       deleteBtn.style.display = isEditing ? 'block' : 'none';
+      if (!isEditing) document.querySelectorAll('.chat-tile.selected').forEach(tile => { tile.classList.remove('selected'); tile.removeAttribute('aria-selected'); });
       if (!isEditing && inboxRefreshPending) { inboxRefreshPending = false; void renderSavedChats(); }
     });
 
@@ -835,13 +837,15 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
 
     const searchInput = document.getElementById('searchInput');
-    if (searchInput) searchInput.addEventListener('input', event => {
-      const term = event.target.value.toLowerCase();
+    // Also runs after the inbox refreshes, so a search is not undone by a new message.
+    function applyChatSearch() {
+      const term = String(document.getElementById('searchInput')?.value || '').toLowerCase();
       document.querySelectorAll('.chat-tile').forEach(tile => {
         const name = tile.querySelector('.chat-name')?.textContent.toLowerCase() || '';
         tile.style.display = name.includes(term) ? '' : 'none';
       });
-    });
+    }
+    if (searchInput) searchInput.addEventListener('input', applyChatSearch);
   </script>
 <script src="nav-haptics.bundle.js" defer></script>
 </body>

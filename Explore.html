@@ -664,7 +664,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 }
 </style>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=galaxy-frontcenter-v2-20261228"></script>
+<script src="api-client.js?v=blank-user-icon-1"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     if ('serviceWorker' in navigator) {
@@ -699,7 +699,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           </div>
         </div>
 
-        <div class="filter-group">
+        <!-- Hidden until members can share a location and height. -->
+        <div class="filter-group" hidden>
           <span class="filter-label">Distance from your area</span>
           <p class="distance-location-status" id="explore-location-status">Share your location to filter by approximate distance when member location details are available.</p>
           <button type="button" class="distance-location-button" id="use-explore-location">◎ Use my location</button>
@@ -711,7 +712,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <p class="filter-hint">Choose a 5–100 mile radius. Distance is shown only when location details are available for a member.</p>
         </div>
 
-        <div class="filter-group">
+        <div class="filter-group" hidden>
           <label for="height-filter">Height</label>
           <select id="height-filter">
             <option value="any">Any height</option>
@@ -772,7 +773,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             <option value="reviews-low">Fewer reviews</option>
             <option value="newest">Newest profiles</option>
             <option value="oldest">Oldest profiles</option>
-            <option value="nearest">Nearest first</option>
           </select>
         </div>
 
@@ -780,7 +780,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <span id="filter-result-count" aria-live="polite">Showing profiles</span>
           <button type="button" id="reset-explore-filters">Reset filters</button>
         </div>
-        <p class="filter-hint">Member profiles are randomized. Distance and other optional filters only apply when the member has supplied the information needed for that filter.</p>
+        <p class="filter-hint">Member profiles are randomized. Some filters only apply when a member has the information needed.</p>
       </div>
     </div>
     <div class="search-bar">
@@ -955,15 +955,14 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     progress.innerHTML = '';
     const photoCount = item.querySelector('.profile-photo-count');
     if (!photos.length) {
-      image.hidden = true;
-      image.removeAttribute('src');
+      SEEN_API.showPhoto(image,'');
       photoCount.textContent = '';
       photoCount.hidden = true;
       return;
     }
     image.hidden = false;
     profile.photoIndex = ((profile.photoIndex % photos.length) + photos.length) % photos.length;
-    image.src = photos[profile.photoIndex];
+    SEEN_API.showPhoto(image,photos[profile.photoIndex]);
     image.alt = profile.name + ', photo ' + (profile.photoIndex + 1) + ' of ' + photos.length;
     photoCount.textContent = (profile.photoIndex + 1) + ' / ' + photos.length;
     photoCount.hidden = false;
@@ -981,10 +980,21 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     });
   }
 
+  // Fetch the next photo of this member and the first photo of the next members.
+  function warmFeedPhotos(item) {
+    if (!item || !item._profile || !window.SEEN_API) return;
+    const photos = (item._profile.detail.photos || []).filter(Boolean);
+    const upcoming = feedCards.slice(feedCards.indexOf(item) + 1)
+      .filter(candidate => candidate.dataset.decided !== 'true').slice(0,3)
+      .map(candidate => (candidate._profile.detail.photos || [])[0]);
+    SEEN_API.warmPhotos([photos.length > 1 ? photos[(item._profile.photoIndex + 1) % photos.length] : '',...upcoming]);
+  }
+
   function advanceFeedPhoto(item,direction) {
     if (!item || item.dataset.decided === 'true' || !item._profile || item._profile.detail.photos.length < 2) return;
     item._profile.photoIndex += direction;
     renderFeedGallery(item);
+    warmFeedPhotos(item);
   }
 
   async function performExploreRewind() {
@@ -1023,25 +1033,50 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     item.dataset.processing = 'true';
     const profile = item._profile;
     let result;
-    try {
-      result = await SEEN_API.recordDiscoveryAction({
-        page:'explore',profileId:profile.id,action:liked ? 'like' : 'nope'
-      });
-      lastExploreActionPromise = Promise.resolve(result);
-    } catch (error) {
-      item.dataset.processing = 'false';
-      alert(error.message || 'Your swipe could not be confirmed. Please try again.');
-      return;
-    }
+    // Move on immediately and save in the background, one swipe at a time so
+    // Rewind always undoes the most recent one.
+    const save = lastExploreActionPromise.then(() => SEEN_API.recordDiscoveryAction({
+      page:'explore',profileId:profile.id,action:liked ? 'like' : 'nope'
+    }));
+    lastExploreActionPromise = save.catch(() => undefined);
     item.dataset.processing = 'false';
     item.dataset.decided = 'true';
     item.classList.remove('drag-like','drag-pass');
     item.classList.add(liked ? 'is-liked' : 'is-passed');
     const sourceCard = item._sourceCard;
+    const followingCard = sourceCard && sourceCard.nextSibling;
     if (sourceCard) {
       sourceCard.remove();
       cards = cards.filter(card => card !== sourceCard);
       originalOrder = new Map(cards.map((card,index)=>[card,index]));
+    }
+    const index = feedCards.indexOf(item);
+    const next = feedCards.slice(index + 1).find(candidate => candidate.dataset.decided !== 'true');
+    window.setTimeout(() => {
+      item.style.translate = '';
+      item.classList.remove('is-liked','is-passed');
+      if (next) { next.scrollIntoView({behavior:'smooth',block:'start'}); warmFeedPhotos(next); }
+      else {
+        const end = profileFeed.querySelector('.profile-feed-end');
+        if (end) end.scrollIntoView({behavior:'smooth',block:'start'});
+      }
+    },180);
+    try { result = await save; }
+    catch (error) {
+      // The swipe was not saved, so bring this member back.
+      if ([403,404,409].includes(error.status)) {
+        alert(error.message || 'This member is no longer available.');
+        return;
+      }
+      item.dataset.decided = 'false';
+      if (sourceCard && !cards.includes(sourceCard)) {
+        grid.insertBefore(sourceCard,followingCard && followingCard.parentNode === grid ? followingCard : null);
+        cards = Array.from(grid.querySelectorAll('.card-item'));
+        originalOrder = new Map(cards.map((card,position)=>[card,position]));
+      }
+      alert(error.message || 'Your swipe could not be confirmed. Please try again.');
+      if (item.isConnected) item.scrollIntoView({behavior:'smooth',block:'start'});
+      return;
     }
     if (!liked) {
       const status = item.querySelector('.profile-preview-demo-tag');
@@ -1063,16 +1098,13 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       const status = item.querySelector('.profile-preview-demo-tag');
       if (status) status.textContent = '✓ Like sent';
     }
-    const index = feedCards.indexOf(item);
-    const next = feedCards.slice(index + 1).find(candidate => candidate.dataset.decided !== 'true');
-    window.setTimeout(() => {
-      item.classList.remove('is-liked','is-passed');
-      if (next) next.scrollIntoView({behavior:'smooth',block:'start'});
-      else {
-        const end = profileFeed.querySelector('.profile-feed-end');
-        if (end) end.scrollIntoView({behavior:'smooth',block:'start'});
-      }
-    },180);
+  }
+
+  function releaseFeedItem(item) {
+    const from = item.style.translate;
+    item.style.transition = '';
+    item.style.translate = '';
+    if (from && item.animate) item.animate([{translate:from},{translate:'0px 0'}],{duration:180,easing:'ease-out'});
   }
 
   function buildProfileFeedCard(card) {
@@ -1088,7 +1120,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const gallery = document.createElement('div');
     gallery.className = 'profile-gallery';
     gallery.innerHTML = `
-      <img class="profile-gallery-photo" src="" alt="" draggable="false">
+      <img class="profile-gallery-photo" alt="" draggable="false" loading="lazy" decoding="async">
       <div class="profile-gallery-shade"></div>
       <div class="profile-gallery-progress" aria-label="Profile photos"></div>
       <span class="profile-photo-count"></span>
@@ -1115,6 +1147,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     location.textContent = profile.detail.location;
     const distance = document.createElement('p');
     distance.className = 'profile-preview-distance';
+    distance.hidden = profile.distance === null;
     distance.textContent = profile.distance === null
       ? 'Distance not available for this profile'
       : '~' + Math.round(profile.distance) + ' miles away';
@@ -1164,12 +1197,15 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       if (Math.abs(dx) < Math.abs(dy) * 1.15) return;
       item.classList.toggle('drag-like',dx > 0);
       item.classList.toggle('drag-pass',dx < 0);
+      item.style.transition = 'none';
+      item.style.translate = dx + 'px 0';
     });
     gallery.addEventListener('pointerup',event => {
       if (!feedTouch || feedTouch.item !== item || feedTouch.pointerId !== event.pointerId) return;
       const dx = event.clientX - feedTouch.x;
       const dy = event.clientY - feedTouch.y;
       feedTouch = null;
+      releaseFeedItem(item);
       if (Math.abs(dx) > 95 && Math.abs(dx) > Math.abs(dy) * 1.25) {
         decideOnFeedProfile(item,dx > 0);
       } else {
@@ -1178,6 +1214,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     });
     gallery.addEventListener('pointercancel',() => {
       feedTouch = null;
+      releaseFeedItem(item);
       item.classList.remove('drag-like','drag-pass');
     });
 
@@ -1213,6 +1250,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     profileModal.setAttribute('aria-hidden','false');
     document.body.style.overflow = 'hidden';
     profileFeed.scrollTop = 0;
+    warmFeedPhotos(feedCards[0]);
     profileClose.focus();
   }
 
@@ -1309,14 +1347,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
         const inner = document.createElement('div');
         inner.className = 'card-inner';
-        if (member.avatarUrl || photos[0]) {
-          const image = document.createElement('img');
-          image.src = member.avatarUrl || photos[0];
-          image.alt = name;
-          image.loading = 'lazy';
-          image.decoding = 'async';
-          inner.appendChild(image);
-        }
+        const image = document.createElement('img');
+        image.alt = name;
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        SEEN_API.showPhoto(image,member.avatarUrl || photos[0]);
+        inner.appendChild(image);
         const memberBadge = document.createElement('span');
         memberBadge.className = 'presence-badge';
         memberBadge.dataset.status = 'offline';

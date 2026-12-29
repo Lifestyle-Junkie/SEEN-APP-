@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.3/jquery.min.js"></script>
   <script src="api-config.js"></script>
-  <script src="api-client.js?v=chat-media-1"></script>
+  <script src="api-client.js?v=blank-user-icon-1"></script>
   <style>
     :root {
       --mythic-purple: #7c3aed;
@@ -1492,7 +1492,7 @@ body {
         <span class="status-dot" aria-hidden="true"></span><span id="contact-status-text">Offline</span>
       </h2>
       <figure class="avatar" id="contact-avatar-trigger" role="button" tabindex="0" aria-label="View contact profile" aria-haspopup="dialog" aria-controls="contact-profile-backdrop">
-        <img src="https://i.pravatar.cc/150?u=default" alt="Contact" />
+        <img src="default-avatar.svg" alt="Contact" />
       </figure>
       <div class="chat-header-icons">
         <button type="button" class="chat-settings-toggle" id="open-chat-settings" aria-label="More chat options" title="Chat options">
@@ -1504,7 +1504,7 @@ body {
     <div class="contact-profile-backdrop" id="contact-profile-backdrop" aria-hidden="true">
       <section class="contact-profile-card" role="dialog" aria-modal="true" aria-labelledby="contact-profile-name">
         <div class="contact-profile-photo">
-          <img id="contact-profile-photo" src="https://i.pravatar.cc/500?u=default" alt="Contact profile" role="button" tabindex="0" aria-label="Show next profile photo">
+          <img id="contact-profile-photo" src="default-avatar.svg" alt="Contact profile" role="button" tabindex="0" aria-label="Show next profile photo">
           <div class="contact-profile-photo-progress" id="contact-profile-photo-progress" aria-hidden="true"></div>
           <span class="contact-profile-photo-count" id="contact-profile-photo-count" aria-live="polite">1 / 1</span>
           <button type="button" class="contact-profile-close" id="close-contact-profile" aria-label="Close contact profile">
@@ -1845,7 +1845,7 @@ body {
     ) || null;
     // Don't assign a generated demo/bot avatar to a live member chat. The API gallery
     // below becomes the source of truth as soon as the contact profile is fetched.
-    let contactAvatarUrl = (matchedProfile && matchedProfile.avatar) || (savedChat && savedChat.avatar) || '';
+    let contactAvatarUrl = (matchedProfile && matchedProfile.avatar) || (savedChat && savedChat.avatar) || 'default-avatar.svg';
     let contactProfilePhotoUrl = contactAvatarUrl;
     let contactPhotoCandidates = (matchedProfile && matchedProfile.photos) || (savedChat && savedChat.photos) || (cachedGallery && cachedGallery.photos) || [];
     if (!Array.isArray(contactPhotoCandidates)) contactPhotoCandidates = [];
@@ -1875,7 +1875,7 @@ body {
     function renderContactProfilePhoto() {
       const total = contactProfilePhotos.length || 1;
       contactProfilePhotoIndex = ((contactProfilePhotoIndex % total) + total) % total;
-      profilePhoto.src = contactProfilePhotos[contactProfilePhotoIndex] || contactProfilePhotoUrl;
+      if (window.SEEN_API) SEEN_API.showPhoto(profilePhoto,contactProfilePhotos[contactProfilePhotoIndex] || contactProfilePhotoUrl);
       profilePhoto.alt = contactName + ', photo ' + (contactProfilePhotoIndex + 1) + ' of ' + total;
       profilePhoto.setAttribute('aria-label','Show next profile photo. Photo ' + (contactProfilePhotoIndex + 1) + ' of ' + total);
       if (contactPhotoCount) contactPhotoCount.textContent = (contactProfilePhotoIndex + 1) + ' / ' + total;
@@ -3731,6 +3731,10 @@ body {
       const submit = document.querySelector('.message-submit');
       chatSendInProgress = true;
       if (submit) submit.disabled = true;
+      // Show the message right away; it is replaced by the saved copy once SEEN confirms it.
+      const $sending = $('<div class="message message-personal new" style="opacity:.6"></div>').text(msg).appendTo($messages);
+      $('.message-input').val('');
+      updateScrollbar();
       try {
         if (!window.SEEN_API || !SEEN_API.getToken()) {
           throw new Error('Your SEEN session is missing. Reopen the app and continue as Guest again.');
@@ -3746,8 +3750,8 @@ body {
           exchange = { userMessage: (await SEEN_API.sendChatMessage(railwayConversationId, msg)).message };
         }
         setChatSyncStatus('SAVE SUCCEEDED', { userMessageId: exchange.userMessage && exchange.userMessage.id, botMessageId: exchange.botMessage && exchange.botMessage.id || null });
+        $sending.remove();
         renderStoredMessage(exchange.userMessage);
-        $('.message-input').val('');
         updateScrollbar();
         if (!contactIsDemoBot) { updateScrollbar(); return false; }
         const $avatar = $('<figure class="avatar"><img alt=""></figure>');
@@ -3762,6 +3766,10 @@ body {
           renderStoredMessage(exchange.botMessage); updateScrollbar(); i++;
         }, 1100);
       } catch (error) {
+        $sending.remove();
+        // Put the text back so nothing typed is lost.
+        const typedSince = String($('.message-input').val() || '');
+        $('.message-input').val(typedSince ? msg + ' ' + typedSince : msg);
         setChatSyncStatus('SAVE FAILED', {
           error: error.message,
           httpStatus: error.status || 'unknown',

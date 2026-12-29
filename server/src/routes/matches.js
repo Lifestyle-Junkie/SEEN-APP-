@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { pool, withTransaction } from '../db.js';
+import { AGE_SQL, pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
-import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { S3Client } from '@aws-sdk/client-s3';
+import { stableSignedUrl } from '../storage.js';
 import { config } from '../config.js';
 
 const router = Router();
@@ -17,56 +17,45 @@ const s3 = config.objectStorageEnabled ? new S3Client({
 }) : null;
 
 router.get('/', async (req, res) => {
+  // Show one connection per member, even if older data holds two rows for the pair.
+  // Both members must land on the same row, because meetup checks belong to it.
   const result = await pool.query(
-    `SELECT m.id,m.status,m.created_at,m.updated_at,
-            CASE WHEN m.recipient_id=$1 THEN 'incoming' ELSE 'outgoing' END AS direction,
-            p.user_id AS member_id,p.display_name,p.username,p.avatar_url,p.age,p.location,p.bio,
+    `SELECT pair.*,p.display_name,p.username,p.avatar_url,${AGE_SQL} AS age,p.location,p.bio,
             photo.object_key AS profile_photo_key
-       FROM matches m
-       JOIN profiles p ON p.user_id = CASE WHEN m.initiator_id=$1 THEN m.recipient_id ELSE m.initiator_id END
+       FROM (
+         SELECT DISTINCT ON (member_id) *
+           FROM (
+             SELECT m.id,m.status,m.created_at,m.updated_at,
+                    CASE WHEN m.recipient_id=$1 THEN 'incoming' ELSE 'outgoing' END AS direction,
+                    CASE WHEN m.initiator_id=$1 THEN m.recipient_id ELSE m.initiator_id END AS member_id,
+                    EXISTS (SELECT 1 FROM meeting_checks c WHERE c.match_id=m.id) AS has_check
+               FROM matches m
+              WHERE m.initiator_id=$1 OR m.recipient_id=$1
+           ) mine
+          ORDER BY member_id,(status='accepted') DESC,has_check DESC,
+                   (status='pending' AND direction='incoming') DESC,(status='pending') DESC,created_at ASC,id
+       ) pair
+       JOIN profiles p ON p.user_id=pair.member_id
+       JOIN users u ON u.id=p.user_id
        LEFT JOIN LATERAL (
          SELECT object_key FROM profile_photos
           WHERE user_id=p.user_id ORDER BY position ASC LIMIT 1
        ) photo ON TRUE
-      WHERE m.initiator_id=$1 OR m.recipient_id=$1
-      ORDER BY m.updated_at DESC
+      ORDER BY pair.updated_at DESC
       LIMIT 200`,
     [req.user.id]
   );
   const rows=await Promise.all(result.rows.map(async row=>({
     ...row,
     avatar_url:row.profile_photo_key && s3
-      ? await getSignedUrl(s3,new GetObjectCommand({Bucket:config.S3_BUCKET,Key:row.profile_photo_key}),{expiresIn:900})
+      ? await stableSignedUrl(s3,row.profile_photo_key)
       : row.avatar_url || null
   })));
   return res.json({ matches: rows });
 });
 
-router.post('/', async (req, res) => {
-  const parsed = z.object({ targetUserId: z.string().uuid() }).strict().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Choose a valid member.' });
-  const targetId = parsed.data.targetUserId;
-  if (targetId === req.user.id) return res.status(400).json({ error: 'You cannot match with yourself.' });
-
-  const target = await pool.query('SELECT user_id FROM profiles WHERE user_id=$1', [targetId]);
-  if (!target.rowCount) return res.status(404).json({ error: 'Member not found.' });
-
-  const existing = await pool.query(
-    `SELECT * FROM matches
-      WHERE (initiator_id=$1 AND recipient_id=$2)
-         OR (initiator_id=$2 AND recipient_id=$1)
-      ORDER BY created_at DESC LIMIT 1`,
-    [req.user.id, targetId]
-  );
-  if (existing.rowCount) return res.status(200).json({ match: existing.rows[0], existing: true });
-
-  const result = await pool.query(
-    `INSERT INTO matches (id,initiator_id,recipient_id)
-     VALUES ($1,$2,$3) RETURNING *`,
-    [newId(), req.user.id, targetId]
-  );
-  return res.status(201).json({ match: result.rows[0] });
-});
+// Likes are only created by POST /api/points/actions, which enforces the daily
+// swipe limit and passes. The old direct route skipped both.
 
 router.post('/:matchId/accept', async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.matchId);

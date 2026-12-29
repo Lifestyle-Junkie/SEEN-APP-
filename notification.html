@@ -509,7 +509,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 </nav>
 
 <script src="api-config.js"></script>
-<script src="api-client.js"></script>
+<script src="api-client.js?v=blank-user-icon-1"></script>
 <script>
   const MEETINGS_KEY = 'seen_demo_meeting_checks';
   const ACTIVITY_KEY = 'seen_activity_unread';
@@ -592,7 +592,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   function renderNotificationProfilePhoto(){
     const total=notificationProfilePhotos.length||1;
     notificationProfilePhotoIndex=((notificationProfilePhotoIndex%total)+total)%total;
-    notificationProfilePhoto.src=notificationProfilePhotos[notificationProfilePhotoIndex]||'';
+    SEEN_API.showPhoto(notificationProfilePhoto,notificationProfilePhotos[notificationProfilePhotoIndex]);
     notificationProfilePhoto.alt=notificationProfileName.textContent+', photo '+(notificationProfilePhotoIndex+1)+' of '+total;
     notificationProfilePhoto.setAttribute('aria-label','Show next profile photo. Photo '+(notificationProfilePhotoIndex+1)+' of '+total);
     notificationProfilePhotoCount.textContent=(notificationProfilePhotoIndex+1)+' / '+total;
@@ -705,6 +705,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if(notificationReviewToggle)notificationReviewToggle.textContent='Reviews (0)';
     notificationCommunityReviewList.innerHTML='<p class="discover-review-empty">Loading reviews…</p>';
     notificationProfilePhotos=[];
+    notificationProfilePhotoIndex=0;
+    renderNotificationProfilePhoto();
     try{
       // GET /api/profiles/:id records this profile opening as a view, with 24-hour de-duplication.
       const response=await SEEN_API.getProfile(memberId);
@@ -759,13 +761,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     avatar.setAttribute('aria-label','Open '+(match.display_name||match.username||'member')+' profile card');
     avatar.addEventListener('click',()=>openNotificationMemberProfile(match.member_id,avatar));
     avatar.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotificationMemberProfile(match.member_id,avatar);}});
-    if (match.avatar_url) {
-      avatar.src=match.avatar_url;
-    } else {
-      // Don't show a generated demo/AI-looking portrait for a real SEEN member.
-      avatar.hidden=true;
-      avatar.alt='';
-    }
+    SEEN_API.showPhoto(avatar,match.avatar_url);
     const content=document.createElement('div');
     content.className='notif-content';
     const name=document.createElement('div');

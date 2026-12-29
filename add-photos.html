@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Add your photos | SEEN</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--purple:#a78bfa;--bg:#08090d;--card:#14141d}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at top,#24183b 0,transparent 50%),var(--bg);color:#f7f7fb;font:15px/1.6 Montserrat,system-ui,sans-serif;padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(32px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:480px;margin:auto}
+.brand{font-size:30px;font-weight:900;letter-spacing:5px;color:var(--purple)}
+h1{font-size:28px;line-height:1.2;margin:12px 0 8px}
+p{color:#b6b6c5;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 18px;padding:0;list-style:none}
+.slot{position:relative;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:var(--card);border:1px dashed #4a4166}
+.slot.filled{border:1px solid #3a3350}
+.slot.main{border:2px solid var(--purple)}
+.slot>button{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;color:var(--purple);font:700 30px Montserrat;cursor:pointer}
+.slot img{display:block;width:100%;height:100%;object-fit:cover}
+.slot .remove{inset:6px 6px auto auto;width:32px;height:32px;border-radius:50%;background:rgba(8,9,13,.78);color:#fff;font-size:18px;line-height:1}
+.tag{position:absolute;left:0;right:0;bottom:0;padding:5px;background:rgba(8,9,13,.72);font-size:11px;font-weight:700;text-align:center;pointer-events:none}
+.btn{display:block;width:100%;min-height:52px;border:1px solid #3a3350;border-radius:14px;background:var(--card);color:#fff;font:700 14px Montserrat;padding:14px;cursor:pointer;margin-top:10px}
+.btn.primary{border:0;background:linear-gradient(100deg,#8b5cf6,#6d4ce8)}
+.btn.plain{border:0;background:none;color:#b6b6c5}
+.btn:disabled,.slot button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+#status{min-height:24px;color:var(--purple);margin-top:12px;font-size:13px}
+#status.error{color:#ff8297}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="brand">SEEN</div>
+  <h1>Add your photos</h1>
+  <p>Pick up to 6 from your phone. Your first photo is the one people see first. Tap another photo to make it your main one.</p>
+  <ul class="grid" id="grid" aria-label="Your photos"></ul>
+  <button type="button" class="btn" id="gallery">Choose from gallery</button>
+  <button type="button" class="btn" id="camera">Take a photo</button>
+  <div id="status" role="status" aria-live="polite"></div>
+  <button type="button" class="btn primary" id="save" disabled>Save and continue</button>
+  <button type="button" class="btn plain" id="skip">Skip for now</button>
+  <input type="file" id="gallery-input" accept="image/*" multiple hidden>
+  <input type="file" id="camera-input" accept="image/*" capture="user" hidden>
+</main>
+<script src="api-config.js"></script>
+<script src="api-client.js?v=blank-user-icon-1"></script>
+<script>
+(function () {
+  'use strict';
+  const MAX = 6, MAX_SIDE = 1080;
+  const $ = id => document.getElementById(id);
+  const grid = $('grid'), status = $('status'), save = $('save');
+  let photos = [];
+  let busy = false;
+  const leave = () => window.location.replace('discover.html');
+
+  if (!window.SEEN_API || !SEEN_API.getToken()) { window.location.replace('index.html'); return; }
+
+  function say(text, isError) {
+    status.textContent = text || '';
+    status.classList.toggle('error', Boolean(isError));
+  }
+  function setBusy(next) { busy = next; render(); }
+
+  function render() {
+    grid.replaceChildren();
+    for (let index = 0; index < MAX; index++) {
+      const photo = photos[index];
+      const slot = document.createElement('li');
+      slot.className = 'slot' + (photo ? ' filled' : '') + (photo && index === 0 ? ' main' : '');
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.disabled = busy;
+      if (photo) {
+        const image = document.createElement('img');
+        image.src = photo.url;
+        image.alt = '';
+        slot.append(image);
+        action.setAttribute('aria-label', index === 0 ? 'Photo 1, your main photo' : 'Make photo ' + (index + 1) + ' your main photo');
+        action.addEventListener('click', () => {
+          if (index) { photos.unshift(photos.splice(index, 1)[0]); render(); }
+        });
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'remove';
+        remove.disabled = busy;
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', 'Remove photo ' + (index + 1));
+        remove.addEventListener('click', () => {
+          URL.revokeObjectURL(photo.url);
+          photos.splice(index, 1);
+          render();
+        });
+        slot.append(action, remove);
+        if (index === 0) {
+          const tag = document.createElement('span');
+          tag.className = 'tag';
+          tag.textContent = 'Main photo';
+          slot.append(tag);
+        }
+      } else {
+        action.textContent = '+';
+        action.setAttribute('aria-label', 'Add a photo from your gallery');
+        action.addEventListener('click', () => $('gallery-input').click());
+        slot.append(action);
+      }
+      grid.append(slot);
+    }
+    save.disabled = busy || !photos.length;
+    $('gallery').disabled = $('camera').disabled = busy || photos.length >= MAX;
+    $('skip').disabled = busy;
+  }
+
+  // Phone photos are often 5-10 MB. Shrink them here so they upload and load fast.
+  async function shrink(file) {
+    const source = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error('unreadable'));
+        image.src = source;
+      });
+      const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.84));
+      if (!blob) throw new Error('unreadable');
+      return blob;
+    } finally {
+      URL.revokeObjectURL(source);
+    }
+  }
+
+  async function addFiles(input) {
+    const files = Array.from(input.files || []);
+    input.value = '';
+    if (!files.length || busy) return;
+    const chosen = files.slice(0, MAX - photos.length);
+    setBusy(true);
+    say('Getting your photos ready…');
+    let failed = 0;
+    for (const file of chosen) {
+      try {
+        const blob = await shrink(file);
+        photos.push({ blob, url: URL.createObjectURL(blob), uploaded: null });
+      } catch (error) { failed++; }
+    }
+    setBusy(false);
+    if (failed) say(failed === 1 ? 'One photo could not be opened. Try a different one.' : failed + ' photos could not be opened. Try different ones.', true);
+    else if (files.length > chosen.length) say('You can add 6 photos here. Add more later from your profile.');
+    else say('');
+  }
+
+  $('gallery').addEventListener('click', () => $('gallery-input').click());
+  $('camera').addEventListener('click', () => $('camera-input').click());
+  $('gallery-input').addEventListener('change', event => addFiles(event.target));
+  $('camera-input').addEventListener('change', event => addFiles(event.target));
+  $('skip').addEventListener('click', leave);
+
+  save.addEventListener('click', async () => {
+    if (busy || !photos.length) return;
+    setBusy(true);
+    try {
+      for (let index = 0; index < photos.length; index++) {
+        const photo = photos[index];
+        if (photo.uploaded) continue; // Already sent before a failed attempt.
+        say('Uploading photo ' + (index + 1) + ' of ' + photos.length + '…');
+        const saved = await SEEN_API.uploadProfilePhoto(photo.blob);
+        photo.uploaded = { objectKey: saved.objectKey, mimeType: saved.mimeType, sizeBytes: saved.sizeBytes };
+      }
+      say('Saving your profile…');
+      await SEEN_API.saveProfilePhotos(photos.map(photo => photo.uploaded));
+      leave();
+    } catch (error) {
+      setBusy(false);
+      say((error.message || 'Your photos could not be saved.') + ' Your photos are still here, so you can try again.', true);
+    }
+  });
+
+  render();
+  // Someone who already has photos (for example after an agreement update) skips this step.
+  SEEN_API.getMyProfilePhotos().then(result => {
+    if (Array.isArray(result.photos) && result.photos.length) leave();
+  }).catch(() => undefined);
+})();
+</script>
+</body>
+</html>

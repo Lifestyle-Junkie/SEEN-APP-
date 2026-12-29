@@ -8,7 +8,8 @@
     "build:mobile": "npm run build:haptics && node scripts/build-mobile.mjs",
     "cap:add:ios": "npm run build:mobile && cap add ios",
     "cap:sync:ios": "npm run build:mobile && cap sync ios",
-    "cap:open:ios": "cap open ios"
+    "cap:open:ios": "cap open ios",
+    "capacitor:sync:after": "node scripts/ios-permissions.mjs"
   },
   "dependencies": {
     "@capacitor/core": "9.2.1",

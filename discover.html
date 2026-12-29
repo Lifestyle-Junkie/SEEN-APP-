@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
   <title>SEEN</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;900&display=swap">
@@ -1532,7 +1532,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
 </style>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=discover-long-bio-scroll-v13-20261229"></script>
+<script src="api-client.js?v=blank-user-icon-1"></script>
 <script>
 (function(){
   const pill=document.getElementById('guest-points-pill');
@@ -1574,12 +1574,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     <span class="message-request-badge" id="message-request-badge" aria-hidden="true" hidden></span>
   </button>
 </header>
-<div class="discover-mode-tabs" role="tablist" aria-label="Discover sections">
+<div class="discover-mode-tabs" style="grid-template-columns:1fr 1fr" role="tablist" aria-label="Discover sections">
   <button type="button" class="discover-mode-tab is-active" id="discover-mode-discover" role="tab" aria-selected="true">Discover</button>
   <button type="button" class="discover-mode-tab" id="discover-mode-recent" role="tab" aria-selected="false">Recently Viewed</button>
-  <button type="button" class="discover-mode-tab" id="discover-mode-nearby" role="tab" aria-selected="false">Nearby</button>
+  <button type="button" class="discover-mode-tab" id="discover-mode-nearby" hidden role="tab" aria-selected="false">Nearby</button>
 </div>
-<section class="discover-intro" id="discover-intro" aria-live="polite"><h1>DISCOVER MEMBERS</h1><p>Swipe right to continue · Swipe left to rewind for 100 points</p></section>
+<section class="discover-intro" id="discover-intro" aria-live="polite"><h1>DISCOVER MEMBERS</h1><p>Swipe left to continue · Swipe right to rewind for 100 points</p></section>
 <div id="card-container">
   <div class="discover-side-card is-previous" id="discover-prev-card" aria-hidden="true" hidden></div>
   <div class="discover-side-card is-next" id="discover-next-card" aria-hidden="true" hidden></div>
@@ -1602,13 +1602,13 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent swipe-photo-glass"></div>
         <div id="review-bubbles" class="absolute inset-0 hidden pointer-events-none">
           <div class="review-bubble" style="top: 15%; left: 8%;">
-            <img src="https://i.pravatar.cc/100?u=1" alt=""> "Incredible listener!" ⭐
+            "Incredible listener!" ⭐
           </div>
           <div class="review-bubble" style="top: 40%; right: 8%;">
-            <img src="https://i.pravatar.cc/100?u=2" alt=""> "Great energy!" ⭐
+            "Great energy!" ⭐
           </div>
           <div class="review-bubble" style="bottom: 15%; left: 15%;">
-            <img src="https://i.pravatar.cc/100?u=3" alt=""> "Highly recommend" ⭐
+            "Highly recommend" ⭐
           </div>
         </div>
       </div>
@@ -1869,9 +1869,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if (!currentProfile) return;
     const photo = card.querySelector('.swipe-card-media > img');
     const source = profilePhotoUrls[currentPhotoIndex] || '';
-    photo.hidden = !source;
-    if (source) photo.src = source;
-    else photo.removeAttribute('src');
+    SEEN_API.showPhoto(photo,source);
+    if (profilePhotoUrls.length > 1) SEEN_API.warmPhotos([profilePhotoUrls[(currentPhotoIndex + 1) % profilePhotoUrls.length]]);
     photo.alt = source ? currentProfile.name + ', photo ' + (currentPhotoIndex + 1) + ' of ' + profilePhotoUrls.length : 'No profile photo uploaded';
     photoProgress.innerHTML = '';
     profilePhotoUrls.forEach((item,index) => {
@@ -2124,7 +2123,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if(!node)return;if(!profile){node.hidden=true;node.innerHTML='';return;}
     node.hidden=false;node.innerHTML='';
     const media=document.createElement('div');media.className='discover-side-photo';
-    const image=document.createElement('img');image.src=profile.image||(profile.photos&&profile.photos[0])||'';image.alt='';image.loading='lazy';media.appendChild(image);
+    const image=document.createElement('img');image.alt='';image.decoding='async';SEEN_API.showPhoto(image,profile.image||(profile.photos&&profile.photos[0])||'');media.appendChild(image);
     const gradient=document.createElement('div');gradient.className='discover-side-gradient';
     const copy=document.createElement('div');copy.className='discover-side-copy';copy.textContent=(profile.name||'SEEN Member')+(profile.age?', '+profile.age:'');
     const small=document.createElement('small');small.textContent='Tap to view profile';copy.appendChild(small);node.append(media,gradient,copy);
@@ -2165,8 +2164,14 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     bioContent.textContent = profile.bio;
     const token = ++reviewLoadToken;
     renderReviewCards(profile,[]);
-    loadProfileReviews(profile,token);
+    // Show the known rating straight away, and only fetch the full reviews when the
+    // member stays on this card, so quick swipes are not slowed by extra requests.
+    const knownReviews=Number(profile.reviewCount||0),knownRating=Number(profile.ratingAverage);
+    btnReviews.textContent='Reviews ('+knownReviews+')';
+    if(initialRatingPill&&knownReviews&&knownRating>=1){initialRatingPill.textContent='★ '+knownRating.toFixed(1)+' · '+knownReviews+(knownReviews===1?' review':' reviews');initialRatingPill.hidden=false;}
+    window.setTimeout(()=>{if(token===reviewLoadToken)loadProfileReviews(profile,token);},250);
     renderCarouselNeighbors();
+    SEEN_API.warmPhotos(profiles.slice(currentIndex + 1,currentIndex + 4).map(item => item.image || (item.photos && item.photos[0])));
   }
 
   // Keep boost state fresh while a Discover deck remains open. The compact
@@ -2274,17 +2279,27 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if(!currentProfile||isDragging||isDeciding||activeDiscoverMode!=='discover')return;
     if(!window.SEEN_API||!SEEN_API.getToken()){showToast('Sign in with your SEEN account to like or pass on members.');return;}
     isDeciding=true;const profile=currentProfile;let result;
-    try{result=await SEEN_API.recordDiscoveryAction({page:'discover',profileId:profile.id,action:liked?'like':'nope'});lastDiscoverActionPromise=Promise.resolve(result);}
-    catch(error){isDeciding=false;showToast(error.message||'Your action could not be confirmed. Please try again.');return;}
+    // Move to the next member immediately and save the choice in the background.
+    // Saves run one at a time so Rewind always undoes the most recent swipe.
+    const save=lastDiscoverActionPromise.then(()=>SEEN_API.recordDiscoveryAction({page:'discover',profileId:profile.id,action:liked?'like':'nope'}));
+    lastDiscoverActionPromise=save.catch(()=>undefined);
+    const actedIndex=profiles.findIndex(item=>String(item.id)===String(profile.id));
+    await slideDiscoverCard(liked?1:-1);
+    if(actedIndex>=0){profiles.splice(actedIndex,1);currentIndex=Math.min(actedIndex,Math.max(0,profiles.length-1));}
+    renderProfile(profiles[currentIndex]||null);
+    isDeciding=false;
+    try{result=await save;}
+    catch(error){
+      // The choice was not saved, so bring this member back, unless they are no longer available.
+      if(![403,404,409].includes(error.status)&&!profiles.some(item=>String(item.id)===String(profile.id))){currentIndex=Math.min(Math.max(0,actedIndex),profiles.length);profiles.splice(currentIndex,0,profile);renderProfile(profile);}
+      showToast(error.message||'Your action could not be confirmed. Please try again.');return;
+    }
     if(!liked)showToast('Passed on '+profile.name);
     else if(result.matched){
       try{const chat=await SEEN_API.createChatConversation(profile.id);const conversationId=chat&&chat.conversation&&chat.conversation.id;if(!conversationId)throw new Error('The match was saved, but the chat could not be opened.');
         showToast("It's a match! Opening your conversation…");window.setTimeout(()=>{window.location.href='Texting.html?id='+encodeURIComponent(profile.id)+'&name='+encodeURIComponent(profile.name)+'&conversationId='+encodeURIComponent(conversationId)+'&chatBuild=20261228-0715-composer-bottom-spacing';},320);
       }catch(error){showToast("It's a match! Open Messages to start your conversation.");console.error('Matched chat initialization failed:',error);}
     }else showToast(result.requestCreated?'Like request sent. They can accept it in Notifications.':'Your like is saved. Check Notifications for any response.');
-    const actedIndex=profiles.findIndex(item=>String(item.id)===String(profile.id));
-    if(actedIndex>=0){profiles.splice(actedIndex,1);currentIndex=Math.min(actedIndex,Math.max(0,profiles.length-1));}
-    renderProfile(profiles[currentIndex]||null);isDeciding=false;
   }
 
   async function loadDiscoverProfiles(restoreProfileId = '') {
@@ -2400,13 +2415,58 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   });
   resetDeckButton.addEventListener('click', () => loadDiscoverProfiles());
 
+  // The card follows the finger. `translate` is separate from `transform`, so the
+  // card's own styling is untouched.
+  let dragFrame=0,dragAxis='',dragStartedAt=0;
+  const calmMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  card.style.touchAction='pan-y';
+  function drawDrag(){
+    dragFrame=0;if(!isDragging||dragAxis!=='x')return;
+    const diff=currentX-startX;
+    // Swiping right rewinds, so it pulls with more resistance than swiping left.
+    card.style.translate=(diff>0?diff*.45:diff)+'px 0';
+  }
+  function settleDiscoverCard(){
+    const from=card.style.translate;card.style.translate='';
+    if(from&&!calmMotion&&card.animate)card.animate([{translate:from},{translate:'0px 0'}],{duration:180,easing:'ease-out'});
+  }
+  async function slideDiscoverCard(direction){
+    const from=card.style.translate||'0px 0';
+    if(!calmMotion&&card.animate){
+      const motion=card.animate([{translate:from,opacity:1},{translate:(direction*window.innerWidth*.9)+'px 0',opacity:0}],{duration:150,easing:'ease-in'});
+      // Do not depend on the animation finishing, for example in a hidden tab.
+      await Promise.race([motion.finished.catch(()=>undefined),new Promise(resolve=>window.setTimeout(resolve,220))]);
+      motion.cancel();
+      card.animate([{opacity:0,scale:.97},{opacity:1,scale:1}],{duration:140,easing:'ease-out'});
+    }
+    card.style.translate='';
+  }
   function handleStart(event){
     if(isDeciding||activeDiscoverMode!=='discover'||card.classList.contains('showing-reviews')||event.target.closest('button')||event.target.closest('#reviews-content')||event.target.closest('.swipe-actions'))return;
     if(event.type.includes('mouse')&&event.button!==0)return;
-    if(event.type.includes('mouse')){startX=event.pageX;startY=event.pageY;}else{startX=event.touches[0].clientX;startY=event.touches[0].clientY;}currentX=startX;currentY=startY;isDragging=true;
+    if(event.type.includes('mouse')){startX=event.pageX;startY=event.pageY;}else{startX=event.touches[0].clientX;startY=event.touches[0].clientY;}currentX=startX;currentY=startY;isDragging=true;dragAxis='';dragStartedAt=Date.now();
   }
-  function handleMove(event){if(!isDragging||card.classList.contains('showing-reviews'))return;if(event.type.includes('mouse')){currentX=event.pageX;currentY=event.pageY;}else{currentX=event.touches[0].clientX;currentY=event.touches[0].clientY;}}
-  function handleEnd(){if(!isDragging)return;isDragging=false;const diff=currentX-startX;const verticalDiff=currentY-startY;if(Math.abs(diff)>78&&Math.abs(diff)>Math.abs(verticalDiff)*1.2){suppressPhotoClick=true;window.setTimeout(()=>{suppressPhotoClick=false;},450);if(diff<0)advanceDiscoverForward();else performDiscoverRewind();}}
+  function handleMove(event){if(!isDragging||card.classList.contains('showing-reviews'))return;if(event.type.includes('mouse')){currentX=event.pageX;currentY=event.pageY;}else{currentX=event.touches[0].clientX;currentY=event.touches[0].clientY;}
+    if(!dragAxis){const dx=Math.abs(currentX-startX),dy=Math.abs(currentY-startY);if(Math.max(dx,dy)>8)dragAxis=dx>dy*1.2?'x':'y';}
+    if(dragAxis==='x'&&!dragFrame)dragFrame=requestAnimationFrame(drawDrag);
+  }
+  async function handleEnd(){
+    if(!isDragging)return;isDragging=false;
+    const diff=currentX-startX,verticalDiff=currentY-startY;
+    const horizontal=Math.abs(diff)>Math.abs(verticalDiff)*1.2;
+    // A quick flick also moves forward. Rewind can cost points, so it always needs the full swipe.
+    const flick=diff<-32&&Math.abs(diff)/Math.max(1,Date.now()-dragStartedAt)>.45;
+    if(dragAxis==='x'){suppressPhotoClick=true;window.setTimeout(()=>{suppressPhotoClick=false;},450);}
+    if(horizontal&&(Math.abs(diff)>78||flick)){
+      if(diff<0){
+        if(currentIndex<profiles.length-1){isDeciding=true;await slideDiscoverCard(-1);isDeciding=false;}
+        else settleDiscoverCard();
+        advanceDiscoverForward();
+      }else{settleDiscoverCard();performDiscoverRewind();}
+      return;
+    }
+    settleDiscoverCard();
+  }
   if(photoMedia){
     photoMedia.addEventListener('click',function(){if(suppressPhotoClick||isDeciding){suppressPhotoClick=false;return;}advanceDiscoverPhoto();});
     photoMedia.addEventListener('keydown',function(event){
@@ -2414,7 +2474,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       else if(event.key==='ArrowLeft'){event.preventDefault();if(profilePhotoUrls.length>1){currentPhotoIndex=(currentPhotoIndex-1+profilePhotoUrls.length)%profilePhotoUrls.length;renderDiscoverPhoto();}}
     });
   }
-  card.addEventListener('touchstart',handleStart,{passive:true});card.addEventListener('touchmove',handleMove,{passive:true});card.addEventListener('touchend',handleEnd);
+  card.addEventListener('touchstart',handleStart,{passive:true});card.addEventListener('touchmove',handleMove,{passive:true});card.addEventListener('touchend',handleEnd);card.addEventListener('touchcancel',()=>{isDragging=false;settleDiscoverCard();});
   card.addEventListener('mousedown',handleStart);window.addEventListener('mousemove',handleMove);window.addEventListener('mouseup',handleEnd);
   if(nextSideCard)nextSideCard.addEventListener('click',advanceDiscoverForward);
   if(previousSideCard)previousSideCard.addEventListener('click',performDiscoverRewind);

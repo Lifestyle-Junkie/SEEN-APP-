@@ -323,7 +323,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
   </div>
 </nav>
 <script src="api-config.js"></script>
-<script src="api-client.js"></script>
+<script src="api-client.js?v=blank-user-icon-1"></script>
 <script>
 (function(){
   'use strict';
@@ -591,7 +591,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
     const submit=document.createElement('button');
     submit.type='submit';
     submit.className='primary';
-    submit.textContent='SUBMIT ANSWERS · EARN 5 POINTS';
+    submit.textContent='SUBMIT ANSWERS · EARN UP TO 5 POINTS';
     form.appendChild(submit);
     form.addEventListener('submit',async event=>{
       event.preventDefault();
@@ -611,7 +611,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
         resultBox.textContent='You scored '+result.score+'/'+result.total+'. '+(result.pointsAwarded>0?'+'+result.pointsAwarded+' points added to your wallet.':'Round completed.');
         gameArea.appendChild(resultBox);
         await refreshWallet();
-        notify('Quick Quiz complete. Points added to your account.');
+        notify(result.pointsAwarded>0?'Quick Quiz complete. '+result.pointsAwarded+' points added to your account.':'Quick Quiz complete. Get an answer right next time to earn points.');
       }catch(error){
         notify(error.message||'Your game could not be submitted.');
         submit.disabled=false;
