@@ -1333,9 +1333,62 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   #main-card.showing-reviews .swipe-card-details{padding-bottom:43px!important}
 }
 
+  
+/* Long bios: a true constrained scroll viewport inside the card. */
+#main-card .swipe-card-details>.swipe-bio-panel{
+  display:flex!important;
+  flex:1 1 0!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  height:auto!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+#main-card .swipe-card-details>.swipe-bio-panel>#bio-content{
+  display:block!important;
+  flex:1 1 0!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  overflow-wrap:anywhere!important;
+  word-break:break-word!important;
+  white-space:pre-wrap!important;
+  scrollbar-width:thin!important;
+  scrollbar-color:rgba(196,181,253,.42) transparent!important;
+  padding-bottom:3px!important;
+}
+#main-card .swipe-card-details>.swipe-bio-panel>#reviews-content{
+  flex:1 1 0!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+}
+@media(max-width:380px){
+  #main-card .swipe-card-details>.swipe-bio-panel{min-height:48px!important}
+  #main-card .swipe-card-details>.swipe-bio-panel>#bio-content{font-size:10px!important;line-height:1.45!important}
+}
+
   </style>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=discover-reviews-above-bio-v12-20261229"></script>
+<script src="api-client.js?v=discover-long-bio-scroll-v13-20261229"></script>
 <script>
 (function(){
   const pill=document.getElementById('guest-points-pill');
@@ -1579,6 +1632,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   let reviewLoadToken = 0;
   let startX = 0;
   let currentX = 0;
+  let startY = 0;
+  let currentY = 0;
   let isDragging = false;
   let isDeciding = false;
   let toastTimer = null;
@@ -2186,10 +2241,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   function handleStart(event){
     if(isDeciding||activeDiscoverMode!=='discover'||card.classList.contains('showing-reviews')||event.target.closest('button')||event.target.closest('#reviews-content')||event.target.closest('.swipe-actions'))return;
     if(event.type.includes('mouse')&&event.button!==0)return;
-    startX=event.type.includes('mouse')?event.pageX:event.touches[0].clientX;currentX=startX;isDragging=true;
+    if(event.type.includes('mouse')){startX=event.pageX;startY=event.pageY;}else{startX=event.touches[0].clientX;startY=event.touches[0].clientY;}currentX=startX;currentY=startY;isDragging=true;
   }
-  function handleMove(event){if(!isDragging||card.classList.contains('showing-reviews'))return;currentX=event.type.includes('mouse')?event.pageX:event.touches[0].clientX;}
-  function handleEnd(){if(!isDragging)return;isDragging=false;const diff=currentX-startX;if(Math.abs(diff)>78){suppressPhotoClick=true;window.setTimeout(()=>{suppressPhotoClick=false;},450);if(diff<0)advanceDiscoverForward();else performDiscoverRewind();}}
+  function handleMove(event){if(!isDragging||card.classList.contains('showing-reviews'))return;if(event.type.includes('mouse')){currentX=event.pageX;currentY=event.pageY;}else{currentX=event.touches[0].clientX;currentY=event.touches[0].clientY;}}
+  function handleEnd(){if(!isDragging)return;isDragging=false;const diff=currentX-startX;const verticalDiff=currentY-startY;if(Math.abs(diff)>78&&Math.abs(diff)>Math.abs(verticalDiff)*1.2){suppressPhotoClick=true;window.setTimeout(()=>{suppressPhotoClick=false;},450);if(diff<0)advanceDiscoverForward();else performDiscoverRewind();}}
   if(photoMedia){
     photoMedia.addEventListener('click',function(){if(suppressPhotoClick||isDeciding){suppressPhotoClick=false;return;}advanceDiscoverPhoto();});
     photoMedia.addEventListener('keydown',function(event){
