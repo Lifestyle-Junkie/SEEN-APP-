@@ -928,6 +928,32 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   margin:0!important;border:1px solid rgba(196,181,253,.2)!important;border-radius:13px!important;
   background:#05040a!important;
 }
+
+#main-card.showing-reviews .discover-review-video-frame{
+  position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;
+  max-height:min(34vh,250px)!important;aspect-ratio:16/9!important;box-sizing:border-box!important;
+  padding:7px!important;overflow:hidden!important;margin:0 auto!important;
+  border:1px solid rgba(196,181,253,.22)!important;border-radius:15px!important;
+  background:
+    radial-gradient(ellipse at 50% 45%,rgba(139,92,246,.2),transparent 68%),
+    linear-gradient(145deg,rgba(35,27,53,.98),rgba(7,6,13,.98))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.07),0 8px 20px rgba(0,0,0,.24)!important;
+}
+#main-card.showing-reviews .discover-review-video-frame .discover-review-video{
+  display:block!important;flex:0 1 auto!important;width:100%!important;height:100%!important;
+  min-width:0!important;max-width:100%!important;max-height:100%!important;aspect-ratio:auto!important;
+  box-sizing:border-box!important;object-fit:contain!important;margin:0!important;
+  border:0!important;border-radius:10px!important;background:#030208!important;
+  box-shadow:0 4px 16px rgba(0,0,0,.3)!important;
+}
+#main-card.showing-reviews .discover-review-video-frame[data-orientation="portrait"] .discover-review-video{
+  width:auto!important;height:100%!important;max-width:100%!important;aspect-ratio:var(--video-ratio,9 / 16)!important;
+}
+#main-card.showing-reviews .discover-review-video-frame[data-orientation="square"] .discover-review-video{
+  width:auto!important;height:100%!important;max-width:100%!important;aspect-ratio:1!important;
+}
+
 #main-card .discover-review-unavailable{
   display:block!important;width:100%!important;box-sizing:border-box!important;padding:10px 11px!important;
   border:1px dashed rgba(196,181,253,.24)!important;border-radius:11px!important;
@@ -1799,6 +1825,22 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     reviewObjectUrls = [];
   }
 
+  function createDiscoverReviewVideoFrame(video) {
+    const frame = document.createElement('div');
+    frame.className = 'discover-review-video-frame';
+    frame.dataset.orientation = 'pending';
+    video.addEventListener('loadedmetadata', () => {
+      const width = Number(video.videoWidth) || 0;
+      const height = Number(video.videoHeight) || 0;
+      if (!width || !height) return;
+      const ratio = width / height;
+      frame.dataset.orientation = ratio < 0.88 ? 'portrait' : ratio > 1.12 ? 'landscape' : 'square';
+      frame.style.setProperty('--video-ratio', String(ratio));
+    }, { once: true });
+    frame.appendChild(video);
+    return frame;
+  }
+
   function renderDiscoverPhoto() {
     if (!currentProfile) return;
     const photo = card.querySelector('.swipe-card-media > img');
@@ -1937,7 +1979,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             error.textContent = 'This review video could not be loaded. Reopen the profile and try again.';
             media.appendChild(error);
           });
-          media.append(mediaTitle,video);
+          media.append(mediaTitle,createDiscoverReviewVideoFrame(video));
           video.load();
         }
         item.appendChild(media);
@@ -1959,7 +2001,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         const videoUrl = URL.createObjectURL(review.video);
         reviewObjectUrls.push(videoUrl);
         video.src = videoUrl;
-        media.append(mediaTitle,video);
+        media.append(mediaTitle,createDiscoverReviewVideoFrame(video));
         item.appendChild(media);
         video.load();
       }
