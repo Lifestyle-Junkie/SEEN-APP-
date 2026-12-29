@@ -249,6 +249,7 @@
       overflow-wrap: anywhere;
     }
     .form-control[hidden] { display: none !important; }
+    .btn[hidden], .google-btn[hidden] { display:none !important; }
     .age-check{display:flex;gap:10px;align-items:flex-start;color:#aaa;font:500 11px/1.5 'Montserrat',sans-serif;margin:3px 0 14px}.age-check input{accent-color:#8b5cf6;margin-top:2px}.google-btn{width:100%;margin:0 0 12px;background:#090909;border:1px solid #333;border-radius:24px;color:#ddd;height:44px;font:700 11px 'Montserrat',sans-serif;letter-spacing:.7px;cursor:pointer}.google-btn:disabled{opacity:.5}
     .btn:disabled { opacity: .55; cursor: wait; transform: none; }
     .auth-mode-note {
@@ -526,7 +527,35 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
       // Guest/demo entry removed; users must authenticate with SEEN.
 
       toggleButton.addEventListener('click', function () {
-        if (!busy) setMode(mode === 'login' ? 'register' : 'login');
+        if (busy) return;
+
+        if (verificationStage) {
+          // Return to the normal login form without discarding the pending
+          // unverified account. Signing in with its credentials can request
+          // another verification code.
+          verificationStage = false;
+          challengeId = '';
+          verificationWrap.hidden = true;
+          verificationCode.value = '';
+          resendButton.hidden = true;
+          const emailField = emailInput.closest('.form-control');
+          const passwordField = passwordInput.closest('.form-control');
+          if (emailField) emailField.hidden = false;
+          if (passwordField) passwordField.hidden = false;
+          nameWrap.hidden = true;
+          dobWrap.hidden = true;
+          ageCheck.hidden = true;
+          ageConfirm.checked = false;
+          forgotNote.hidden = false;
+          toggleButton.hidden = false;
+          submitButton.disabled = false;
+          setMode('login');
+          showMessage('You can sign in with your SEEN account.', false);
+          emailInput.focus();
+          return;
+        }
+
+        setMode(mode === 'login' ? 'register' : 'login');
       });
 
       if (!window.SEEN_API || !window.SEEN_API.isConfigured()) {
@@ -585,7 +614,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
           const result = mode === 'register'
             ? await window.SEEN_API.register({ email, password, displayName, dateOfBirth, ageConfirmed: ageConfirm.checked })
             : await window.SEEN_API.login({ email, password });
-          if (result.verificationRequired) { challengeId=result.challengeId; verificationStage=true; document.querySelectorAll('#seen-auth-form .form-control').forEach(el=>{ if(el.id!=='verification-wrap') el.hidden=true; }); ageCheck.hidden=true; forgotNote.hidden=true; modeNote.textContent='Check your inbox for the SEEN verification code.'; verificationWrap.hidden=false; resendButton.hidden=false; submitLabel.textContent='VERIFY CODE'; toggleButton.hidden=true; showMessage(result.message || 'Enter the six-digit code sent to your email.',false); verificationCode.focus(); } else { window.SEEN_API.saveSession(result.token,result.user); window.showSeenLaunchSplash && window.showSeenLaunchSplash(); const legal=await window.SEEN_API.getAgreementStatus(); showMessage('Welcome to SEEN. Opening your account…', false); window.location.href = legal.accepted?'discover.html':'agreement.html'; }
+          if (result.verificationRequired) { challengeId=result.challengeId; verificationStage=true; document.querySelectorAll('#seen-auth-form .form-control').forEach(el=>{ if(el.id!=='verification-wrap') el.hidden=true; }); ageCheck.hidden=true; forgotNote.hidden=true; modeNote.textContent='Check your inbox for the SEEN verification code.'; verificationWrap.hidden=false; resendButton.hidden=false; submitLabel.textContent='VERIFY CODE'; toggleButton.hidden=false; toggleLabel.textContent='BACK TO LOGIN'; showMessage(result.message || 'Enter the six-digit code sent to your email.',false); verificationCode.focus(); } else { window.SEEN_API.saveSession(result.token,result.user); window.showSeenLaunchSplash && window.showSeenLaunchSplash(); const legal=await window.SEEN_API.getAgreementStatus(); showMessage('Welcome to SEEN. Opening your account…', false); window.location.href = legal.accepted?'discover.html':'agreement.html'; }
         } catch (error) {
           showMessage(error.message || 'Could not sign in. Please try again.', true);
         } finally {
