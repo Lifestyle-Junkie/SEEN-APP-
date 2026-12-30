@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { AGE_SQL, pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
+import { notBlockedSql } from '../blocks.js';
 import { notifyMember } from '../live.js';
 import { FINAL_STAGE, STAGE_WIDTHS, milesSql, revealProgress, roundCoordinate } from '../blind.js';
 
@@ -221,6 +222,7 @@ router.post('/join', async (req, res) => {
           AND (q.max_miles IS NULL OR apart.miles<=q.max_miles)
           AND NOT EXISTS (SELECT 1 FROM blind_chats c
                            WHERE c.status='active' AND q.user_id IN (c.user_one_id,c.user_two_id))
+          AND ${notBlockedSql('$1', 'q.user_id')}
           AND NOT EXISTS (SELECT 1 FROM matches m
                            WHERE m.status IN ('accepted','blocked','rejected')
                              AND ((m.initiator_id=$1 AND m.recipient_id=q.user_id)

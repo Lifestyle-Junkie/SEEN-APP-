@@ -18,6 +18,7 @@ const APP_SHELL_PAGES = [
   './agreement.html',
   './about-you.html',
   './settings.html',
+  './blocked.html',
   './add-photos.html',
   './seen-ai.html'
 ];

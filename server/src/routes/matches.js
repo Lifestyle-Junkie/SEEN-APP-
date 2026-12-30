@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
 import { S3Client } from '@aws-sdk/client-s3';
 import { photoLinks } from '../photos.js';
+import { notBlockedSql } from '../blocks.js';
 import { config } from '../config.js';
 
 const router = Router();
@@ -30,7 +31,9 @@ router.get('/', async (req, res) => {
                     CASE WHEN m.initiator_id=$1 THEN m.recipient_id ELSE m.initiator_id END AS member_id,
                     EXISTS (SELECT 1 FROM meeting_checks c WHERE c.match_id=m.id) AS has_check
                FROM matches m
-              WHERE m.initiator_id=$1 OR m.recipient_id=$1
+              WHERE (m.initiator_id=$1 OR m.recipient_id=$1)
+                -- A like from someone who is blocked must not show up as a request.
+                AND (m.status<>'pending' OR ${notBlockedSql('m.initiator_id', 'm.recipient_id')})
            ) mine
           ORDER BY member_id,(status='accepted') DESC,has_check DESC,
                    (status='pending' AND direction='incoming') DESC,(status='pending') DESC,created_at ASC,id
@@ -61,7 +64,8 @@ router.post('/:matchId/accept', async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'Match ID is invalid.' });
   const result=await withTransaction(async client=>{
     const selected=await client.query(
-      'SELECT id,initiator_id,recipient_id,status FROM matches WHERE id=$1 AND recipient_id=$2 AND status=\'pending\' FOR UPDATE',
+      `SELECT id,initiator_id,recipient_id,status FROM matches
+        WHERE id=$1 AND recipient_id=$2 AND status='pending' AND ${notBlockedSql('initiator_id', 'recipient_id')} FOR UPDATE`,
       [parsed.data,req.user.id]
     );
     if(!selected.rowCount)return null;
@@ -139,10 +143,11 @@ router.post('/:matchId/meeting-checks', async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'Match ID is invalid.' });
   const match = await pool.query(
     `SELECT id FROM matches
-      WHERE id=$1 AND status='accepted' AND (initiator_id=$2 OR recipient_id=$2)`,
+      WHERE id=$1 AND status='accepted' AND (initiator_id=$2 OR recipient_id=$2)
+        AND ${notBlockedSql('initiator_id', 'recipient_id')}`,
     [parsed.data, req.user.id]
   );
-  if (!match.rowCount) return res.status(404).json({ error: 'Accepted match not found.' });
+  if (!match.rowCount) return res.status(404).json({ error: 'This member is not available for a meetup check right now.' });
 
   const result = await pool.query(
     `INSERT INTO meeting_checks (id,match_id,requested_by)

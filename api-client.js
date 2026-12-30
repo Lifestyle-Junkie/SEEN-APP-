@@ -15,7 +15,7 @@
 
   // Member screens are useless without a session, so send people to sign in
   // instead of leaving them on an empty page with no way forward.
-  const MEMBER_PAGE = /\/(?:discover|Explore|messages|notification|profile|store|Texting|blind-chat|settings)\.html$/;
+  const MEMBER_PAGE = /\/(?:discover|Explore|messages|notification|profile|store|Texting|blind-chat|settings|blocked)\.html$/;
   function goToSignIn(expired) {
     if (MEMBER_PAGE.test(window.location.pathname)) window.location.replace('index.html' + (expired ? '?expired=1' : ''));
   }
@@ -492,6 +492,9 @@
     openChatConversation: (otherUserId, conversationId) => request('/api/chat/open', { method: 'POST', body: JSON.stringify({ ...(otherUserId ? {otherUserId} : {}), ...(conversationId ? {conversationId} : {}) }) }),
     getChatMessages: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/messages'),
     markChatRead: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/read', { method: 'POST' }),
+    getBlocked: () => request('/api/blocks'),
+    blockMember: userId => request('/api/blocks/' + encodeURIComponent(userId), { method: 'POST' }),
+    unblockMember: userId => request('/api/blocks/' + encodeURIComponent(userId), { method: 'DELETE' }),
     setChatHidden: (conversationId, hidden) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/archive', { method: 'POST', body: JSON.stringify({ hidden }) }),
     deleteChatConversation: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/delete', { method: 'POST' }),
     getChatGame: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/game'),
@@ -1304,7 +1307,7 @@
  */
 (function initSeenUpdates() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(window.location.protocol)) return;
-  const RELOADABLE = /\/(?:discover|Explore|messages|notification|profile|settings|store)\.html$/;
+  const RELOADABLE = /\/(?:discover|Explore|messages|notification|profile|settings|blocked|store)\.html$/;
   const hadWorker = Boolean(navigator.serviceWorker.controller);
   let touched = false;
   ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(type =>

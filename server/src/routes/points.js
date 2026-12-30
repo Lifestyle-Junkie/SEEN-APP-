@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { pool, withTransaction } from '../db.js';
+import { blocksWith } from '../blocks.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
 import { creditPoints, debitPoints, ensureWallet } from '../points.js';
@@ -332,6 +333,9 @@ router.post('/actions', async (req, res) => {
       [targetId]
     );
     if (!target.rowCount) return {memberNotFound:true};
+
+    const pairBlocks = await blocksWith(req.user.id, [targetId], client);
+    if (pairBlocks.byMe.size || pairBlocks.byThem.size) return {blocked:true};
 
     const previous = await client.query(
       `SELECT id,action FROM point_discovery_actions

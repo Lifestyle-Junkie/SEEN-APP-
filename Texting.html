@@ -1500,6 +1500,13 @@ body {
 .meet-bar b{padding:6px 13px;border-radius:99px;background:#8b5cf6;color:#fff;font-size:12px}
 .meet-bar[hidden],.jump-latest[hidden],.chat-menu-backdrop[hidden],.meet-backdrop[hidden]{display:none!important}
 
+.blocked-bar{position:absolute;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:26;display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 5px 4px 18px;border:1px solid rgba(255,255,255,.12);border-radius:24px;background:#1b1627;color:rgba(240,235,250,.85);font:600 13px 'Open Sans',sans-serif}
+.blocked-bar[hidden]{display:none}
+.blocked-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blocked-bar button{min-height:38px;padding:0 17px;border:0;border-radius:99px;background:#8b5cf6;color:#fff;font:700 13px 'Open Sans',sans-serif;cursor:pointer}
+.chat.is-blocked .message-box{visibility:hidden}
+.chat.is-blocked .meet-bar,.chat.is-blocked #chat-menu-meet{display:none!important}
+.chat.is-blocked.has-meet-bar .messages{top:calc(env(safe-area-inset-top,0px) + 67px)!important}
 .jump-latest{position:absolute;left:50%;bottom:calc(var(--composer-height,66px) + 18px + env(safe-area-inset-bottom,0px));z-index:24;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 15px;transform:translateX(-50%);border:1px solid rgba(196,181,253,.4);border-radius:99px;background:#2a2140;color:#fff;font:700 12px 'Open Sans',sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer}
 .jump-latest.has-new{border-color:transparent;background:#8b5cf6}
 
@@ -1635,10 +1642,9 @@ body {
       <section class="chat-menu" role="dialog" aria-modal="true" aria-label="Chat options">
         <span class="sheet-grip" aria-hidden="true"></span>
         <button type="button" class="chat-menu-item" id="chat-menu-profile"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span><strong>View profile</strong></span></button>
-        <button type="button" class="chat-menu-item" id="chat-menu-games"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.4l-.6 2.9a2.5 2.5 0 0 1-4.3 1.2L15 16H9l-1.5 1.5a2.5 2.5 0 0 1-4.3-1.2l-.6-2.9A4.5 4.5 0 0 1 7 8ZM8 10.5v3M6.5 12h3M15.5 12h.01M17.5 11h.01"/></svg><span><strong>Play a game</strong></span></button>
         <button type="button" class="chat-menu-item" id="chat-menu-meet"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5 12.5 19a3 3 0 0 1-4.2 0L4 14.7M9 8.5l3-3a3.9 3.9 0 0 1 5.5 5.5l-5 5M4 10l4.5-4.5"/></svg><span><strong>Did you meet?</strong><small id="chat-menu-meet-note">Confirm and leave a review</small></span></button>
         <button type="button" class="chat-menu-item" id="open-chat-settings"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="15.5" cy="10" r="1"/><path d="M12 21c-1.5 0-2-1.5-1-2.5s.5-2.5 1.5-2.5H16a5 5 0 0 0 5-4"/></svg><span><strong>Colors and wallpaper</strong></span></button>
-        <button type="button" class="chat-menu-item" id="chat-menu-hide"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.7 5.1A10.7 10.7 0 0 1 12 5c5 0 8.5 3.8 10 7a13 13 0 0 1-2 3M6.6 6.6A13.3 13.3 0 0 0 2 12c1.5 3.2 5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M3 3l18 18"/></svg><span><strong>Hide chat</strong></span></button>
+        <button type="button" class="chat-menu-item is-danger" id="chat-menu-block"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></svg><span><strong>Block</strong></span></button>
         <button type="button" class="chat-menu-item is-danger" id="chat-menu-delete"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></svg><span><strong>Delete chat</strong></span></button>
         <button type="button" class="chat-menu-cancel" id="chat-menu-cancel">Cancel</button>
       </section>
@@ -1688,6 +1694,7 @@ body {
         <div class="meet-review-result" id="contact-review-result" hidden></div>
       </div>
     </section>
+    <div class="blocked-bar" id="blocked-bar" hidden><span id="blocked-bar-text"></span><button type="button" id="blocked-bar-unblock">Unblock</button></div>
     <form class="message-box" id="chat-compose-form" action="#" novalidate>
       <div class="chat-media-draft" id="chat-media-draft" hidden>
         <div class="chat-media-draft-preview" id="chat-media-draft-preview"></div>
@@ -3229,7 +3236,7 @@ body {
           throw new Error('SEEN did not return the conversation and its message history.');
         }
         railwayConversationId = opened.conversation.id;
-        chatIsHidden = Boolean(opened.conversation && opened.conversation.is_hidden);
+        showBlocked(Boolean(opened.conversation && opened.conversation.blocked_by_me));
         const history = { messages: opened.messages };
         console.info('[SEEN CHAT OPEN RESULT]', {
           guestUserId: activeGuest && activeGuest.id,
@@ -3829,9 +3836,8 @@ body {
     const chatMenu = document.getElementById('chat-menu-backdrop');
     const chatMenuButton = document.getElementById('open-chat-menu');
     const menuItem = name => document.getElementById('chat-menu-' + name);
-    let chatIsHidden = false;
     function toggleChatMenu(open) {
-      if (open) menuItem('hide').querySelector('strong').textContent = chatIsHidden ? 'Unhide chat' : 'Hide chat';
+      if (open) menuItem('block').querySelector('strong').textContent = (contactIsBlocked ? 'Unblock ' : 'Block ') + contactName;
       chatMenu.hidden = !open;
       (open ? menuItem('profile') : chatMenuButton).focus({ preventScroll: true });
     }
@@ -3841,17 +3847,41 @@ body {
       if (event.target === chatMenu || event.target.closest('button')) toggleChatMenu(false);
     });
     menuItem('profile').addEventListener('click', () => openContactProfile(chatMenuButton));
-    menuItem('games').addEventListener('click', () => openMiniGames());
     menuItem('meet').addEventListener('click', () => toggleMeetSheet(true));
     async function leaveChat(action) {
       if (!railwayConversationId) { alert('This chat is still loading. Try again in a moment.'); return; }
       try { await action(railwayConversationId); goBack(); }
       catch (error) { alert(error.message || 'That did not work. Please try again.'); }
     }
-    menuItem('hide').addEventListener('click', () => leaveChat(id => SEEN_API.setChatHidden(id, !chatIsHidden)));
     menuItem('delete').addEventListener('click', () => {
       if (confirm('Delete this chat from your messages? It comes back if ' + contactName + ' writes again.')) void leaveChat(id => SEEN_API.deleteChatConversation(id));
     });
+
+    // ---- Block ----
+    let contactIsBlocked = false;
+    function showBlocked(blocked) {
+      contactIsBlocked = blocked;
+      document.querySelector('.chat').classList.toggle('is-blocked', blocked);
+      document.getElementById('blocked-bar').hidden = !blocked;
+      document.getElementById('blocked-bar-text').textContent = 'You blocked ' + contactName;
+      menuItem('block').querySelector('strong').textContent = (blocked ? 'Unblock ' : 'Block ') + contactName;
+      if (blocked) { composeInput.blur(); toggleMeetSheet(false); }
+    }
+    async function setBlocked(blocked) {
+      const id = serverContactUserId || (isServerProfileId ? matchId : null);
+      if (!id) { alert('This chat is still loading. Try again in a moment.'); return; }
+      if (blocked && !confirm('Block ' + contactName + '? You won\'t be able to message each other or see each other on SEEN. They won\'t be told, and you can unblock them anytime.')) return;
+      const unblockButton = document.getElementById('blocked-bar-unblock');
+      unblockButton.disabled = true;
+      try {
+        await (blocked ? SEEN_API.blockMember(id) : SEEN_API.unblockMember(id));
+        showBlocked(blocked);
+        void refreshContactPresence();
+      } catch (error) { alert(error.message || 'That did not work. Please try again.'); }
+      finally { unblockButton.disabled = false; }
+    }
+    menuItem('block').addEventListener('click', () => setBlocked(!contactIsBlocked));
+    document.getElementById('blocked-bar-unblock').addEventListener('click', () => setBlocked(false));
 
     // ---- Meet-up check: a sheet, plus a slim bar only when it needs an answer ----
     const meetBar = document.getElementById('meet-bar');

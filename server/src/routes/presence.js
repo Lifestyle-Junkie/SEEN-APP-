@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
+import { blocksWith } from '../blocks.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -59,11 +60,13 @@ router.get('/', async (req, res) => {
     [parsed.data, ONLINE_WINDOW_SECONDS]
   );
 
+  const { byMe, byThem } = await blocksWith(req.user.id, parsed.data);
+  const visible = row => !byMe.has(row.user_id) && !byThem.has(row.user_id);
   return res.json({
     presence: result.rows.map(row => ({
       userId: row.user_id,
-      online: Boolean(row.online),
-      lastSeenAt: row.last_seen_at ? new Date(row.last_seen_at).toISOString() : null
+      online: Boolean(row.online) && visible(row),
+      lastSeenAt: row.last_seen_at && visible(row) ? new Date(row.last_seen_at).toISOString() : null
     })),
     onlineWindowSeconds: ONLINE_WINDOW_SECONDS
   });

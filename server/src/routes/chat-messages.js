@@ -5,6 +5,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { config } from '../config.js';
 import { stableSignedUrl } from '../storage.js';
 import { photoLinks } from '../photos.js';
+import { blocksWith, refuseIfBlocked } from '../blocks.js';
 import { AGE_SQL, pool } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
@@ -317,6 +318,11 @@ async function getGameConversation(req, res) {
   if (!snapshot.exists || !(snapshot.data().participants || []).includes(req.user.id)) {
     res.status(404).json({ error: 'Conversation not found.' });
     return null;
+  }
+  // A blocked pair can still look at an old game, but not invite or play.
+  if (req.method === 'POST') {
+    const other = snapshot.data().participants.find(id => id !== req.user.id);
+    if (other && await refuseIfBlocked(res, req.user.id, other)) return null;
   }
   return { ref, snapshot, data: snapshot.data() };
 }
@@ -870,13 +876,14 @@ router.post('/open', async (req,res) => {
       edited_at:d.data().edited_at?iso(d.data().edited_at):null
     },ref.id)));
     const partner=partnerResult.rows[0] || {};
-    const avatarUrl=photoUrl || partner.avatar_url || null;
+    const pairBlocks=await blocksWith(req.user.id,[other]);
+    const avatarUrl=pairBlocks.byThem.size ? null : (photoUrl || partner.avatar_url || null);
     const otherUser={
       id:other,
       accountType:partner.account_type || null,
       username:partner.username || '',
       displayName:partner.display_name || partner.username || 'SEEN member',
-      bio:partner.bio || '',
+      bio:pairBlocks.byThem.size ? '' : (partner.bio || ''),
       age:partner.age == null ? null : Number(partner.age),
       location:partner.location || '',
       avatarUrl:avatarUrl || ''
@@ -891,6 +898,7 @@ router.post('/open', async (req,res) => {
         user_two_id:participants[1],
         other_user_id:other,
         is_hidden:Boolean(conversationData && (conversationData.archived_for||[]).includes(req.user.id)),
+        blocked_by_me:pairBlocks.byMe.size>0,
         other_user:otherUser
       },
       messages
@@ -926,6 +934,7 @@ router.get('/conversations', async (req,res) => {
   let avatarLinks=new Map();
   try { avatarLinks=await photoLinks(mediaS3,profileResult.rows.map(row=>row.object_key)); }
   catch(error) { console.warn('[SEEN_CHAT_AVATAR] Could not sign member profile photos:',error?.message||error); }
+  const pairBlocks=otherIds.length ? await blocksWith(req.user.id,otherIds) : {byMe:new Set(),byThem:new Set()};
   const profilesById=new Map(profileResult.rows.map(row=>[row.user_id,row]));
   const conversations=(await Promise.all(visibleDocs.map(async (doc,index)=>{
     const data=doc.data();
@@ -941,12 +950,13 @@ router.get('/conversations', async (req,res) => {
     }
     const latest=latestSnapshots[index];
     const m=latest.empty?null:latest.docs[0].data();
-    const avatarUrl=avatarLinks.get(profile.object_key)?.small||profile.avatar_url||null;
+    const avatarUrl=pairBlocks.byThem.has(otherId)?null:(avatarLinks.get(profile.object_key)?.small||profile.avatar_url||null);
     return {id:doc.id,updated_at:iso(data.updated_at),other_user_id:otherId,
       username:profile?.username||'',display_name:profile?.display_name||'',
       avatar_url:avatarUrl,latest_message:m?.body||null,latest_message_at:m?iso(m.created_at):null,
       unread_count:Number((data.unread_counts||{})[req.user.id]||0),
-      is_hidden:(data.archived_for||[]).includes(req.user.id)};
+      is_hidden:(data.archived_for||[]).includes(req.user.id),
+      blocked_by_me:pairBlocks.byMe.has(otherId)};
   }))).filter(Boolean);
   conversations.sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
   chatLog('list_conversations_visible', {
@@ -1119,6 +1129,7 @@ router.post('/conversations/:id/messages', async (req,res) => {
   const ref=chatCollection.doc(params.data), doc=await ref.get();
   if(!doc.exists||!(doc.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
   const recipientId=(doc.data().participants||[]).find(id=>id!==req.user.id);
+  if(recipientId && await refuseIfBlocked(res,req.user.id,recipientId)) return undefined;
   const media=payload.data.media || null;
   if(media) {
     if(payload.data.type!==media.mediaType) return res.status(400).json({error:'The chat attachment type is invalid.'});

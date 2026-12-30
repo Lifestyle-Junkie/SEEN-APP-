@@ -15,6 +15,7 @@ import adminRoutes from './routes/admin.js';
 import adminPortalAuthRoutes from './routes/admin-portal-auth.js';
 import chatMessageRoutes from './routes/chat-messages.js';
 import presenceRoutes from './routes/presence.js';
+import blockRoutes from './routes/blocks.js';
 import blindRoutes from './routes/blind.js';
 
 const app = express();
@@ -81,6 +82,7 @@ app.use('/api/matches', matchRoutes);
 app.use('/api/chat', chatMessageRoutes);
 app.use('/api/presence', presenceRoutes);
 app.use('/api/blind', blindRoutes);
+app.use('/api/blocks', blockRoutes);
 app.use('/api', reviewRoutes);
 app.use('/api/points', pointsRoutes);
 

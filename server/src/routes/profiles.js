@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { blocksWith, notBlockedSql } from '../blocks.js';
 import { backfillPhotoVariants, makePhotoVariants, photoLinks } from '../photos.js';
 import { config } from '../config.js';
 import { AGE_SQL, pool, withTransaction } from '../db.js';
@@ -78,6 +79,7 @@ router.get('/', requireAuth, async (req, res) => {
        ) active_boost ON TRUE
       WHERE p.user_id <> $1
         AND ${AGE_SQL} >= 18
+        AND ${notBlockedSql('$1', 'p.user_id')}
         AND ($2='' OR p.display_name ILIKE $3 OR COALESCE(p.username,'') ILIKE $3)
         AND NOT EXISTS (
           SELECT 1 FROM point_discovery_actions a
@@ -233,7 +235,7 @@ router.get('/me/views', requireAuth, async (req,res) => {
       `SELECT COUNT(*)::int AS total
          FROM profile_views v
          JOIN users u ON u.id=v.viewer_id AND u.is_active=TRUE
-        WHERE v.profile_id=$1`,
+        WHERE v.profile_id=$1 AND ${notBlockedSql('$1', 'v.viewer_id')}`,
       [req.user.id]
     );
     const rows = await client.query(
@@ -242,7 +244,7 @@ router.get('/me/views', requireAuth, async (req,res) => {
          FROM profile_views v
          JOIN profiles p ON p.user_id=v.viewer_id
          JOIN users u ON u.id=v.viewer_id AND u.is_active=TRUE
-        WHERE v.profile_id=$1
+        WHERE v.profile_id=$1 AND ${notBlockedSql('$1', 'v.viewer_id')}
         ORDER BY v.viewed_at DESC
         LIMIT 100`,
       [req.user.id]
@@ -394,8 +396,9 @@ router.get('/:userId', requireAuth, async (req, res) => {
       WHERE p.user_id=$1`,
     [parsed.data]
   );
-  if (!result.rowCount) return res.status(404).json({ error: 'Member not found.' });
-  if (req.user.id !== parsed.data) {
+  const { byMe, byThem } = await blocksWith(req.user.id, [parsed.data]);
+  if (!result.rowCount || byThem.size) return res.status(404).json({ error: 'Member not found.' });
+  if (req.user.id !== parsed.data && !byMe.size) {
     await pool.query(
       `INSERT INTO profile_views (id,profile_id,viewer_id)
        VALUES ($1,$2,$3)

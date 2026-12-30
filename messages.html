@@ -458,7 +458,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             title.textContent = name;
             const preview = document.createElement('div');
             preview.className = 'chat-preview';
-            preview.textContent = conversation.latest_message || 'Open conversation';
+            preview.textContent = conversation.blocked_by_me ? 'Blocked' : conversation.latest_message || 'Open conversation';
             info.append(title, preview);
             const unhide = document.createElement('button');
             unhide.type = 'button';
