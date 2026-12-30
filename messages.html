@@ -34,6 +34,15 @@
     }
     #requestBadge[hidden] { display:none !important; }
     .delete-btn { color: #ff453a; font-weight: 700; display: none; cursor: pointer; font-size: 0.9rem; border:0; padding:0; background:transparent; font-family:inherit; }
+    .hide-btn { color:#c4b5fd; margin-right:auto; margin-left:18px; }
+    .hidden-row { display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:0 18px; border:1px solid rgba(196,181,253,.18); border-radius:18px; background:rgba(255,255,255,.05); color:#d8ccff; font:600 14px Poppins,sans-serif; text-align:left; cursor:pointer; }
+    .hidden-row span { flex:1; }
+    .hidden-row b { min-width:22px; padding:2px 7px; border-radius:99px; background:rgba(167,139,250,.24); color:#fff; font-size:12px; text-align:center; }
+    .hidden-row[hidden], .hidden-note[hidden] { display:none !important; }
+    .hidden-row:focus-visible, .delete-btn:focus-visible { outline:2px solid #a78bfa; outline-offset:2px; }
+    .is-editing .hidden-row { opacity:.4; pointer-events:none; }
+    #hiddenBack { margin-bottom:10px; }
+    .hidden-note { margin:0 4px 18px; color:rgba(222,215,238,.65); font-size:12px; line-height:1.5; }
     .search-bar { display: flex; align-items: center; background: rgba(255,255,255,0.08); padding: 0.8rem 1.2rem; border-radius: 18px; margin-bottom: 1.5rem; border: 1px solid rgba(255,255,255,0.05); }
     .search-bar input { flex: 1; background: transparent; border: none; color: #fff; outline: none; font-size: 1rem; }
     .chat-tile {
@@ -308,6 +317,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       <div class="header-row">
         <span class="logo-text" id="headerLogo">Seen</span>
         <button class="delete-btn" id="deleteBtn" type="button">Delete</button>
+        <button class="delete-btn hide-btn" id="hideBtn" type="button">Hide</button>
         <div class="flex gap-5">
           <span class="filter-btn" id="editToggle">Edit</span>
           <span class="filter-btn" onclick="toggleRequests(true)">
@@ -320,7 +330,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         <input type="text" id="searchInput" placeholder="Search" />
       </div>
       <div id="chatSyncStatus" style="display:none;margin:0 0 14px;padding:10px 12px;border:1px solid rgba(255,69,58,.35);border-radius:12px;color:#ff9b95;font-size:12px;"></div>
+      <button type="button" class="hidden-row" id="hiddenBack" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>Hidden chats</span></button>
+      <p class="hidden-note" id="hiddenNote" hidden></p>
       <div id="tileWrapper" aria-live="polite"></div>
+      <button type="button" class="hidden-row" id="hiddenOpen" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.7 5.1A10.7 10.7 0 0 1 12 5c5 0 8.500 3.800 10 7a13 13 0 0 1-2 3M6.600 6.600A13.300 13.300 0 0 0 2 12c1.500 3.200 5 7 10 7a9.700 9.700 0 0 0 5.400-1.600M9.900 9.900a3 3 0 0 0 4.200 4.200M3 3l18 18"/></svg><span>Hidden chats</span><b id="hiddenCount"></b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
     <div id="requestOverlay">
       <div class="header-row">
@@ -424,6 +437,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             tile.dataset.otherUserId = id;
             tile.dataset.contactId = id;
             tile.dataset.contactName = name;
+            tile.dataset.hiddenChat = String(conversation.is_hidden === true);
             tile.dataset.unreadCount = String(Number(conversation.unread_count) || 0);
             const inner = document.createElement('div');
             inner.className = 'chat-tile-inner';
@@ -523,6 +537,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const tileWrapper = document.getElementById('tileWrapper');
     const requestBadge = document.getElementById('requestBadge');
     const requestList = document.getElementById('requestList');
+    const hideBtn = document.getElementById('hideBtn');
+    let showingHidden = false;
     let isEditing = false;
     let inboxRefreshPending = false;
     let inboxRefreshGeneration = 0;
@@ -716,7 +732,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       editToggle.textContent = isEditing ? 'Cancel' : 'Edit';
       editToggle.setAttribute('aria-pressed', String(isEditing));
       headerLogo.style.display = isEditing ? 'none' : 'block';
-      deleteBtn.style.display = isEditing ? 'block' : 'none';
+      deleteBtn.style.display = hideBtn.style.display = isEditing ? 'block' : 'none';
       if (!isEditing) document.querySelectorAll('.chat-tile.selected').forEach(tile => { tile.classList.remove('selected'); tile.removeAttribute('aria-selected'); });
       if (!isEditing && inboxRefreshPending) { inboxRefreshPending = false; void renderSavedChats(); }
     });
@@ -818,7 +834,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       editToggle.textContent='Edit';
       editToggle.setAttribute('aria-pressed','false');
       headerLogo.style.display='block';
-      deleteBtn.style.display='none';
+      deleteBtn.style.display=hideBtn.style.display='none';
       inboxRefreshPending=false;
       // Confirm the persisted server state rather than relying only on removing DOM nodes.
       await renderSavedChats();
@@ -828,6 +844,44 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       if (failed.length) {
         const status=document.getElementById('chatSyncStatus');
         if(status){status.textContent=failed[0];status.style.display='block';}
+      }
+    });
+
+    // Hidden chats live in their own list. The server keeps them hidden when new
+    // messages arrive, and sends no alert or badge for them.
+    function showHiddenChats(show) {
+      showingHidden = show;
+      hideBtn.textContent = show ? 'Unhide' : 'Hide';
+      document.getElementById('mainContent').scrollTop = 0;
+      applyChatSearch();
+    }
+    document.getElementById('hiddenOpen').addEventListener('click', () => showHiddenChats(true));
+    document.getElementById('hiddenBack').addEventListener('click', () => showHiddenChats(false));
+
+    hideBtn.addEventListener('click', async () => {
+      const label = showingHidden ? 'Unhide' : 'Hide';
+      const selected = Array.from(document.querySelectorAll('.chat-tile.selected')).filter(tile => tile.dataset.conversationId);
+      if (!selected.length) {
+        hideBtn.textContent = 'Select a chat first';
+        window.setTimeout(() => { hideBtn.textContent = showingHidden ? 'Unhide' : 'Hide'; }, 1400);
+        return;
+      }
+      hideBtn.disabled = deleteBtn.disabled = true;
+      const hide = !showingHidden;
+      const results = await Promise.allSettled(selected.map(async tile => {
+        await SEEN_API.setChatHidden(tile.dataset.conversationId, hide);
+        tile.dataset.hiddenChat = String(hide);
+      }));
+      hideBtn.disabled = deleteBtn.disabled = false;
+      hideBtn.textContent = label;
+      // Leaves editing, clears the selection and picks up anything that arrived meanwhile.
+      if (isEditing) editToggle.click();
+      applyChatSearch();
+      const failed = results.find(result => result.status === 'rejected');
+      if (failed) {
+        const status = document.getElementById('chatSyncStatus');
+        status.textContent = failed.reason?.message || 'That chat could not be updated. Please try again.';
+        status.style.display = 'block';
       }
     });
 
@@ -842,8 +896,16 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       const term = String(document.getElementById('searchInput')?.value || '').toLowerCase();
       document.querySelectorAll('.chat-tile').forEach(tile => {
         const name = tile.querySelector('.chat-name')?.textContent.toLowerCase() || '';
-        tile.style.display = name.includes(term) ? '' : 'none';
+        const inView = (tile.dataset.hiddenChat === 'true') === showingHidden;
+        tile.style.display = inView && name.includes(term) ? '' : 'none';
       });
+      const hiddenTotal = document.querySelectorAll('.chat-tile[data-hidden-chat="true"]').length;
+      document.getElementById('hiddenCount').textContent = String(hiddenTotal);
+      document.getElementById('hiddenOpen').hidden = showingHidden || !hiddenTotal;
+      document.getElementById('hiddenBack').hidden = !showingHidden;
+      const note = document.getElementById('hiddenNote');
+      note.hidden = !showingHidden;
+      note.textContent = hiddenTotal ? 'New messages here stay quiet: no alerts and no badge. Tap Edit to unhide a chat.' : 'No hidden chats.';
     }
     if (searchInput) searchInput.addEventListener('input', applyChatSearch);
   </script>

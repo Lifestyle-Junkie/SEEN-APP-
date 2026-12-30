@@ -652,6 +652,7 @@ router.get('/events', (req, res) => {
             senderName,
             otherUserId: rawMessage.sender_id === req.user.id ? otherUserId : rawMessage.sender_id,
             unreadCount: Number((conversationData.unread_counts || {})[req.user.id] || 0),
+            hiddenChat: (conversationData.archived_for || []).includes(req.user.id),
             message
           });
           lastDeliveredMessageByConversation.set(conversationId, messageDoc);
@@ -687,6 +688,8 @@ router.get('/events', (req, res) => {
       // The live conversation snapshot already contains every unread counter.
       // Send their total directly instead of making the client reload all conversations.
       const unreadTotal = snapshot.docs.reduce((total, doc) => {
+        // Hidden chats stay quiet, so they never light up the Messages badge.
+        if ((doc.data().archived_for || []).includes(req.user.id)) return total;
         const count = Number((doc.data().unread_counts || {})[req.user.id] || 0);
         return total + (Number.isFinite(count) ? Math.max(0, count) : 0);
       }, 0);
@@ -941,7 +944,8 @@ router.get('/conversations', async (req,res) => {
     return {id:doc.id,updated_at:iso(data.updated_at),other_user_id:otherId,
       username:profile?.username||'',display_name:profile?.display_name||'',
       avatar_url:avatarUrl,latest_message:m?.body||null,latest_message_at:m?iso(m.created_at):null,
-      unread_count:Number((data.unread_counts||{})[req.user.id]||0)};
+      unread_count:Number((data.unread_counts||{})[req.user.id]||0),
+      is_hidden:(data.archived_for||[]).includes(req.user.id)};
   }))).filter(Boolean);
   conversations.sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
   chatLog('list_conversations_visible', {
@@ -1034,6 +1038,18 @@ async function hideConversationForUser(req,res) {
   });
   return res.json({success:true,hidden:true,conversationId:parsed.data});
 }
+
+// Hide moves a chat to the member's own Hidden chats list. Unlike delete
+// (`hidden_for`), it stays there when new messages arrive.
+router.post('/conversations/:id/archive', async (req,res) => {
+  const params=z.string().uuid().safeParse(req.params.id);
+  const body=z.object({hidden:z.boolean()}).strict().safeParse(req.body);
+  if(!params.success||!body.success) return res.status(400).json({error:'Choose a conversation to hide or unhide.'});
+  const ref=chatCollection.doc(params.data), conversation=await ref.get();
+  if(!conversation.exists||!(conversation.data().participants||[]).includes(req.user.id)) return res.status(404).json({error:'Conversation not found.'});
+  await ref.update({archived_for:body.data.hidden?FieldValue.arrayUnion(req.user.id):FieldValue.arrayRemove(req.user.id)});
+  return res.json({success:true,hidden:body.data.hidden});
+});
 
 router.delete('/conversations/:id', hideConversationForUser);
 // POST alias works consistently with the app's same-origin mobile web views.

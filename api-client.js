@@ -492,6 +492,7 @@
     openChatConversation: (otherUserId, conversationId) => request('/api/chat/open', { method: 'POST', body: JSON.stringify({ ...(otherUserId ? {otherUserId} : {}), ...(conversationId ? {conversationId} : {}) }) }),
     getChatMessages: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/messages'),
     markChatRead: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/read', { method: 'POST' }),
+    setChatHidden: (conversationId, hidden) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/archive', { method: 'POST', body: JSON.stringify({ hidden }) }),
     deleteChatConversation: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/delete', { method: 'POST' }),
     getChatGame: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/game'),
     inviteChatGame: (conversationId, type, version) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/game/invite', { method: 'POST', body: JSON.stringify({type, ...(version ? {version} : {})}) }),
@@ -703,6 +704,7 @@
     try {
       const result = await SEEN_API.getChatConversations();
       const total = (Array.isArray(result.conversations) ? result.conversations : [])
+        .filter(conversation => !conversation.is_hidden)
         .reduce((sum, conversation) => sum + Math.max(0, Number(conversation.unread_count) || 0), 0);
       setUnreadBadge(total);
     } catch (error) {
@@ -735,7 +737,7 @@
 
   let toastTimer = null;
   function showMessageToast(detail) {
-    if (!detail || !detail.senderId || !detail.conversationId) return;
+    if (!detail || !detail.senderId || !detail.conversationId || detail.hiddenChat) return;
     const user = SEEN_API.getUser();
     if (user?.id && String(user.id) === String(detail.senderId)) return;
     const currentConversation = new URLSearchParams(window.location.search).get('conversationId');
