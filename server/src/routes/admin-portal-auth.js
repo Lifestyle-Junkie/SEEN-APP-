@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { AGE_SQL, pool, withTransaction } from '../db.js';
 import { creditPoints, debitPoints } from '../points.js';
@@ -10,6 +10,18 @@ import { chatCollection } from '../firebase.js';
 const router = Router();
 // Renewable 30-day remember-device session; /me rotates it on each successful restore.
 const TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+// Each admin has their own login, kept only in Railway's variables. A login works
+// once both its username and its password are set.
+function portalLogins() {
+  return ['', '_2'].map(suffix => ({
+    username: (process.env['ADMIN_PORTAL_USERNAME' + suffix] || '').trim(),
+    password: process.env['ADMIN_PORTAL_PASSWORD' + suffix] || ''
+  })).filter(login => login.username && login.password);
+}
+
+const digest = value => createHash('sha256').update(value).digest();
+const sameText = (a, b) => timingSafeEqual(digest(a), digest(b));
 
 function sign(value) {
   return createHmac('sha256', process.env.ADMIN_PORTAL_TOKEN_SECRET || '')
@@ -37,6 +49,8 @@ function requirePortalAdmin(req, res, next) {
   try {
     const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (claims.aud !== 'seen-admin-portal' || !claims.sub || claims.exp <= Math.floor(Date.now() / 1000)) return res.status(401).json({ error: 'Admin Portal session expired. Please sign in again.' });
+    // Removing a login in Railway also ends its open sessions.
+    if (!portalLogins().some(login => login.username === claims.sub)) return res.status(401).json({ error: 'This Admin Portal login is no longer active.' });
     req.portalAdmin = { username: claims.sub };
     return next();
   } catch {
@@ -70,14 +84,12 @@ async function logPrivateView(req, action, subjectId, metadata) {
 router.post('/login', (req, res) => {
   const parsed = z.object({ username: z.string().trim().min(1).max(100), password: z.string().min(1).max(200) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Enter your Admin Portal username and password.' });
-  const expectedUsername = process.env.ADMIN_PORTAL_USERNAME;
-  const expectedPassword = process.env.ADMIN_PORTAL_PASSWORD;
+  const logins = portalLogins();
   const tokenSecret = process.env.ADMIN_PORTAL_TOKEN_SECRET;
-  if (!expectedUsername || !expectedPassword || !tokenSecret || tokenSecret.length < 32) return res.status(503).json({ error: 'Admin Portal credentials are not configured in Railway.' });
-  const usernameMatch = parsed.data.username === expectedUsername;
-  const passwordMatch = parsed.data.password === expectedPassword;
-  if (!usernameMatch || !passwordMatch) return res.status(401).json({ error: 'Incorrect Admin Portal username or password.' });
-  return res.json({ token: issueToken(expectedUsername), admin: { username: expectedUsername, role: 'admin' } });
+  if (!logins.length || !tokenSecret || tokenSecret.length < 32) return res.status(503).json({ error: 'Admin Portal credentials are not configured in Railway.' });
+  const login = logins.find(item => sameText(parsed.data.username, item.username) && sameText(parsed.data.password, item.password));
+  if (!login) return res.status(401).json({ error: 'Incorrect Admin Portal username or password.' });
+  return res.json({ token: issueToken(login.username), admin: { username: login.username, role: 'admin' } });
 });
 
 router.get('/me', requirePortalAdmin, (req, res) => res.json({
