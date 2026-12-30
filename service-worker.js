@@ -4,12 +4,12 @@ const DATABASE_NAME = 'seen-share-bridge';
 const STORE_NAME = 'incoming';
 const MAX_SHARED_BYTES = 12 * 1024 * 1024;
 
-const APP_SHELL_CACHE = 'seen-shell-20261229-nearby-v1';
+const APP_SHELL_CACHE = 'seen-shell-20261229-blind-chat-v1';
 const APP_SHELL_PAGES = [
   './index.html',
   './discover.html',
   './Explore.html',
-  './nearby.html',
+  './blind-chat.html',
   './profile.html',
   './messages.html',
   './Texting.html',

@@ -728,6 +728,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 .discover-mode-tabs{position:absolute;top:calc(91px + env(safe-area-inset-top,0px));left:18px;right:18px;z-index:2100;display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:4px;max-width:430px;height:44px;margin:0 auto;padding:4px;border:1px solid rgba(196,181,253,.2);border-radius:999px;background:rgba(25,22,34,.84);box-shadow:inset 0 1px rgba(255,255,255,.06);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .discover-mode-tab{min-width:0;border:0;border-radius:999px;background:transparent;color:rgba(235,229,248,.62);font:600 11px/1 'Poppins',sans-serif;white-space:nowrap;cursor:pointer}
 .discover-mode-tab.is-active{color:#fff;background:linear-gradient(135deg,rgba(167,139,250,.32),rgba(124,58,237,.2));border:1px solid rgba(196,181,253,.34);box-shadow:0 0 18px rgba(139,92,246,.18),inset 0 1px rgba(255,255,255,.1)}
+.discover-mode-dot{display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:50%;background:#ff5168;vertical-align:middle}.discover-mode-dot[hidden]{display:none}
 .discover-intro{position:absolute;top:calc(151px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:10;text-align:center;pointer-events:none}
 .discover-intro h1{margin:0;color:#fff;font-size:clamp(18px,5vw,24px);font-weight:900}
 .discover-intro p{margin:5px 0 0;color:rgba(222,215,238,.66);font-size:10px;line-height:1.4}
@@ -1533,7 +1534,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
 </style>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=blank-user-icon-2"></script>
+<script src="api-client.js?v=blind-chat-1"></script>
 <script>
 (function(){
   const pill=document.getElementById('guest-points-pill');
@@ -1578,7 +1579,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 <div class="discover-mode-tabs" role="tablist" aria-label="Discover sections">
   <button type="button" class="discover-mode-tab is-active" id="discover-mode-discover" role="tab" aria-selected="true">Discover</button>
   <button type="button" class="discover-mode-tab" id="discover-mode-recent" role="tab" aria-selected="false">Recently Viewed</button>
-  <button type="button" class="discover-mode-tab" id="discover-mode-nearby" role="tab" aria-selected="false">Nearby</button>
+  <button type="button" class="discover-mode-tab" id="discover-mode-blind" role="tab" aria-selected="false">Blind Chat<span class="discover-mode-dot" id="discover-blind-dot" hidden></span></button>
 </div>
 <section class="discover-intro" id="discover-intro" aria-live="polite"><h1>DISCOVER MEMBERS</h1><p>Swipe left to continue · Swipe right to rewind for 100 points</p></section>
 <div id="card-container">
@@ -1757,7 +1758,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   const carouselFooter=document.getElementById('discover-carousel-footer');
   const modeDiscoverButton=document.getElementById('discover-mode-discover');
   const modeRecentButton=document.getElementById('discover-mode-recent');
-  const modeNearbyButton=document.getElementById('discover-mode-nearby');
+  const modeBlindButton=document.getElementById('discover-mode-blind');
   const discoverIntro=document.getElementById('discover-intro');
   const galaxyRail=document.getElementById('discover-galaxy-rail');
   const recentlyViewedPanel=document.getElementById('recently-viewed-panel');
@@ -2489,7 +2490,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const container=document.getElementById('card-container');if(container)container.hidden=!isDiscover;
     if(carouselFooter)carouselFooter.hidden=!isDiscover||!profiles.length;
     if(recentlyViewedPanel)recentlyViewedPanel.hidden=!isRecent;
-    [[modeDiscoverButton,isDiscover],[modeRecentButton,isRecent],[modeNearbyButton,false]].forEach(([button,active])=>{if(!button)return;button.classList.toggle('is-active',active);button.setAttribute('aria-selected',active?'true':'false');});
+    [[modeDiscoverButton,isDiscover],[modeRecentButton,isRecent],[modeBlindButton,false]].forEach(([button,active])=>{if(!button)return;button.classList.toggle('is-active',active);button.setAttribute('aria-selected',active?'true':'false');});
     if(isRecent)loadRecentlyViewed();
   }
   async function refreshRecentlyViewedWallet(){
@@ -2535,7 +2536,14 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   }
   if(modeDiscoverButton)modeDiscoverButton.addEventListener('click',()=>setDiscoverMode('discover'));
   if(modeRecentButton)modeRecentButton.addEventListener('click',()=>setDiscoverMode('recent'));
-  if(modeNearbyButton)modeNearbyButton.addEventListener('click',()=>{window.location.href='nearby.html';});
+  if(modeBlindButton)modeBlindButton.addEventListener('click',()=>{window.location.href='blind-chat.html';});
+  const blindDot=document.getElementById('discover-blind-dot');
+  async function refreshBlindDot(){
+    if(!blindDot||!window.SEEN_API||!SEEN_API.getBlindUnread||!SEEN_API.getToken())return;
+    try{const result=await SEEN_API.getBlindUnread();blindDot.hidden=!result.unread;modeBlindButton.setAttribute('aria-label',result.unread?'Blind Chat, new activity':'Blind Chat');}catch(error){}
+  }
+  refreshBlindDot();window.addEventListener('focus',refreshBlindDot);
+  setInterval(()=>{if(!document.hidden)refreshBlindDot();},30000);
   if(recentlyViewedRefresh)recentlyViewedRefresh.addEventListener('click',loadRecentlyViewed);
   window.addEventListener('focus',()=>{if(activeDiscoverMode==='recent')loadRecentlyViewed();});
 
