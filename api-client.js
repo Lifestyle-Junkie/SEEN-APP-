@@ -759,6 +759,7 @@
         setUnreadBadge(event.data.count);
         return;
       }
+      if (event.type === 'blind') { window.dispatchEvent(new Event('seen:blind')); return; }
       if (event.type !== 'message') return;
       window.dispatchEvent(new CustomEvent('seen:chat-message', { detail: event.data }));
       showMessageToast(event.data);
@@ -1256,4 +1257,41 @@
   }else{
     init();
   }
+})();
+
+/**
+ * Bring a new release onto the screen by itself. The page only reloads if nobody
+ * has touched it since it was opened or came back into view, and never on screens
+ * where someone may be writing, chatting or uploading. Otherwise the new release
+ * shows on the next screen they open.
+ */
+(function initSeenUpdates() {
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(window.location.protocol)) return;
+  const RELOADABLE = /\/(?:discover|Explore|messages|notification|profile|settings|store)\.html$/;
+  const hadWorker = Boolean(navigator.serviceWorker.controller);
+  let touched = false;
+  ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(type =>
+    window.addEventListener(type, () => { touched = true; }, { capture: true, passive: true }));
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadWorker || touched || !RELOADABLE.test(window.location.pathname)) return;
+    try {
+      const last = Number(sessionStorage.getItem('seen_update_reload') || 0);
+      if (Date.now() - last < 60000) return;
+      sessionStorage.setItem('seen_update_reload', String(Date.now()));
+    } catch { return; }
+    window.location.reload();
+  });
+
+  const check = () => navigator.serviceWorker.register('service-worker.js')
+    .then(registration => registration.update()).catch(() => undefined);
+  if (document.readyState === 'complete') check();
+  else window.addEventListener('load', check, { once: true });
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (Date.now() - hiddenAt < 30000) return;
+    touched = false;
+    check();
+  });
 })();

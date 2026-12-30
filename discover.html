@@ -2543,7 +2543,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     try{const result=await SEEN_API.getBlindUnread();blindDot.hidden=!result.unread;modeBlindButton.setAttribute('aria-label',result.unread?'Blind Chat, new activity':'Blind Chat');}catch(error){}
   }
   refreshBlindDot();window.addEventListener('focus',refreshBlindDot);
-  setInterval(()=>{if(!document.hidden)refreshBlindDot();},30000);
+  window.addEventListener('seen:blind',refreshBlindDot);
+  setInterval(()=>{if(!document.hidden)refreshBlindDot();},60000);
   if(recentlyViewedRefresh)recentlyViewedRefresh.addEventListener('click',loadRecentlyViewed);
   window.addEventListener('focus',()=>{if(activeDiscoverMode==='recent')loadRecentlyViewed();});
 

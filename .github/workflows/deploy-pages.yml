@@ -36,6 +36,9 @@ jobs:
       - name: Bundle Capacitor haptics for the website and native app
         run: npm run build:haptics
 
+      - name: Stamp the release and build page styles
+        run: node scripts/optimize-site.mjs . "$GITHUB_SHA"
+
       - name: Remove build-only dependencies from the Pages artifact
         run: rm -rf node_modules package-lock.json
 

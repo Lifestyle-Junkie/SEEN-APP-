@@ -143,7 +143,7 @@ body.in-chat .nav-bar.nav-bar,body.in-chat #seen-daily-login-toast{display:none!
 (function(){
   const $=id=>document.getElementById(id);
   const STARTERS=['What always makes you laugh?','What does your perfect Saturday look like?','What are you oddly good at?','What song is stuck in your head lately?','Beach day or mountain cabin?','What is your most harmless hot take?','What is the best meal you have ever had?'];
-  let chat=null,lastSeq=0,photoStage=-1,photoLoading=false,polling=false,state='',version=0;
+  let chat=null,lastSeq=0,photoStage=-1,photoLoading=false,polling=false,again=false,state='',version=0;
   const shown=new Set();
 
   // ---- Before a chat ----
@@ -243,8 +243,8 @@ body.in-chat .nav-bar.nav-bar,body.in-chat #seen-daily-login-toast{display:none!
     showIdle(data);
   }
   async function refresh(fresh){
-    if(polling&&!fresh)return;
-    polling=true;const asked=version;
+    if(polling&&!fresh){again=true;return;}
+    polling=true;again=false;const asked=version;
     try{
       const data=await SEEN_API.getBlindState(chat&&!fresh?{chatId:chat.id,after:lastSeq}:{});
       // Skip an answer that was overtaken by a tap, or that would redraw the same lobby.
@@ -252,7 +252,7 @@ body.in-chat .nav-bar.nav-bar,body.in-chat #seen-daily-login-toast{display:none!
     }catch(error){
       if(error.status===401)signIn();
       else if(!state)showLobby({title:'Blind Chat is unavailable',text:error.message,primary:['Try again',()=>refresh(true)]});
-    }finally{polling=false;}
+    }finally{polling=false;if(again){again=false;refresh();}}
   }
   function resize(){const input=$('input');input.style.height='auto';input.style.height=Math.min(120,input.scrollHeight+2)+'px';}
   async function send(message,bubble){
@@ -294,7 +294,9 @@ body.in-chat .nav-bar.nav-bar,body.in-chat #seen-daily-login-toast{display:none!
   // Refresh the area of members who turned location on.
   SEEN_API.getMySetup().then(setup=>{if(setup.sharing)return SEEN_API.shareMyArea();}).catch(()=>{});
   refresh();
-  setInterval(()=>{if(!document.hidden&&(state==='chat'&&chat&&chat.status==='active'||state==='waiting'))refresh();},3000);
+  setInterval(()=>{if(!document.hidden&&(state==='chat'&&chat&&chat.status==='active'||state==='waiting'))refresh();},5000);
+  // The other person's messages and choices arrive as they happen; the timer is a backup.
+  window.addEventListener('seen:blind',()=>{if(state==='chat'||state==='waiting')refresh();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(state==='chat'||state==='waiting'))refresh();});
 })();
 </script>

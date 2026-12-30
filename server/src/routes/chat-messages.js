@@ -7,6 +7,7 @@ import { stableSignedUrl } from '../storage.js';
 import { AGE_SQL, pool } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
+import { onMemberEvent } from '../live.js';
 import { chatCollection, FieldValue } from '../firebase.js';
 
 const router = Router();
@@ -594,6 +595,7 @@ router.get('/events', (req, res) => {
     res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
   };
   send('connected', { connected: true });
+  const stopMemberEvents = onMemberEvent(req.user.id, event => send(event, {}));
 
   const keepAlive = setInterval(() => {
     if (!closed && !res.destroyed) res.write(': keep-alive\n\n');
@@ -742,6 +744,7 @@ router.get('/events', (req, res) => {
     if (closed) return;
     closed = true;
     clearInterval(keepAlive);
+    stopMemberEvents();
     unsubscribe();
   };
   res.on('close', cleanup);

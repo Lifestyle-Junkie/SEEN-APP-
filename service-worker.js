@@ -146,6 +146,20 @@ self.addEventListener('fetch',event => {
     return;
   }
 
+  // The app's own scripts carry the release in their address, so a saved copy is
+  // always the right one and opening a page never waits for them.
+  if (request.method === 'GET' && url.origin === self.location.origin && url.pathname.endsWith('.js') && url.searchParams.has('v')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(APP_SHELL_CACHE).catch(() => null);
+      const saved = cache && await cache.match(request);
+      if (saved) return saved;
+      const response = await fetch(request);
+      if (cache && response.ok) event.waitUntil(cache.put(request, response.clone()).catch(() => undefined));
+      return response;
+    })());
+    return;
+  }
+
   // Pre-cached HTML makes in-app tab changes feel immediate in the installed
   // web app. The same URL is refreshed in the background so the next visit
   // receives the latest deployed markup and scripts.
@@ -155,7 +169,8 @@ self.addEventListener('fetch',event => {
     const cache = await caches.open(APP_SHELL_CACHE);
     const cacheKey = new Request(url.origin + url.pathname);
     const cached = await cache.match(cacheKey);
-    const refresh = fetch(request).then(async response => {
+    // `no-cache` asks the website for changes instead of trusting a 10-minute-old copy.
+    const refresh = fetch(request, { cache: 'no-cache' }).then(async response => {
       if (response && response.ok && response.type !== 'opaque') {
         await cache.put(cacheKey, response.clone());
       }

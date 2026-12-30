@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { AGE_SQL, pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
+import { notifyMember } from '../live.js';
 import { FINAL_STAGE, STAGE_WIDTHS, milesSql, revealProgress, roundCoordinate } from '../blind.js';
 
 const router = Router();
@@ -188,6 +189,7 @@ router.post('/join', async (req, res) => {
   // The distance comes from the About you screen unless they widen this search.
   const anyDistance = req.body?.anyDistance === true;
   const userId = req.user.id;
+  let pairedWith = null;
   const problem = await withTransaction(async client => {
     // One pairing at a time, so nobody can land in two chats.
     await client.query('SELECT pg_advisory_xact_lock($1)', [PAIRING_LOCK]);
@@ -240,6 +242,7 @@ router.post('/join', async (req, res) => {
       const otherId = partner.rows[0].user_id;
       await client.query('DELETE FROM blind_queue WHERE user_id=ANY($1::uuid[])', [[userId, otherId]]);
       await client.query('INSERT INTO blind_chats (id,user_one_id,user_two_id) VALUES ($1,$2,$3)', [newId(), otherId, userId]);
+      pairedWith = otherId;
     } else {
       await client.query(
         'INSERT INTO blind_queue (user_id,max_miles) VALUES ($1,$2) ON CONFLICT (user_id) DO UPDATE SET joined_at=NOW(),max_miles=EXCLUDED.max_miles',
@@ -249,6 +252,7 @@ router.post('/join', async (req, res) => {
     return null;
   });
   if (problem) return res.status(403).json({ error: problem });
+  if (pairedWith) notifyMember(pairedWith, 'blind');
   return res.json(await readState(userId));
 });
 
@@ -264,12 +268,17 @@ router.param('chatId', (req, res, next, value) => {
 
 // Runs `work` on the caller's own active chat while it is locked.
 async function withActiveChat(req, work) {
-  return withTransaction(async client => {
+  let otherId = null;
+  const result = await withTransaction(async client => {
     const chat = await chatById(client, req.params.chatId, req.user.id, true);
     if (!chat) return { status: 404, error: 'Chat not found.' };
     if (chat.status !== 'active') return { status: 409, error: 'This chat has ended.' };
+    otherId = chat.otherId;
     return work(client, chat);
   });
+  // Only after the change is saved, so their screen reads the new state.
+  if (!result.error) notifyMember(otherId, 'blind');
+  return result;
 }
 
 router.post('/chats/:chatId/messages', async (req, res) => {
@@ -351,10 +360,11 @@ router.post('/chats/:chatId/keep', async (req, res) => {
 });
 
 router.post('/chats/:chatId/leave', async (req, res) => {
-  await pool.query(
-    "UPDATE blind_chats SET status='ended',updated_at=NOW() WHERE id=$1 AND status='active' AND (user_one_id=$2 OR user_two_id=$2)",
+  const left = await pool.query(
+    "UPDATE blind_chats SET status='ended',updated_at=NOW() WHERE id=$1 AND status='active' AND (user_one_id=$2 OR user_two_id=$2) RETURNING *",
     [req.params.chatId, req.user.id]
   );
+  if (left.rowCount) notifyMember(asSide(left.rows[0], req.user.id).otherId, 'blind');
   return res.json({ ended: true });
 });
 
@@ -364,16 +374,17 @@ router.post('/chats/:chatId/report', async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'Choose a reason for the report.' });
   const found = await withTransaction(async client => {
     const chat = await chatById(client, req.params.chatId, req.user.id, true);
-    if (!chat) return false;
+    if (!chat) return null;
     await client.query(
       `INSERT INTO blind_reports (id,chat_id,reporter_id,reported_id,reason) VALUES ($1,$2,$3,$4,$5)
        ON CONFLICT (chat_id,reporter_id) DO NOTHING`,
       [newId(), chat.id, req.user.id, chat.otherId, parsed.data.reason]
     );
     await client.query("UPDATE blind_chats SET status='ended',updated_at=NOW() WHERE id=$1 AND status='active'", [chat.id]);
-    return true;
+    return chat.otherId;
   });
   if (!found) return res.status(404).json({ error: 'Chat not found.' });
+  notifyMember(found, 'blind');
   return res.status(201).json({ reported: true });
 });
 

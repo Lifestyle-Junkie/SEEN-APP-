@@ -877,7 +877,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       }
     });
     refreshMemberLikeRequests();
-    memberRequestsTimer=window.setInterval(refreshMemberLikeRequests,10000);
+    memberRequestsTimer=window.setInterval(()=>{if(!document.hidden)refreshMemberLikeRequests();},10000);
   }
 
   function buildActionButton(label, action, className, meetingId) {
