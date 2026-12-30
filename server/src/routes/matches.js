@@ -4,7 +4,7 @@ import { AGE_SQL, pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
 import { S3Client } from '@aws-sdk/client-s3';
-import { stableSignedUrl } from '../storage.js';
+import { photoLinks } from '../photos.js';
 import { config } from '../config.js';
 
 const router = Router();
@@ -45,12 +45,11 @@ router.get('/', async (req, res) => {
       LIMIT 200`,
     [req.user.id]
   );
-  const rows=await Promise.all(result.rows.map(async row=>({
+  const links=await photoLinks(s3,result.rows.map(row=>row.profile_photo_key));
+  const rows=result.rows.map(row=>({
     ...row,
-    avatar_url:row.profile_photo_key && s3
-      ? await stableSignedUrl(s3,row.profile_photo_key)
-      : row.avatar_url || null
-  })));
+    avatar_url:links.get(row.profile_photo_key)?.small || row.avatar_url || null
+  }));
   return res.json({ matches: rows });
 });
 

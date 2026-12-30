@@ -22,10 +22,12 @@ const APP_SHELL_PAGES = [
   './seen-ai.html'
 ];
 
+const APP_SHELL_IMAGES = ['./default-avatar.svg', './Girlwithhat.webp', './Lightskin.webp', './gamergirl.webp'];
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(APP_SHELL_CACHE);
-    await Promise.all(APP_SHELL_PAGES.map(async path => {
+    await Promise.all([...APP_SHELL_PAGES, ...APP_SHELL_IMAGES].map(async path => {
       try {
         const request = new Request(new URL(path, self.registration.scope).href, { cache: 'reload' });
         const response = await fetch(request);
@@ -109,6 +111,39 @@ async function vendorResponse(event) {
   return cached;
 }
 
+// Photos never change once uploaded, but their signed links do. Saving them by
+// path means each one is downloaded once and then opens instantly.
+const PHOTO_CACHE = 'seen-photos-v1';
+const PHOTO_PATH = /\/members\/[0-9a-f-]{36}\/.+\.(?:jpe?g|png|webp)$/i;
+const MAX_SAVED_PHOTOS = 300;
+let photosAllowCopy = true;
+
+async function photoResponse(event) {
+  const request = event.request;
+  const url = new URL(request.url);
+  const key = url.origin + url.pathname;
+  const cache = await caches.open(PHOTO_CACHE).catch(() => null);
+  const saved = cache && await cache.match(key).catch(() => null);
+  if (saved) return saved;
+  if (!cache || !photosAllowCopy) return fetch(request);
+  try {
+    const response = await fetch(request.url, { mode: 'cors', credentials: 'omit' });
+    if (response.ok) {
+      const copy = response.clone();
+      event.waitUntil((async () => {
+        await cache.put(key, copy);
+        const keys = await cache.keys();
+        await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_SAVED_PHOTOS)).map(item => cache.delete(item)));
+      })().catch(() => undefined));
+    }
+    return response;
+  } catch (error) {
+    // The photo storage does not allow copies here, so load photos the normal way.
+    photosAllowCopy = false;
+    return fetch(request);
+  }
+}
+
 self.addEventListener('fetch',event => {
   const request = event.request;
   const url = new URL(request.url);
@@ -143,6 +178,16 @@ self.addEventListener('fetch',event => {
   // device so pages do not wait for them, and refresh them in the background.
   if (request.method === 'GET' && VENDOR_HOSTS.has(url.hostname)) {
     event.respondWith(vendorResponse(event));
+    return;
+  }
+
+  if (request.method === 'GET' && request.destination === 'image' && url.origin !== self.location.origin && PHOTO_PATH.test(url.pathname)) {
+    event.respondWith(photoResponse(event));
+    return;
+  }
+  if (request.method === 'GET' && url.origin === self.location.origin && /\.(?:webp|svg)$/.test(url.pathname)) {
+    event.respondWith(caches.open(APP_SHELL_CACHE).then(cache => cache.match(url.origin + url.pathname))
+      .then(saved => saved || fetch(request), () => fetch(request)));
     return;
   }
 

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { stableSignedUrl } from '../storage.js';
+import { backfillPhotoVariants, makePhotoVariants, photoLinks } from '../photos.js';
 import { config } from '../config.js';
 import { AGE_SQL, pool, withTransaction } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -15,6 +15,8 @@ const s3 = config.objectStorageEnabled ? new S3Client({
   forcePathStyle: config.S3_FORCE_PATH_STYLE,
   credentials: { accessKeyId: config.S3_ACCESS_KEY_ID, secretAccessKey: config.S3_SECRET_ACCESS_KEY }
 }) : null;
+// Runs after startup, so it never delays the server from answering.
+if (s3) setTimeout(() => void backfillPhotoVariants(s3).catch(error => console.warn('[SEEN_PHOTOS] Backfill stopped:', error?.message)), 5000).unref();
 const PROFILE_PHOTO_TYPES = new Set(['image/jpeg','image/png','image/webp']);
 const MAX_PROFILE_PHOTOS = 12;
 
@@ -24,6 +26,7 @@ async function signedProfilePhotos(userIds) {
     'SELECT user_id,object_key,mime_type,size_bytes FROM profile_photos WHERE user_id=ANY($1::uuid[]) ORDER BY position ASC',
     [userIds]
   );
+  const links = await photoLinks(s3, result.rows.map(row => row.object_key));
   const grouped = new Map();
   for (const row of result.rows) {
     if (!grouped.has(row.user_id)) grouped.set(row.user_id,[]);
@@ -31,7 +34,8 @@ async function signedProfilePhotos(userIds) {
       objectKey:row.object_key,
       mimeType:row.mime_type,
       sizeBytes:Number(row.size_bytes),
-      url:await stableSignedUrl(s3,row.object_key)
+      url:links.get(row.object_key).large,
+      thumbUrl:links.get(row.object_key).small
     });
   }
   return grouped;
@@ -92,7 +96,8 @@ router.get('/', requireAuth, async (req, res) => {
   const galleries = await signedProfilePhotos(result.rows.map(row=>row.user_id));
   return res.json({
     profiles: result.rows.map(row => {
-      const photos = (galleries.get(row.user_id) || []).map(item=>item.url);
+      const gallery = galleries.get(row.user_id) || [];
+      const photos = gallery.map(item=>item.url);
       return {
         id: row.user_id,
         username: row.username,
@@ -100,7 +105,7 @@ router.get('/', requireAuth, async (req, res) => {
         bio: row.bio,
         age: row.age == null ? null : Number(row.age),
         location: row.location,
-        avatarUrl: photos[0] || row.avatar_url || '',
+        avatarUrl: gallery[0]?.thumbUrl || row.avatar_url || '',
         photos,
         createdAt: row.created_at,
         ratingAverage: row.rating_average == null ? null : Number(row.rating_average),
@@ -135,6 +140,8 @@ router.post('/me/photos/upload',requireAuth,async (req,res) => {
   await s3.send(new PutObjectCommand({
     Bucket:config.S3_BUCKET,Key:objectKey,Body:req.body,ContentType:mimeType
   }));
+  try { await makePhotoVariants(s3,objectKey,req.body); }
+  catch(error) { console.warn('[SEEN_PHOTOS] Could not prepare an upload:',error?.message||error); }
   return res.status(201).json({objectKey,mimeType,sizeBytes:req.body.length});
 });
 
@@ -266,7 +273,7 @@ router.get('/me/views', requireAuth, async (req,res) => {
     age:row.revealed_at ? row.age : null,
     location:row.revealed_at ? row.location : null,
     avatarUrl:row.revealed_at
-      ? (photoGalleries.get(row.viewer_id)?.[0]?.url || row.avatar_url || null)
+      ? (photoGalleries.get(row.viewer_id)?.[0]?.thumbUrl || row.avatar_url || null)
       : null
   }));
   return res.json({balance:result.balance,total:result.total,viewers});
@@ -322,7 +329,7 @@ router.post('/me/views/:viewId/reveal', requireAuth, async (req,res) => {
   let avatarUrl=viewer.avatarUrl || null;
   try {
     const galleries=await signedProfilePhotos([userId]);
-    avatarUrl=galleries.get(userId)?.[0]?.url || avatarUrl;
+    avatarUrl=galleries.get(userId)?.[0]?.thumbUrl || avatarUrl;
   } catch(error) {
     console.warn('Could not sign the revealed profile-viewer photo.',error);
   }
@@ -399,10 +406,11 @@ router.get('/:userId', requireAuth, async (req, res) => {
     );
   }
   const galleries=await signedProfilePhotos([parsed.data]);
-  const photos=(galleries.get(parsed.data)||[]).map(item=>item.url);
+  const gallery=galleries.get(parsed.data)||[];
+  const photos=gallery.map(item=>item.url);
   const profile=safePublicProfile(result.rows[0]);
   profile.photos=photos;
-  if(photos.length) profile.avatarUrl=photos[0];
+  if(photos.length) profile.avatarUrl=gallery[0].thumbUrl;
   profile.activeBoost = result.rows[0].active_boost_ends_at ? {
     durationMinutes:Number(result.rows[0].active_boost_duration_minutes),
     startsAt:result.rows[0].active_boost_starts_at,

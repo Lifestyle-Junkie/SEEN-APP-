@@ -13,6 +13,13 @@
     (document.head || document.documentElement).appendChild(style);
   })();
 
+  // Member screens are useless without a session, so send people to sign in
+  // instead of leaving them on an empty page with no way forward.
+  const MEMBER_PAGE = /\/(?:discover|Explore|messages|notification|profile|store|Texting|blind-chat|settings)\.html$/;
+  function goToSignIn(expired) {
+    if (MEMBER_PAGE.test(window.location.pathname)) window.location.replace('index.html' + (expired ? '?expired=1' : ''));
+  }
+
   function baseUrl() {
     return String(window.SEEN_API_BASE_URL || '').trim().replace(/\/+$/, '');
   }
@@ -66,7 +73,7 @@
       : { error: 'The server returned an unexpected response.' };
 
     if (!response.ok) {
-      if (response.status === 401 && token) clearSession();
+      if (response.status === 401 && token && token === getToken()) { clearSession(); goToSignIn(true); }
       const error = new Error(payload.error || 'The request could not be completed.');
       error.status = response.status;
       error.apiPath = path;
@@ -137,7 +144,7 @@
       image.onerror = () => warmedPhotos.delete(source);
       image.src = source;
       image.decode?.().catch(() => undefined);
-      if (warmedPhotos.size > 24) warmedPhotos.delete(warmedPhotos.keys().next().value);
+      if (warmedPhotos.size > 40) warmedPhotos.delete(warmedPhotos.keys().next().value);
     });
   }
   // Never leave the previous member's photo on screen: hide the picture until the
@@ -145,25 +152,46 @@
   // the neutral SEEN silhouette. Removing `src` is not enough, because some phones
   // keep painting the last image.
   const NO_PHOTO = 'default-avatar.svg';
+  // The server adds a tiny preview after `#p=`, so something of the right photo is
+  // on screen at once while the sharp one arrives.
+  function photoPreview(source) {
+    const match = /#p=([\w-]+)$/.exec(source);
+    if (!match) return '';
+    const data = match[1].replace(/-/g, '+').replace(/_/g, '/');
+    return 'data:image/webp;base64,' + data + '='.repeat((4 - data.length % 4) % 4);
+  }
   function showPhoto(image, source) {
     const next = source || NO_PHOTO;
     image.hidden = false;
-    if (image.getAttribute('src') === next) return;
-    const current = () => image.getAttribute('src') === next;
-    const reveal = () => { if (current()) image.style.opacity = ''; };
-    image.style.opacity = '0';
-    image.onload = () => {
-      // Some iPhones never finish `decode()` for icons, so do not wait on it for long.
-      window.setTimeout(reveal, 250);
-      if (typeof image.decode === 'function') image.decode().then(reveal, reveal);
-      else reveal();
-    };
-    image.onerror = () => {
+    if (image.dataset.photo === next && image.getAttribute('src')) return;
+    image.dataset.photo = next;
+    const current = () => image.dataset.photo === next;
+    image.onload = image.onerror = null;
+    const failed = () => {
       if (!current()) return;
-      if (next === NO_PHOTO) reveal();
+      if (next === NO_PHOTO) image.style.opacity = '';
       else showPhoto(image, '');
     };
-    image.src = next;
+    const loader = warmedPhotos.get(next) || new Image();
+    const finish = () => {
+      if (!current()) return;
+      image.onerror = failed;
+      image.src = next;
+      image.style.opacity = '';
+    };
+    // Already downloaded: no preview and no fade needed.
+    if (loader.complete && loader.naturalWidth) { finish(); return; }
+    const preview = photoPreview(next);
+    if (preview) { image.src = preview; image.style.opacity = ''; }
+    else image.style.opacity = '0';
+    loader.addEventListener('load', () => {
+      // Some iPhones never finish `decode()` for icons, so do not wait on it for long.
+      window.setTimeout(finish, 250);
+      if (typeof loader.decode === 'function') loader.decode().then(finish, finish);
+      else finish();
+    }, { once: true });
+    loader.addEventListener('error', failed, { once: true });
+    if (!loader.getAttribute('src')) { loader.decoding = 'async'; loader.src = next; }
   }
   warmPhotos([NO_PHOTO]);
 
@@ -195,6 +223,8 @@
 
   function clearSession() {
     clearDeck();
+    // Photos kept on this phone belong to the member who is signing out.
+    try { window.caches?.delete('seen-photos-v1').catch(() => undefined); } catch {}
     clearProfileCache();
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
@@ -206,6 +236,8 @@
     catch { return null; }
   }
 
+
+  if (!getToken()) goToSignIn(false);
 
   const GUEST_KEY = 'seen_guest_test_wallet_v1';
   const GUEST_ID_KEY = 'seen_guest_test_id';
@@ -602,6 +634,8 @@
   }
 
   async function checkDailyLoginReward() {
+    // It would cover the message box on these screens. It shows on the next one instead.
+    if (/\/(?:Texting|blind-chat)\.html$/.test(window.location.pathname)) return;
     if (checking || !window.SEEN_API || !SEEN_API.getToken() || !SEEN_API.isConfigured()) return;
     checking = true;
     try {
@@ -706,7 +740,8 @@
     if (user?.id && String(user.id) === String(detail.senderId)) return;
     const currentConversation = new URLSearchParams(window.location.search).get('conversationId');
     const isCurrentChat = /Texting\.html$/i.test(window.location.pathname) &&
-      String(currentConversation || '') === String(detail.conversationId);
+      (String(currentConversation || '') === String(detail.conversationId) ||
+       new URLSearchParams(window.location.search).get('id') === String(detail.senderId));
     if (isCurrentChat) return;
 
     ensureToastStyles();

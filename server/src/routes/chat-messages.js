@@ -4,6 +4,7 @@ import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { config } from '../config.js';
 import { stableSignedUrl } from '../storage.js';
+import { photoLinks } from '../photos.js';
 import { AGE_SQL, pool } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
@@ -107,7 +108,8 @@ async function firstProfilePhotoUrl(userId, fallbackUrl) {
       [userId]
     );
     if (!photo.rowCount) return fallbackUrl || null;
-    return await stableSignedUrl(mediaS3, photo.rows[0].object_key);
+    const key = photo.rows[0].object_key;
+    return (await photoLinks(mediaS3, [key])).get(key).small;
   } catch (error) {
     console.warn('[SEEN_CHAT_AVATAR] Could not sign the member profile photo:', error?.message || error);
     return fallbackUrl || null;
@@ -917,6 +919,9 @@ router.get('/conversations', async (req,res) => {
     ) : {rows:[]},
     Promise.all(visibleDocs.map(doc=>messageCollection(doc.id).orderBy('created_at','desc').limit(1).get()))
   ]);
+  let avatarLinks=new Map();
+  try { avatarLinks=await photoLinks(mediaS3,profileResult.rows.map(row=>row.object_key)); }
+  catch(error) { console.warn('[SEEN_CHAT_AVATAR] Could not sign member profile photos:',error?.message||error); }
   const profilesById=new Map(profileResult.rows.map(row=>[row.user_id,row]));
   const conversations=(await Promise.all(visibleDocs.map(async (doc,index)=>{
     const data=doc.data();
@@ -932,11 +937,7 @@ router.get('/conversations', async (req,res) => {
     }
     const latest=latestSnapshots[index];
     const m=latest.empty?null:latest.docs[0].data();
-    let avatarUrl=profile?.avatar_url||null;
-    if(mediaS3 && profile?.object_key) {
-      try { avatarUrl=await stableSignedUrl(mediaS3,profile.object_key); }
-      catch(error) { console.warn('[SEEN_CHAT_AVATAR] Could not sign the member profile photo:',error?.message||error); }
-    }
+    const avatarUrl=avatarLinks.get(profile.object_key)?.small||profile.avatar_url||null;
     return {id:doc.id,updated_at:iso(data.updated_at),other_user_id:otherId,
       username:profile?.username||'',display_name:profile?.display_name||'',
       avatar_url:avatarUrl,latest_message:m?.body||null,latest_message_at:m?iso(m.created_at):null,

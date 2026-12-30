@@ -236,6 +236,7 @@
       color:#c4b5fd;border:1px solid rgba(196,181,253,.4);font-size:25px;margin-bottom:16px; }
     #discover-empty-state h2 { font-size:22px;font-weight:900;color:#fff; }
     #discover-empty-state p { font-size:12px;color:#aaa;margin-top:7px; }
+    #empty-deck-rewind { margin:20px 8px 0 0;padding:9px 17px;border:1px solid rgba(196,181,253,.5);border-radius:999px;color:#e4d9ff;font-size:11px;font-weight:900;letter-spacing:.8px; }
     #reset-discover-deck { margin-top:20px;padding:10px 18px;border-radius:999px;background:#c4b5fd;color:#171226;font-size:11px;font-weight:900;letter-spacing:.8px; }
     #discover-toast {
       position:fixed;z-index:5000;left:20px;right:20px;bottom:calc(88px + env(safe-area-inset-bottom,0px));
@@ -1649,6 +1650,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     <div class="empty-deck-mark">✓</div>
     <h2>You're all caught up.</h2>
     <p>No new member profiles are available right now.</p>
+    <button type="button" id="empty-deck-rewind" hidden>Undo last pass</button>
     <button type="button" id="reset-discover-deck">Refresh profiles</button>
   </div>
 </div>
@@ -1749,6 +1751,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   const rewindButton = document.getElementById('btn-rewind');
   const emptyDeck = document.getElementById('discover-empty-state');
   const resetDeckButton = document.getElementById('reset-discover-deck');
+  const emptyRewindButton = document.getElementById('empty-deck-rewind');
+  let canUndoPass = false;
   const toast = document.getElementById('discover-toast');
   const previousSideCard=document.getElementById('discover-prev-card');
   const nextSideCard=document.getElementById('discover-next-card');
@@ -2148,6 +2152,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       card.hidden = true;
       card.classList.remove('is-front-and-center');
       emptyDeck.hidden = false;
+      emptyDeck.querySelector('h2').textContent = "You're all caught up.";
+      emptyDeck.querySelector('p').textContent = 'No new member profiles are available right now.';
+      resetDeckButton.hidden = false;
+      emptyRewindButton.hidden = !canUndoPass;
       renderCarouselNeighbors();
       return;
     }
@@ -2173,7 +2181,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if(initialRatingPill&&knownReviews&&knownRating>=1){initialRatingPill.textContent='★ '+knownRating.toFixed(1)+' · '+knownReviews+(knownReviews===1?' review':' reviews');initialRatingPill.hidden=false;}
     window.setTimeout(()=>{if(token===reviewLoadToken)loadProfileReviews(profile,token);},250);
     renderCarouselNeighbors();
-    SEEN_API.warmPhotos(profiles.slice(currentIndex + 1,currentIndex + 4).map(item => item.image || (item.photos && item.photos[0])));
+    SEEN_API.warmPhotos(profiles.slice(currentIndex + 1,currentIndex + 5).flatMap(item => [item.photos && item.photos[0], item.image]));
   }
 
   // Keep boost state fresh while a Discover deck remains open. The compact
@@ -2266,7 +2274,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       const result = await SEEN_API.rewind();
       if (result.action.page === 'discover') {
         await loadDiscoverProfiles(result.action.profileId);
-        showToast('Rewind complete. 100 points used.');
+        canUndoPass = false;
+        showToast(result.freeRewindUsed ? 'Rewind complete. Free Rewind used, ' + result.freeRewindsRemaining + ' left.' : 'Rewind complete. ' + result.pointsCharged + ' points used.');
       } else {
         window.location.href = 'Explore.html?rewindProfile=' + encodeURIComponent(result.action.profileId);
       }
@@ -2288,6 +2297,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const actedIndex=profiles.findIndex(item=>String(item.id)===String(profile.id));
     await slideDiscoverCard(liked?1:-1);
     if(actedIndex>=0){profiles.splice(actedIndex,1);currentIndex=Math.min(actedIndex,Math.max(0,profiles.length-1));}
+    canUndoPass=!liked;
     renderProfile(profiles[currentIndex]||null);
     isDeciding=false;
     try{result=await save;}
@@ -2318,6 +2328,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
     card.hidden = true;
     emptyDeck.hidden = false;
+    emptyRewindButton.hidden = true;
     emptyDeck.querySelector('h2').textContent = 'Finding members…';
     emptyDeck.querySelector('p').textContent = 'Loading verified SEEN profiles.';
     resetDeckButton.hidden = true;
@@ -2415,6 +2426,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     event.stopPropagation();
     performDiscoverRewind();
   });
+  emptyRewindButton.addEventListener('click', performDiscoverRewind);
   resetDeckButton.addEventListener('click', () => loadDiscoverProfiles());
 
   // The card follows the finger. `translate` is separate from `transform`, so the

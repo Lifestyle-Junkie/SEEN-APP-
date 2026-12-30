@@ -1422,6 +1422,10 @@ body {
   background:linear-gradient(145deg,rgba(39,48,65,.97),rgba(16,22,34,.98));
   box-shadow:0 14px 36px rgba(0,0,0,.42);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
 }
+/* The meet-up box must not cover a photo or voice preview, a recording or the attach menu. */
+.chat:has(#chat-media-draft:not([hidden])) .meet-check-panel,
+.chat:has(#chat-recording-status:not([hidden])) .meet-check-panel,
+.chat:has(#chat-attach-menu:not([hidden])) .meet-check-panel{display:none!important}
 .chat-media-draft[hidden],.chat-recording-status[hidden],.chat-photo-lightbox[hidden]{display:none!important}
 .chat-media-draft.chat-voice-preview{padding:10px 13px}
 .chat-media-draft.chat-voice-preview .chat-media-draft-preview{gap:10px}
@@ -1895,6 +1899,8 @@ body {
     }
     renderContactProfilePhoto();
 
+    // The chat history request can finish later and only knows one small photo.
+    let liveGalleryLoaded = false;
     async function loadLiveContactProfilePhotos() {
       if (!window.SEEN_API || !SEEN_API.getToken() ||
           !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(matchId))) return;
@@ -1909,6 +1915,7 @@ body {
         contactAvatarUrl = primary;
         contactProfilePhotoUrl = primary;
         contactPhotoCandidates = gallery.length ? gallery : [primary];
+        liveGalleryLoaded = gallery.length > 0;
         contactProfilePhotos.splice(0, contactProfilePhotos.length, ...contactPhotoCandidates);
         if (headerAvatar) { headerAvatar.src = primary; headerAvatar.alt = contactName; }
         const contactAvatarImage = document.querySelector('#contact-avatar-trigger img');
@@ -3076,7 +3083,7 @@ body {
         if (bot.avatarUrl) {
           contactAvatarUrl = bot.avatarUrl;
           contactProfilePhotoUrl = bot.avatarUrl;
-          contactProfilePhotos.splice(0, contactProfilePhotos.length, ...(
+          if (!liveGalleryLoaded) contactProfilePhotos.splice(0, contactProfilePhotos.length, ...(
             Array.isArray(bot.photos) && bot.photos.length ? bot.photos : [bot.avatarUrl]
           ));
           if (headerAvatar) { headerAvatar.src = bot.avatarUrl; headerAvatar.alt = contactName; }

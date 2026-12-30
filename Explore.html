@@ -1015,7 +1015,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         openDummyProfile(sourceCard);
         const restored = feedCards.find(candidate => candidate._profile && String(candidate._profile.id) === String(result.action.profileId));
         if (restored) restored.scrollIntoView({behavior:'smooth',block:'start'});
-        alert('Rewind complete. 100 points used.');
+        alert(result.freeRewindUsed ? 'Rewind complete. Free Rewind used, ' + result.freeRewindsRemaining + ' left.' : 'Rewind complete. ' + result.pointsCharged + ' points used.');
       } else {
         window.location.href = 'discover.html?rewindProfile=' + encodeURIComponent(result.action.profileId);
       }

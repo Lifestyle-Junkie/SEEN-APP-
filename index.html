@@ -534,6 +534,7 @@ body{min-height:100svh;display:grid;grid-template-columns:minmax(300px,1fr) minm
       }
 
       // Guest/demo entry removed; users must authenticate with SEEN.
+      if (new URLSearchParams(window.location.search).has('expired')) showMessage('Your session expired. Please sign in again.', false);
 
       toggleButton.addEventListener('click', function () {
         if (busy) return;
