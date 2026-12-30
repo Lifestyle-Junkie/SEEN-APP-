@@ -890,6 +890,7 @@ router.post('/open', async (req,res) => {
         user_one_id:participants[0],
         user_two_id:participants[1],
         other_user_id:other,
+        is_hidden:Boolean(conversationData && (conversationData.archived_for||[]).includes(req.user.id)),
         other_user:otherUser
       },
       messages

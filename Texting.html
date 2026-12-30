@@ -888,7 +888,6 @@
  .message-box{position:absolute!important;left:12px!important;right:12px!important;bottom:8px!important;width:auto!important;margin:0!important;padding:4px 8px 6px!important;z-index:25!important;transform:none!important;flex:none!important;border:0!important;background:transparent!important;box-shadow:none!important}
  .message-box .message-input{height:44px!important;min-height:44px!important;max-height:44px!important;font-size:16px!important;padding-top:9px!important;padding-bottom:9px!important}
  .meet-check-panel{position:absolute!important;left:0!important;right:0!important;bottom:70px!important;z-index:28!important;max-height:42vh!important}
- .chat:has(.meet-check-panel:not([hidden])) .messages{bottom:calc(70px + 42vh)!important}
 }
 @media(prefers-reduced-motion:reduce){.message-box .message-input{transition:none!important}}
 
@@ -1324,9 +1323,7 @@ body {
     bottom: calc(67px + env(safe-area-inset-bottom, 0px)) !important;
     left: 0 !important;
   }
-  .chat:has(.meet-check-panel:not([hidden])) .messages {
-    bottom: calc(72px + 42vh + env(safe-area-inset-bottom, 0px)) !important;
-  }
+
 }
 @media (prefers-reduced-motion: reduce) {
   .message.new,
@@ -1422,10 +1419,6 @@ body {
   background:linear-gradient(145deg,rgba(39,48,65,.97),rgba(16,22,34,.98));
   box-shadow:0 14px 36px rgba(0,0,0,.42);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
 }
-/* The meet-up box must not cover a photo or voice preview, a recording or the attach menu. */
-.chat:has(#chat-media-draft:not([hidden])) .meet-check-panel,
-.chat:has(#chat-recording-status:not([hidden])) .meet-check-panel,
-.chat:has(#chat-attach-menu:not([hidden])) .meet-check-panel{display:none!important}
 .chat-media-draft[hidden],.chat-recording-status[hidden],.chat-photo-lightbox[hidden]{display:none!important}
 .chat-media-draft.chat-voice-preview{padding:10px 13px}
 .chat-media-draft.chat-voice-preview .chat-media-draft-preview{gap:10px}
@@ -1485,12 +1478,68 @@ body {
     @media (max-width:600px) and (prefers-reduced-motion:reduce) {
       .bg{animation:none!important}
     }
+
+/* ---- Chat layout: more room for messages, everything else on demand ---- */
+.chat-title{height:58px!important;min-height:58px!important;max-height:58px!important;background:rgba(12,10,18,.94)!important;border-bottom:1px solid rgba(255,255,255,.07)!important}
+.chat-title .back-btn{left:7px!important;width:44px!important;height:44px!important}
+.messages{top:calc(env(safe-area-inset-top,0px) + 67px)!important}
+.chat.has-meet-bar .messages{top:calc(env(safe-area-inset-top,0px) + 113px)!important}
+.messages .messages-content{padding-bottom:8px!important}
+.messages .messages-content>.message{margin:3px 0 4px 39px!important;padding:9px 14px!important;font-size:15px!important;line-height:1.4!important}
+.messages .messages-content>.message.message-personal{margin:3px 1px 4px 0!important}
+.messages .messages-content>.message.is-joined{margin-bottom:0!important}
+.messages .messages-content>.message.is-joined .avatar{display:none!important}
+.messages .messages-content>.message-time{margin:0 0 10px 41px!important}
+.messages .messages-content>.message-time.message-time-personal{margin:0 5px 10px 0!important}
+.messages .messages-content>.message-time.is-grouped:not(.is-shown){display:none!important}
+.chat-match-divider{margin:8px auto 10px!important}
+.chat-day{align-self:center;flex:0 0 auto;margin:10px 0 8px;color:rgba(235,229,248,.6);font:600 11px/1.3 'Open Sans',sans-serif}
+
+.meet-bar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 66px);left:0;right:0;z-index:40;display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 14px;border:0;border-bottom:1px solid rgba(196,181,253,.18);background:#1c152b;color:#ede7ff;font:600 13px 'Open Sans',sans-serif;text-align:left;cursor:pointer}
+.meet-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meet-bar b{padding:6px 13px;border-radius:99px;background:#8b5cf6;color:#fff;font-size:12px}
+.meet-bar[hidden],.jump-latest[hidden],.chat-menu-backdrop[hidden],.meet-backdrop[hidden]{display:none!important}
+
+.jump-latest{position:absolute;left:50%;bottom:calc(var(--composer-height,66px) + 18px + env(safe-area-inset-bottom,0px));z-index:24;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 15px;transform:translateX(-50%);border:1px solid rgba(196,181,253,.4);border-radius:99px;background:#2a2140;color:#fff;font:700 12px 'Open Sans',sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer}
+.jump-latest.has-new{border-color:transparent;background:#8b5cf6}
+
+.chat-menu-backdrop,.meet-backdrop{position:absolute;inset:0;z-index:90;background:rgba(3,2,8,.66)}
+.chat-menu{position:absolute;left:0;right:0;bottom:0;padding:8px 12px calc(14px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;border-top:1px solid rgba(196,181,253,.24);background:#15111f}
+.sheet-grip{display:block;width:38px;height:4px;margin:2px auto 8px;border-radius:9px;background:rgba(255,255,255,.22)}
+.chat-menu-item{display:flex;align-items:center;gap:15px;width:100%;min-height:52px;padding:7px 12px;border:0;border-radius:14px;background:none;color:#f5f2fb;text-align:left;cursor:pointer}
+.chat-menu-item[hidden]{display:none}
+.chat-menu-item svg{flex:none;color:#c4b5fd}
+.chat-menu-item strong{display:block;font:600 15px 'Open Sans',sans-serif}
+.chat-menu-item small{display:block;margin-top:1px;color:rgba(222,215,238,.65);font:500 12px 'Open Sans',sans-serif}
+.chat-menu-item:active{background:rgba(255,255,255,.07)}
+.chat-menu-item:disabled{opacity:.5}
+.chat-menu-item.is-danger,.chat-menu-item.is-danger svg{color:#ff9aa9}
+.chat-menu-cancel{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;font:700 14px 'Open Sans',sans-serif;cursor:pointer}
+.chat-menu-item:focus-visible,.chat-menu-cancel:focus-visible,.meet-bar:focus-visible,.jump-latest:focus-visible,.meet-close:focus-visible{outline:2px solid #a78bfa;outline-offset:-2px}
+
+.meet-check-panel:not(.sheet-open){display:none!important}
+.meet-check-panel.sheet-open{bottom:0!important;z-index:91!important;max-height:82%!important;overflow-y:auto!important;padding:8px 20px calc(22px + env(safe-area-inset-bottom,0px))!important;border-radius:24px 24px 0 0!important;border-top:1px solid rgba(196,181,253,.24)!important;background:#15111f!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#review-voice-preview[hidden],#review-video-preview[hidden],.meet-check-copy[hidden],.meet-check-status[hidden]{display:none!important}
+.meet-check-panel .meet-check-title{font-size:19px!important}
+.meet-check-panel .meet-check-copy,.meet-check-panel .meet-check-status{font-size:13px!important;line-height:1.5!important}
+.meet-check-panel .meet-check-action{min-height:46px!important;padding:0 20px!important;border:0!important;background:linear-gradient(100deg,#8b5cf6,#6d4ce8)!important;color:#fff!important;font-size:14px!important}
+.meet-check-panel #not-met-meet-check{background:rgba(255,255,255,.1)!important}
+.meet-close{position:absolute;top:8px;right:10px;width:44px;height:44px;border:0;background:none;color:rgba(255,255,255,.75);font-size:26px;line-height:1;cursor:pointer}
+
+/* The message box grows with longer messages; its buttons stay at the bottom. */
+.message-box:not(.has-chat-photo-draft) .message-input{border-radius:24px!important;height:var(--input-height,46px)!important;min-height:46px!important;max-height:128px!important;padding-top:11px!important;padding-bottom:11px!important;font-size:16px!important;line-height:1.4!important}
+.message-box:not(.has-chat-photo-draft){min-height:46px!important}
+.message-box:not(.has-chat-photo-draft) .message-games-toggle{top:auto!important;bottom:5px!important;transform:none!important;left:6px!important;width:36px!important;height:36px!important}
+.message-box:not(.has-chat-photo-draft) .message-submit{top:auto!important;bottom:3px!important;transform:none!important;right:4px!important;width:40px!important;height:40px!important}
+.messages{bottom:calc(var(--composer-height,46px) + 20px + env(safe-area-inset-bottom,0px))!important}
+.message-box{bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;padding:0!important}
+.seen-keyboard-open .messages{bottom:calc(var(--composer-height,46px) + 20px)!important}
 </style>
 </head>
 <body>
     <div class="chat">
     <div class="chat-title">
-      <a href="messages.html" class="back-btn"><i class="fas fa-chevron-left"></i></a>
+      <a href="messages.html" class="back-btn" aria-label="Back to Messages"><i class="fas fa-chevron-left"></i></a>
       <h1><button type="button" id="contact-name" aria-haspopup="dialog" aria-controls="contact-profile-backdrop">Loading...</button></h1>
       <h2 class="contact-status status-offline" id="contact-status" aria-live="polite">
         <span class="status-dot" aria-hidden="true"></span><span id="contact-status-text">Offline</span>
@@ -1499,7 +1548,7 @@ body {
         <img src="default-avatar.svg" alt="Contact" />
       </figure>
       <div class="chat-header-icons">
-        <button type="button" class="chat-settings-toggle" id="open-chat-settings" aria-label="More chat options" title="Chat options">
+        <button type="button" class="chat-settings-toggle" id="open-chat-menu" aria-label="Chat options" title="Chat options" aria-haspopup="dialog">
           <i class="fas fa-ellipsis" aria-hidden="true"></i>
         </button>
       </div>
@@ -1581,10 +1630,27 @@ body {
         <p class="mini-games-footer">Close this panel anytime. Your game progress is saved in this conversation.</p>
       </section>
     </div>
+    <button type="button" class="meet-bar" id="meet-bar" hidden><span id="meet-bar-text"></span><b id="meet-bar-action"></b></button>
+    <div class="chat-menu-backdrop" id="chat-menu-backdrop" hidden>
+      <section class="chat-menu" role="dialog" aria-modal="true" aria-label="Chat options">
+        <span class="sheet-grip" aria-hidden="true"></span>
+        <button type="button" class="chat-menu-item" id="chat-menu-profile"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span><strong>View profile</strong></span></button>
+        <button type="button" class="chat-menu-item" id="chat-menu-games"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.4l-.6 2.9a2.5 2.5 0 0 1-4.3 1.2L15 16H9l-1.5 1.5a2.5 2.5 0 0 1-4.3-1.2l-.6-2.9A4.5 4.5 0 0 1 7 8ZM8 10.5v3M6.5 12h3M15.5 12h.01M17.5 11h.01"/></svg><span><strong>Play a game</strong></span></button>
+        <button type="button" class="chat-menu-item" id="chat-menu-meet"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5 12.5 19a3 3 0 0 1-4.2 0L4 14.7M9 8.5l3-3a3.9 3.9 0 0 1 5.5 5.5l-5 5M4 10l4.5-4.5"/></svg><span><strong>Did you meet?</strong><small id="chat-menu-meet-note">Confirm and leave a review</small></span></button>
+        <button type="button" class="chat-menu-item" id="open-chat-settings"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="15.5" cy="10" r="1"/><path d="M12 21c-1.5 0-2-1.5-1-2.5s.5-2.5 1.5-2.5H16a5 5 0 0 0 5-4"/></svg><span><strong>Colors and wallpaper</strong></span></button>
+        <button type="button" class="chat-menu-item" id="chat-menu-hide"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.7 5.1A10.7 10.7 0 0 1 12 5c5 0 8.5 3.8 10 7a13 13 0 0 1-2 3M6.6 6.6A13.3 13.3 0 0 0 2 12c1.5 3.2 5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M3 3l18 18"/></svg><span><strong>Hide chat</strong></span></button>
+        <button type="button" class="chat-menu-item is-danger" id="chat-menu-delete"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></svg><span><strong>Delete chat</strong></span></button>
+        <button type="button" class="chat-menu-cancel" id="chat-menu-cancel">Cancel</button>
+      </section>
+    </div>
+    <div class="meet-backdrop" id="meet-backdrop" hidden></div>
+    <button type="button" class="jump-latest" id="jump-latest" hidden><span id="jump-latest-text">Latest</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
     <div class="messages" id="chat-messages">
       <div class="messages-content" role="log" aria-live="polite" aria-relevant="additions text"></div>
     </div>
     <section class="meet-check-panel" id="meet-check-panel" hidden aria-label="Meeting confirmation and reviews">
+      <span class="sheet-grip" aria-hidden="true"></span>
+      <button type="button" class="meet-close" id="meet-close" aria-label="Close">×</button>
       <div class="meet-check-kicker">SEEN MEET CHECK</div>
       <div class="meet-check-title" id="meet-check-title">Did you meet in person?</div>
       <p class="meet-check-copy" id="meet-check-copy">Both people must confirm independently before a review can be left.</p>
@@ -1697,21 +1763,6 @@ body {
     // Original script - unchanged
     function goBack() {
       window.location.href = 'messages.html';
-    }
-    let touchstartX = 0;
-    let touchendX = 0;
-  
-    document.addEventListener('touchstart', e => {
-      touchstartX = e.changedTouches[0].screenX;
-    });
-    document.addEventListener('touchend', e => {
-      touchendX = e.changedTouches[0].screenX;
-      handleGesture();
-    });
-    function handleGesture() {
-      if (touchstartX - touchendX > 100) {
-        goBack();
-      }
     }
     const CHAT_LAUNCH_CONTEXT_KEY = 'seen_chat_launch_context_v1';
     const CHAT_BUILD_ID = '20261227-seen-conversation-redesign-4';
@@ -2838,6 +2889,36 @@ body {
         ...details
       });
     }
+    // Messages from one person within a few minutes read as one group: one photo and
+    // one time, on the last of them. A label marks each new day.
+    let lastInThread = null;
+    const GROUP_MS = 5 * 60 * 1000;
+    function dayLabel(date) {
+      const start = value => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+      const days = Math.round((start(new Date()) - start(date)) / 86400000);
+      if (days <= 0) return 'Today';
+      if (days === 1) return 'Yesterday';
+      const options = { weekday: 'short', month: 'short', day: 'numeric' };
+      if (date.getFullYear() !== new Date().getFullYear()) options.year = 'numeric';
+      return new Intl.DateTimeFormat(undefined, options).format(date);
+    }
+    function groupWithPrevious(target, bubble, time, mine, date) {
+      const previous = lastInThread;
+      const newDay = date && (!previous || !previous.date || previous.date.toDateString() !== date.toDateString());
+      if (newDay) {
+        const label = document.createElement('div');
+        label.className = 'chat-day';
+        label.textContent = dayLabel(date);
+        target.appendChild(label);
+      } else if (previous && previous.mine === mine && date && previous.date && Math.abs(date - previous.date) < GROUP_MS) {
+        previous.bubble.classList.add('is-joined');
+        if (previous.time) previous.time.classList.add('is-grouped');
+      }
+      if (time) bubble.addEventListener('click', event => {
+        if (!event.target.closest('button,img,audio,a')) time.classList.toggle('is-shown');
+      });
+      lastInThread = { bubble, time, mine, date };
+    }
     const renderedChatMessageIds = new Set();
     const pendingChatStreamMessages = [];
     function formatChatTime(value) {
@@ -2927,6 +3008,7 @@ body {
       if (messageId) $bubble.attr('data-message-id', messageId);
       const target = appendTarget || $messages[0];
       if (target) {
+        groupWithPrevious(target, $bubble[0], $time && $time[0], Boolean(mine), $time ? new Date(sentAt) : null);
         target.appendChild($bubble[0]);
         if ($time) target.appendChild($time[0]);
       }
@@ -3147,6 +3229,7 @@ body {
           throw new Error('SEEN did not return the conversation and its message history.');
         }
         railwayConversationId = opened.conversation.id;
+        chatIsHidden = Boolean(opened.conversation && opened.conversation.is_hidden);
         const history = { messages: opened.messages };
         console.info('[SEEN CHAT OPEN RESULT]', {
           guestUserId: activeGuest && activeGuest.id,
@@ -3166,13 +3249,14 @@ body {
         // Rebuild the de-duplication set together with the DOM so that clearing
         // the history view cannot cause those messages to be skipped forever.
         $messages.empty();
+        lastInThread = null;
         renderedChatMessageIds.clear();
         await renderChatHistoryInBatches(history.messages || []);
         renderMatchDivider(serverMatchAcceptedAt);
         railwayChatReady = true;
         // Any live messages that arrived while history was being restored are
         // appended after the history snapshot, preserving chronological order.
-        pendingChatStreamMessages.splice(0).forEach(renderStoredMessage);
+        pendingChatStreamMessages.splice(0).forEach(message => renderStoredMessage(message));
         railwayRestoreStage = 'CONNECTED';
         if (chatSendButton) chatSendButton.disabled = false;
         try {
@@ -3185,7 +3269,7 @@ body {
         if (typeof startMiniGamesPolling === 'function') startMiniGamesPolling();
         if (miniGamesBackdrop && miniGamesBackdrop.classList.contains('is-open')) renderMiniGamesPanel();
         i = Math.min((history.messages || []).filter(message => String(message.sender_id) !== String(SEEN_API.getUser()?.id)).length, Fake.length);
-        updateScrollbar();
+        updateScrollbar(true);
         if (!(history.messages || []).length) {
           console.warn('[SEEN CHAT RESTORE] Server returned an empty thread; leaving it empty instead of inserting a fresh greeting.');
         }
@@ -3218,8 +3302,11 @@ body {
       if (!railwayChatReady) {
         pendingChatStreamMessages.push(detail.message);
       } else {
+        // Reading older messages is not interrupted; the button below counts what is new.
+        const reading = distanceFromLatest() > 220;
         const added = renderStoredMessage(detail.message);
-        if (added) updateScrollbar();
+        if (added && !reading) updateScrollbar();
+        else if (added) { unseenBelow += 1; updateJumpLatest(); }
       }
       const currentUserId = window.SEEN_API && SEEN_API.getUser()?.id;
       if (String(detail.senderId || detail.message.sender_id || '') !== String(currentUserId || '')) {
@@ -3646,7 +3733,7 @@ body {
     function closeChatSettings() {
       settingsBackdrop.classList.remove('is-open');
       settingsBackdrop.setAttribute('aria-hidden', 'true');
-      document.getElementById('open-chat-settings').focus();
+      document.getElementById('open-chat-menu').focus();
     }
     document.getElementById('open-chat-settings').addEventListener('click', openChatSettings);
     document.getElementById('close-chat-settings').addEventListener('click', closeChatSettings);
@@ -3706,17 +3793,130 @@ body {
     document.getElementById('clear-wallpaper').addEventListener('click', () => {
       appearance.wallpaper = ''; applyAppearance(); saveAppearance(); wallpaperUpload.value = '';
     });
-    function updateScrollbar() {
-      const viewport = document.getElementById('chat-messages');
-      if (!viewport) return;
+    const jumpLatest = document.getElementById('jump-latest');
+    let unseenBelow = 0;
+    let pinnedToLatest = true;
+    const distanceFromLatest = () => messagesViewport.scrollHeight - messagesViewport.clientHeight - messagesViewport.scrollTop;
+    function updateJumpLatest() {
+      const away = distanceFromLatest() > 220;
+      if (!away) unseenBelow = 0;
+      jumpLatest.hidden = !away;
+      jumpLatest.classList.toggle('has-new', unseenBelow > 0);
+      document.getElementById('jump-latest-text').textContent = unseenBelow ? unseenBelow + (unseenBelow === 1 ? ' new message' : ' new messages') : 'Latest';
+    }
+    function updateScrollbar(instant) {
+      unseenBelow = 0;
+      pinnedToLatest = true;
       requestAnimationFrame(() => {
-        viewport.scrollTo({
-          top: viewport.scrollHeight,
-          behavior: 'smooth'
-        });
+        messagesViewport.scrollTo({ top: messagesViewport.scrollHeight, behavior: instant === true ? 'auto' : 'smooth' });
+        updateJumpLatest();
       });
     }
-    
+    messagesViewport.addEventListener('scroll', updateJumpLatest, { passive: true });
+    // `load` does not bubble, so listen on the way down. Photos get taller when they
+    // arrive and would otherwise push the newest message off the screen.
+    let lastScrollTop = 0;
+    messagesViewport.addEventListener('scroll', () => {
+      // Only scrolling up lets go; a smooth scroll on its way down does not.
+      if (distanceFromLatest() < 90) pinnedToLatest = true;
+      else if (messagesViewport.scrollTop < lastScrollTop - 2) pinnedToLatest = false;
+      lastScrollTop = messagesViewport.scrollTop;
+    }, { passive: true });
+    messagesViewport.addEventListener('load', () => { if (pinnedToLatest) messagesViewport.scrollTop = messagesViewport.scrollHeight; }, true);
+    jumpLatest.addEventListener('click', () => updateScrollbar());
+
+    // ---- Chat options menu ----
+    const chatMenu = document.getElementById('chat-menu-backdrop');
+    const chatMenuButton = document.getElementById('open-chat-menu');
+    const menuItem = name => document.getElementById('chat-menu-' + name);
+    let chatIsHidden = false;
+    function toggleChatMenu(open) {
+      if (open) menuItem('hide').querySelector('strong').textContent = chatIsHidden ? 'Unhide chat' : 'Hide chat';
+      chatMenu.hidden = !open;
+      (open ? menuItem('profile') : chatMenuButton).focus({ preventScroll: true });
+    }
+    chatMenuButton.addEventListener('click', () => toggleChatMenu(true));
+    chatMenu.addEventListener('click', event => {
+      // Any choice, Cancel or the dark area closes the menu.
+      if (event.target === chatMenu || event.target.closest('button')) toggleChatMenu(false);
+    });
+    menuItem('profile').addEventListener('click', () => openContactProfile(chatMenuButton));
+    menuItem('games').addEventListener('click', () => openMiniGames());
+    menuItem('meet').addEventListener('click', () => toggleMeetSheet(true));
+    async function leaveChat(action) {
+      if (!railwayConversationId) { alert('This chat is still loading. Try again in a moment.'); return; }
+      try { await action(railwayConversationId); goBack(); }
+      catch (error) { alert(error.message || 'That did not work. Please try again.'); }
+    }
+    menuItem('hide').addEventListener('click', () => leaveChat(id => SEEN_API.setChatHidden(id, !chatIsHidden)));
+    menuItem('delete').addEventListener('click', () => {
+      if (confirm('Delete this chat from your messages? It comes back if ' + contactName + ' writes again.')) void leaveChat(id => SEEN_API.deleteChatConversation(id));
+    });
+
+    // ---- Meet-up check: a sheet, plus a slim bar only when it needs an answer ----
+    const meetBar = document.getElementById('meet-bar');
+    const meetBackdrop = document.getElementById('meet-backdrop');
+    const chatRoot = document.querySelector('.chat');
+    let openReviewOnLoad = urlParams.get('review') === '1';
+    function toggleMeetSheet(open) {
+      if (open && meetPanel.hidden) return;
+      meetPanel.classList.toggle('sheet-open', open);
+      meetBackdrop.hidden = !open;
+    }
+    function syncMeetPrompt() {
+      const shown = !meetPanel.hidden;
+      const canReview = shown && !meetReviewBox.hidden && !meetReviewForm.hidden;
+      const mustAnswer = shown && !confirmMeetCheckButton.hidden;
+      menuItem('meet').hidden = !shown;
+      menuItem('meet').querySelector('strong').textContent = canReview ? 'Leave a review' : 'Did you meet?';
+      document.getElementById('chat-menu-meet-note').textContent = canReview ? 'You both confirmed you met'
+        : mustAnswer ? 'Waiting for your answer' : !sendMeetCheckButton.hidden ? 'Confirm it to unlock reviews' : 'See the status';
+      meetBar.hidden = !(canReview || mustAnswer);
+      document.getElementById('meet-bar-text').textContent = canReview ? 'You met ' + contactName + '. How was it?' : 'Did you and ' + contactName + ' meet?';
+      document.getElementById('meet-bar-action').textContent = canReview ? 'Review' : 'Answer';
+      chatRoot.classList.toggle('has-meet-bar', !meetBar.hidden);
+      document.getElementById('meet-check-title').textContent = canReview ? 'How was meeting ' + contactName + '?' : 'Did you meet in person?';
+      // Writing `hidden` wakes the observer below, so only write a real change.
+      [document.getElementById('meet-check-copy'), meetStatus].forEach(item => { if (item.hidden !== canReview) item.hidden = canReview; });
+      if (canReview && openReviewOnLoad) { openReviewOnLoad = false; toggleMeetSheet(true); }
+    }
+    let meetClosing = 0;
+    new MutationObserver(() => {
+      syncMeetPrompt();
+      // It hides for a moment on every refresh, so only close the sheet if it stays hidden.
+      clearTimeout(meetClosing);
+      if (meetPanel.hidden) meetClosing = setTimeout(() => { if (meetPanel.hidden) toggleMeetSheet(false); }, 1500);
+    }).observe(meetPanel, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    syncMeetPrompt();
+    meetBar.addEventListener('click', () => toggleMeetSheet(true));
+    meetBackdrop.addEventListener('click', () => toggleMeetSheet(false));
+    document.getElementById('meet-close').addEventListener('click', () => toggleMeetSheet(false));
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (!chatMenu.hidden) toggleChatMenu(false);
+      toggleMeetSheet(false);
+    });
+
+    // ---- Message box grows up to about five lines ----
+    const composeInput = document.querySelector('.message-input');
+    const composeBox = document.getElementById('chat-compose-form');
+    function fitComposer() {
+      const root = document.documentElement.style;
+      root.setProperty('--input-height', '46px');
+      root.setProperty('--input-height', Math.min(128, Math.max(46, composeInput.scrollHeight + 2)) + 'px');
+    }
+    composeInput.addEventListener('input', fitComposer);
+    // Keep the newest message above the box while it changes size (typing, photo or voice preview).
+    const keepLatestInView = new ResizeObserver(() => {
+      const pinned = pinnedToLatest;
+      document.documentElement.style.setProperty('--composer-height', Math.round(composeBox.offsetHeight) + 'px');
+      if (pinned) messagesViewport.scrollTop = messagesViewport.scrollHeight;
+    });
+    keepLatestInView.observe(composeBox);
+    keepLatestInView.observe(messagesViewport);
+    // Browsers nudge clipped containers to reveal the caret, which would push the header off.
+    [chatRoot, document.body].forEach(box => box.addEventListener('scroll', () => { box.scrollTop = 0; }, { passive: true }));
+
     let chatSendInProgress = false;
     async function insertMessage() {
       if (chatSendInProgress) return false;
@@ -3741,6 +3941,7 @@ body {
       // Show the message right away; it is replaced by the saved copy once SEEN confirms it.
       const $sending = $('<div class="message message-personal new" style="opacity:.6"></div>').text(msg).appendTo($messages);
       $('.message-input').val('');
+      fitComposer();
       updateScrollbar();
       try {
         if (!window.SEEN_API || !SEEN_API.getToken()) {
@@ -3777,6 +3978,7 @@ body {
         // Put the text back so nothing typed is lost.
         const typedSince = String($('.message-input').val() || '');
         $('.message-input').val(typedSince ? msg + ' ' + typedSince : msg);
+        fitComposer();
         setChatSyncStatus('SAVE FAILED', {
           error: error.message,
           httpStatus: error.status || 'unknown',
