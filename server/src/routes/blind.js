@@ -132,12 +132,13 @@ async function readState(userId, { chatId = null, after = 0 } = {}) {
     `SELECT ${HAS_PHOTO_SQL} AS has_photo,${PAUSED_SQL} AS paused,
             EXISTS (SELECT 1 FROM blind_queue q WHERE q.user_id=u.id
                      AND q.joined_at>NOW()-INTERVAL '${QUEUE_HOURS} hours') AS waiting,
-            EXISTS (SELECT 1 FROM member_locations l WHERE l.user_id=u.id) AS sharing
+            EXISTS (SELECT 1 FROM member_locations l WHERE l.user_id=u.id) AS sharing,
+            (SELECT q.max_miles FROM blind_queue q WHERE q.user_id=u.id) AS max_miles
        FROM users u WHERE u.id=$1`,
     [userId]
   );
   const row = result.rows[0];
-  return { state: row.waiting ? 'waiting' : 'idle', hasPhoto: row.has_photo, paused: row.paused, sharing: row.sharing };
+  return { state: row.waiting ? 'waiting' : 'idle', hasPhoto: row.has_photo, paused: row.paused, sharing: row.sharing, maxMiles: row.max_miles };
 }
 
 router.get('/', async (req, res) => {
@@ -184,8 +185,8 @@ router.delete('/location', async (req, res) => {
 });
 
 router.post('/join', async (req, res) => {
-  const parsed = z.object({ maxMiles: z.number().int().min(1).max(100).nullable().default(null) }).strict().safeParse(req.body || {});
-  if (!parsed.success) return res.status(400).json({ error: 'Choose a distance between 1 and 100 miles.' });
+  // The distance comes from the About you screen unless they widen this search.
+  const anyDistance = req.body?.anyDistance === true;
   const userId = req.user.id;
   const problem = await withTransaction(async client => {
     // One pairing at a time, so nobody can land in two chats.
@@ -193,7 +194,7 @@ router.post('/join', async (req, res) => {
     if (await activeChat(client, userId)) return null;
     const me = await client.query(
       `SELECT ${HAS_PHOTO_SQL} AS has_photo,${PAUSED_SQL} AS paused,(${ELIGIBLE_SQL}) AS eligible,
-              EXISTS (SELECT 1 FROM member_locations l WHERE l.user_id=u.id) AS sharing
+              (SELECT l.max_miles FROM member_locations l WHERE l.user_id=u.id) AS max_miles
          FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.id=$1`,
       [userId]
     );
@@ -201,7 +202,7 @@ router.post('/join', async (req, res) => {
     if (me.rows[0] && !me.rows[0].has_photo) return 'Add a profile photo first, so there is something to reveal.';
     if (!me.rows[0]?.eligible) return 'Blind Chat is for verified SEEN members 18 and older.';
 
-    const maxMiles = me.rows[0].sharing ? parsed.data.maxMiles : null;
+    const maxMiles = anyDistance ? null : me.rows[0].max_miles;
     await client.query(`DELETE FROM blind_queue WHERE joined_at<NOW()-INTERVAL '${QUEUE_HOURS} hours'`);
     const partner = await client.query(
       `SELECT q.user_id FROM blind_queue q

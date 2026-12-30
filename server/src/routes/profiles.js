@@ -195,6 +195,30 @@ router.get('/me', requireAuth, async (req, res) => {
   return res.json({ profile: safePublicProfile(result.rows[0]) });
 });
 
+// Private answers from the About you screen. Only the member can read them.
+router.get('/me/setup', requireAuth, async (req, res) => {
+  const result = await pool.query(
+    `SELECT p.gender,l.max_miles,(l.user_id IS NOT NULL) AS sharing
+       FROM profiles p LEFT JOIN member_locations l ON l.user_id=p.user_id WHERE p.user_id=$1`,
+    [req.user.id]
+  );
+  const row = result.rows[0];
+  return res.json({ gender: row.gender, sharing: row.sharing, maxMiles: row.max_miles });
+});
+
+router.post('/me/setup', requireAuth, async (req, res) => {
+  const parsed = z.object({
+    gender: z.enum(['male', 'female', 'other']),
+    maxMiles: z.number().int().min(1).max(100).nullable()
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Choose your gender to continue.' });
+  await withTransaction(async client => {
+    await client.query('UPDATE profiles SET gender=$2,updated_at=NOW() WHERE user_id=$1', [req.user.id, parsed.data.gender]);
+    await client.query('UPDATE member_locations SET max_miles=$2 WHERE user_id=$1', [req.user.id, parsed.data.maxMiles]);
+  });
+  return res.json({ saved: true });
+});
+
 router.get('/me/views', requireAuth, async (req,res) => {
   const result = await withTransaction(async client => {
     const wallet = await ensureWallet(client,req.user.id);

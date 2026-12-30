@@ -301,6 +301,22 @@
     saveGuestWallet(w); return {boost:w.activeBoost,balance:w.balance};
   }
 
+  // Asks the phone for its location and saves a rounded area (about 1.4 miles).
+  // The exact position never leaves the phone.
+  async function shareMyArea() {
+    const position = await new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error('This device cannot share its location.'));
+      navigator.geolocation.getCurrentPosition(resolve, error => reject(new Error(error.code === 1
+        ? 'Location is turned off for SEEN. Allow it in your phone or browser settings, or continue without it.'
+        : 'Your location could not be found. Try again, or continue without it.')), { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+    });
+    const round = value => Math.round(value * 50) / 50;
+    return request('/api/blind/location', {
+      method: 'POST',
+      body: JSON.stringify({ latitude: round(position.coords.latitude), longitude: round(position.coords.longitude) })
+    });
+  }
+
   window.SEEN_API = Object.freeze({
     isGuestMode,
     getGuestId: guestId,
@@ -350,8 +366,10 @@
     getProfile: id => request('/api/profiles/' + encodeURIComponent(id)),
     getBlindState: params => request('/api/blind?' + new URLSearchParams(params || {})),
     getBlindUnread: () => request('/api/blind/unread'),
-    joinBlindChat: maxMiles => request('/api/blind/join', { method: 'POST', body: JSON.stringify({ maxMiles: maxMiles || null }) }),
-    shareLocation: data => request('/api/blind/location', { method: 'POST', body: JSON.stringify(data) }),
+    joinBlindChat: anyDistance => request('/api/blind/join', { method: 'POST', body: JSON.stringify({ anyDistance: anyDistance === true }) }),
+    shareMyArea,
+    getMySetup: () => request('/api/profiles/me/setup'),
+    saveMySetup: data => request('/api/profiles/me/setup', { method: 'POST', body: JSON.stringify(data) }),
     stopSharingLocation: () => request('/api/blind/location', { method: 'DELETE' }),
     cancelBlindChat: () => request('/api/blind/cancel', { method: 'POST' }),
     getBlindPhoto: chatId => request('/api/blind/chats/' + encodeURIComponent(chatId) + '/photo'),

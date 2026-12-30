@@ -26,17 +26,6 @@ button:disabled{opacity:.5}
 .panel p{margin:0;color:rgba(222,215,238,.8);font-size:14px;line-height:1.6}
 .primary{width:100%;min-height:50px;margin-top:20px;border:0;border-radius:999px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);font-size:15px;font-weight:700}
 .secondary{width:100%;min-height:46px;margin-top:10px;border:1px solid rgba(196,181,253,.32);border-radius:999px;background:none;color:#e4d9ff;font-size:14px;font-weight:600}
-.location{margin-top:22px;padding:14px;border:1px solid rgba(196,181,253,.18);border-radius:16px;background:rgba(255,255,255,.04);text-align:left}
-.location-row{display:flex;align-items:center;gap:12px}
-.location-row>span{flex:1}
-.location strong{display:block;font-size:14px}
-.location small{display:block;margin-top:2px;color:rgba(222,215,238,.72);font-size:12px;line-height:1.5}
-.switch{flex:none;position:relative;width:52px;height:32px;padding:0;border:0;border-radius:999px;background:#3b364a}
-.switch::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .18s}
-.switch[aria-checked="true"]{background:#8b5cf6}
-.switch[aria-checked="true"]::after{transform:translateX(20px)}
-.location label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:13px}
-.location select{min-height:44px;padding:0 10px;border:1px solid rgba(196,181,253,.3);border-radius:12px;background:#1b1627;font-size:16px}
 .error{min-height:20px;margin-top:12px!important;color:#ffb4c0!important;font-size:13px!important}
 .chat{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:560px;margin:0 auto}
 .person{flex:none;display:flex;align-items:center;gap:14px;margin:0 14px;padding:12px;border:1px solid rgba(196,181,253,.2);border-radius:20px;background:rgba(25,20,38,.9)}
@@ -92,15 +81,6 @@ body.in-chat .nav-bar.nav-bar,body.in-chat #seen-daily-login-toast{display:none!
     <div class="mystery" aria-hidden="true">?</div>
     <h2 id="panel-title">Loading…</h2>
     <p id="panel-text"></p>
-    <div class="location" id="location" hidden>
-      <div class="location-row">
-        <span><strong id="location-label">Use my location</strong><small id="location-help"></small></span>
-        <button type="button" class="switch" id="location-switch" role="switch" aria-checked="false" aria-labelledby="location-label"></button>
-      </div>
-      <label id="distance-row" hidden>How far away?
-        <select id="distance"><option value="">Any distance</option><option value="100">Within 100 miles</option><option value="50">Within 50 miles</option><option value="25">Within 25 miles</option><option value="10">Within 10 miles</option><option value="5">Within 5 miles</option></select>
-      </label>
-    </div>
     <button type="button" class="primary" id="primary" hidden></button>
     <button type="button" class="secondary" id="secondary" hidden></button>
     <p class="error" id="lobby-error" role="alert"></p>
@@ -158,16 +138,13 @@ body.in-chat .nav-bar.nav-bar,body.in-chat #seen-daily-login-toast{display:none!
   </div>
 </nav>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=blind-chat-1"></script>
+<script src="api-client.js?v=about-you-1"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id);
   const STARTERS=['What always makes you laugh?','What does your perfect Saturday look like?','What are you oddly good at?','What song is stuck in your head lately?','Beach day or mountain cabin?','What is your most harmless hot take?','What is the best meal you have ever had?'];
-  const DISTANCE_KEY='seen_blind_distance';
-  let chat=null,lastSeq=0,photoStage=-1,photoLoading=false,polling=false,state='',stopped=false,savingLocation=Promise.resolve(),version=0;
+  let chat=null,lastSeq=0,photoStage=-1,photoLoading=false,polling=false,state='',version=0;
   const shown=new Set();
-  try{$('distance').value=localStorage.getItem(DISTANCE_KEY)||'';}catch(error){}
-  if($('distance').selectedIndex<0)$('distance').value='';
 
   // ---- Before a chat ----
   function showLobby(options){
@@ -175,7 +152,7 @@ body.in-chat .nav-bar.nav-bar,body.in-chat #seen-daily-login-toast{display:none!
     document.querySelectorAll('dialog[open]').forEach(item=>item.close());
     $('panel').classList.toggle('waiting',state==='waiting');
     $('panel-title').textContent=options.title;$('panel-text').textContent=options.text;
-    $('location').hidden=!options.location;$('lobby-error').textContent=options.error||'';
+    $('lobby-error').textContent=options.error||'';
     [['primary',options.primary],['secondary',options.secondary]].forEach(([id,item])=>{
       const button=$(id);button.hidden=!item;button.disabled=false;if(item){button.textContent=item[0];button.onclick=item[1];}
     });
@@ -185,52 +162,20 @@ body.in-chat .nav-bar.nav-bar,body.in-chat #seen-daily-login-toast{display:none!
   function showIdle(data,error){
     if(data.paused)return showLobby({state:'idle',title:'Blind Chat is paused',text:'Several members reported your chats, so Blind Chat is turned off for your account.'});
     if(!data.hasPhoto)return showLobby({state:'idle',title:'Add a photo first',text:'Your photo starts out hidden and gets clearer as you chat, so you need one to join.',primary:['Go to my profile',()=>{window.location.href='profile.html';}]});
-    setSharing(data.sharing);
-    showLobby({state:'idle',location:true,error,title:'Talk first. See later.',text:"You'll be paired with someone new. Photos start out hidden and get clearer the more you both write. At the end, you see each other's photo and name.",primary:['Find someone',join]});
+    showLobby({state:'idle',error,title:'Talk first. See later.',text:"You'll be paired with someone new. Photos start out hidden and get clearer the more you both write. At the end, you see each other's photo and name.",primary:['Find someone',()=>join()]});
   }
   function showWaiting(data){
-    setSharing(data.sharing);
-    const limit=$('distance').value;
-    showLobby({state:'waiting',title:'Looking for someone…',text:(data.sharing&&limit?'Searching within '+limit+' miles. ':'')+"You can leave this screen. We'll keep looking for up to 2 days, and a red dot on the Blind Chat tab means someone is waiting for you.",primary:data.sharing&&limit?['Search any distance',()=>{$('distance').value='';saveDistance();join();}]:null,secondary:['Stop looking',cancel]});
+    const limit=data.maxMiles;
+    showLobby({state:'waiting',title:'Looking for someone…',text:(limit?'Searching within '+limit+' miles. ':'')+"You can leave this screen. We'll keep looking for up to 2 days, and a red dot on the Blind Chat tab means someone is waiting for you.",primary:limit?['Search any distance',()=>join(true)]:null,secondary:['Stop looking',cancel]});
   }
   function lobbyError(error){if(error&&error.status===401)return signIn();$('lobby-error').textContent=error&&error.message||'Please try again.';}
-  async function join(){
+  async function join(anyDistance){
     $('primary').disabled=true;$('lobby-error').textContent='';version++;
-    try{await savingLocation.catch(()=>{});render(await SEEN_API.joinBlindChat(Number($('distance').value)&&sharing()?Number($('distance').value):null));}
+    try{render(await SEEN_API.joinBlindChat(anyDistance));}
     catch(error){lobbyError(error);}
     finally{$('primary').disabled=false;}
   }
   async function cancel(){version++;try{render(await SEEN_API.cancelBlindChat());}catch(error){lobbyError(error);}}
-
-  // ---- Location (optional) ----
-  const sharing=()=>$('location-switch').getAttribute('aria-checked')==='true';
-  function setSharing(on){
-    $('location-switch').setAttribute('aria-checked',String(Boolean(on)));$('distance-row').hidden=!on;
-    $('location-help').textContent=on?'You can be matched with people near you. They see only about how many miles away you are.':'Optional. Turn it on to be matched with people near you.';
-  }
-  function saveDistance(){try{localStorage.setItem(DISTANCE_KEY,$('distance').value);}catch(error){}}
-  async function sendLocation(){
-    const position=await new Promise((resolve,reject)=>{
-      if(!navigator.geolocation)return reject(new Error('This device cannot share its location.'));
-      navigator.geolocation.getCurrentPosition(resolve,error=>reject(new Error(error.code===1
-        ?'Location is turned off for SEEN. Allow it in your phone or browser settings, or continue without it.'
-        :'Your location could not be found. Try again, or continue without it.')),{enableHighAccuracy:false,timeout:12000,maximumAge:300000});
-    });
-    if(stopped)return;
-    // Rounded here, so the exact position never leaves the phone.
-    const round=value=>Math.round(value*50)/50;
-    await SEEN_API.shareLocation({latitude:round(position.coords.latitude),longitude:round(position.coords.longitude)});
-  }
-  $('location-switch').addEventListener('click',async()=>{
-    const button=$('location-switch'),turnOn=!sharing();button.disabled=true;$('lobby-error').textContent='';
-    try{
-      if(turnOn){stopped=false;$('location-help').textContent='Finding your area…';savingLocation=sendLocation();await savingLocation;}
-      else{stopped=true;await savingLocation.catch(()=>{});await SEEN_API.stopSharingLocation();}
-      setSharing(turnOn);
-    }catch(error){setSharing(!turnOn);lobbyError(error);}
-    finally{button.disabled=false;}
-  });
-  $('distance').addEventListener('change',saveDistance);
 
   // ---- In a chat ----
   function addBubble(message){
@@ -346,7 +291,9 @@ body.in-chat .nav-bar.nav-bar,body.in-chat #seen-daily-login-toast{display:none!
   $('back').addEventListener('click',()=>{window.location.href='discover.html';});
 
   if(!window.SEEN_API||!SEEN_API.getToken())return signIn();
-  refresh().then(()=>{if(state==='idle'&&sharing()){stopped=false;savingLocation=sendLocation();savingLocation.catch(()=>{});}});
+  // Refresh the area of members who turned location on.
+  SEEN_API.getMySetup().then(setup=>{if(setup.sharing)return SEEN_API.shareMyArea();}).catch(()=>{});
+  refresh();
   setInterval(()=>{if(!document.hidden&&(state==='chat'&&chat&&chat.status==='active'||state==='waiting'))refresh();},3000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(state==='chat'||state==='waiting'))refresh();});
 })();

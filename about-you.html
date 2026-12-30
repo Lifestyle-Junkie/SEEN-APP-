@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>About you | SEEN</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--purple:#a78bfa;--bg:#08090d;--card:#14141d;--line:#3a3350;--soft:#b6b6c5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at top,#24183b 0,transparent 50%),var(--bg);color:#f7f7fb;font:15px/1.6 Montserrat,system-ui,sans-serif;padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(32px + env(safe-area-inset-bottom,0px))}
+.wrap{display:flex;flex-direction:column;max-width:480px;min-height:calc(100svh - 56px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto}
+.brand{font-size:30px;font-weight:900;letter-spacing:5px;color:var(--purple)}
+h1{font-size:28px;line-height:1.2;margin:12px 0 8px}
+p{color:var(--soft);margin:0 0 26px}
+fieldset{margin:0 0 28px;padding:0;border:0}
+legend,h2{margin:0 0 12px;padding:0;font-size:16px;font-weight:700}
+.genders{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gender{position:relative;cursor:pointer}
+.gender input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.gender span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:112px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--soft);font-size:14px;font-weight:700;transition:border-color .16s,background .16s,color .16s,box-shadow .16s}
+.gender input:checked+span{border-color:var(--purple);background:linear-gradient(150deg,rgba(139,92,246,.34),rgba(109,76,232,.12));color:#fff;box-shadow:0 0 22px rgba(139,92,246,.26)}
+.gender input:focus-visible+span,button:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.location{padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.location-row{display:flex;align-items:center;gap:14px}
+.location-row>svg{flex:none;color:var(--purple)}
+.location-row div{flex:1}
+.location h2{margin:0 0 2px;font-size:15px}
+.location small{display:block;color:var(--soft);font-size:12.5px;line-height:1.5}
+.switch{flex:none;position:relative;width:52px;height:32px;padding:0;border:0;border-radius:999px;background:#3b364a;cursor:pointer}
+.switch::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .18s}
+.switch[aria-checked="true"]{background:#8b5cf6}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.distance{margin:16px 0 0}
+.distance legend{margin-bottom:10px;color:var(--soft);font-size:13px;font-weight:500}
+.miles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.miles label{position:relative}
+.miles input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.miles span{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:12px;color:var(--soft);font-size:13px;font-weight:700}
+.miles input:checked+span{border-color:var(--purple);background:rgba(139,92,246,.28);color:#fff}
+.miles input:focus-visible+span{outline:2px solid var(--purple);outline-offset:2px}
+.end{margin-top:auto;padding-top:18px}
+#status{min-height:24px;margin-bottom:8px;color:var(--purple);font-size:13px}
+#status.error{color:#ff8297}
+.btn{display:block;width:100%;min-height:52px;padding:14px;border:0;border-radius:14px;background:linear-gradient(100deg,#8b5cf6,#6d4ce8);color:#fff;font:700 14px Montserrat,sans-serif;cursor:pointer}
+.btn.plain{margin-top:6px;background:none;color:var(--soft)}
+button:disabled{opacity:.45;cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="brand">SEEN</div>
+  <h1 id="title">Tell us about you</h1>
+  <p id="intro">Two quick things and you're almost in.</p>
+  <form id="form">
+    <fieldset>
+      <legend>What's your gender?</legend>
+      <div class="genders">
+        <label class="gender"><input type="radio" name="gender" value="male"><span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="14" r="6"/><path d="m14.300 9.700 6-6M15.500 3.500h5v5"/></svg>Male</span></label>
+        <label class="gender"><input type="radio" name="gender" value="female"><span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="6"/><path d="M12 14.500V22M8.500 18.500h7"/></svg>Female</span></label>
+        <label class="gender"><input type="radio" name="gender" value="other"><span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.900 5.600a2.500 2.500 0 0 0 1.500 1.500L21 12l-5.600 1.900a2.500 2.500 0 0 0-1.500 1.500L12 21l-1.900-5.600a2.500 2.500 0 0 0-1.500-1.500L3 12l5.600-1.900a2.500 2.500 0 0 0 1.500-1.500Z"/></svg>Other</span></label>
+      </div>
+    </fieldset>
+    <section class="location" aria-labelledby="location-title">
+      <div class="location-row">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11.500a7 7 0 1 0-14 0C5 15 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.500"/></svg>
+        <div><h2 id="location-title">Use my location</h2><small id="location-help"></small></div>
+        <button type="button" class="switch" id="switch" role="switch" aria-checked="false" aria-labelledby="location-title"></button>
+      </div>
+      <fieldset class="distance" id="distance" hidden>
+        <legend>How far away can people be?</legend>
+        <div class="miles">
+          <label><input type="radio" name="miles" value="5"><span>5 mi</span></label>
+          <label><input type="radio" name="miles" value="10"><span>10 mi</span></label>
+          <label><input type="radio" name="miles" value="25"><span>25 mi</span></label>
+          <label><input type="radio" name="miles" value="50"><span>50 mi</span></label>
+          <label><input type="radio" name="miles" value="100"><span>100 mi</span></label>
+          <label><input type="radio" name="miles" value="" checked><span>Any</span></label>
+        </div>
+      </fieldset>
+    </section>
+  </form>
+  <div class="end">
+    <div id="status" role="status" aria-live="polite"></div>
+    <button type="submit" form="form" class="btn" id="save" disabled>Continue</button>
+    <button type="button" class="btn plain" id="cancel" hidden>Cancel</button>
+  </div>
+</main>
+<script src="api-config.js"></script>
+<script src="api-client.js?v=about-you-1"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const editing = new URLSearchParams(window.location.search).has('edit');
+  const form = $('form'), save = $('save'), toggle = $('switch'), status = $('status');
+  const leave = () => window.location.replace(editing ? 'settings.html' : 'add-photos.html');
+  let busy = false;
+
+  if (!window.SEEN_API || !SEEN_API.getToken()) { window.location.replace('index.html'); return; }
+  if (editing) {
+    $('title').textContent = 'Gender and location';
+    $('intro').textContent = 'Your gender is not shown on your profile.';
+    save.textContent = 'Save';
+    $('cancel').hidden = false;
+    $('cancel').addEventListener('click', leave);
+  }
+
+  function say(text, isError) {
+    status.textContent = text || '';
+    status.classList.toggle('error', Boolean(isError));
+  }
+  function refresh() { save.disabled = busy || !form.elements.gender.value; toggle.disabled = busy; }
+  const sharing = () => toggle.getAttribute('aria-checked') === 'true';
+  function setSharing(on) {
+    toggle.setAttribute('aria-checked', String(Boolean(on)));
+    $('distance').hidden = !on;
+    $('location-help').textContent = on
+      ? 'On. Others only ever see about how many miles away you are.'
+      : 'Optional. Meet people near you in Blind Chat.';
+  }
+
+  toggle.addEventListener('click', async () => {
+    const turnOn = !sharing();
+    busy = true; refresh();
+    say(turnOn ? 'Finding your area…' : '');
+    try {
+      if (turnOn) await SEEN_API.shareMyArea();
+      else await SEEN_API.stopSharingLocation();
+      setSharing(turnOn);
+      say('');
+    } catch (error) { say(error.message, true); }
+    finally { busy = false; refresh(); }
+  });
+  form.addEventListener('change', refresh);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy || !form.elements.gender.value) return;
+    busy = true; refresh();
+    say('Saving…');
+    try {
+      await SEEN_API.saveMySetup({
+        gender: form.elements.gender.value,
+        maxMiles: sharing() ? Number(form.elements.miles.value) || null : null
+      });
+      leave();
+    } catch (error) { busy = false; refresh(); say(error.message, true); }
+  });
+
+  setSharing(false);
+  SEEN_API.getMySetup().then(setup => {
+    // Someone who already answered (for example after an agreement update) skips this step.
+    if (setup.gender && !editing) return leave();
+    if (setup.gender && !form.elements.gender.value) form.elements.gender.value = setup.gender;
+    if (!busy) {
+      setSharing(setup.sharing);
+      form.elements.miles.value = setup.maxMiles ? String(setup.maxMiles) : '';
+    }
+    refresh();
+  }).catch(error => { if (error.status === 401) window.location.replace('index.html'); });
+})();
+</script>
+</body>
+</html>
