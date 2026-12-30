@@ -377,10 +377,16 @@ router.post('/chats/:chatId/report', async (req, res) => {
   const found = await withTransaction(async client => {
     const chat = await chatById(client, req.params.chatId, req.user.id, true);
     if (!chat) return null;
-    await client.query(
+    const details = [newId(), chat.id, req.user.id, chat.otherId, parsed.data.reason];
+    const report = await client.query(
       `INSERT INTO blind_reports (id,chat_id,reporter_id,reported_id,reason) VALUES ($1,$2,$3,$4,$5)
        ON CONFLICT (chat_id,reporter_id) DO NOTHING`,
-      [newId(), chat.id, req.user.id, chat.otherId, parsed.data.reason]
+      details
+    );
+    // The Admin Portal reads every report from member_reports.
+    if (report.rowCount) await client.query(
+      "INSERT INTO member_reports (id,source,conversation_id,reporter_id,reported_id,reason) VALUES ($1,'blind',$2,$3,$4,$5)",
+      details
     );
     await client.query("UPDATE blind_chats SET status='ended',updated_at=NOW() WHERE id=$1 AND status='active'", [chat.id]);
     return chat.otherId;

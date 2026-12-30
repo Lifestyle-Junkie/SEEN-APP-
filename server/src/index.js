@@ -15,6 +15,8 @@ import adminRoutes from './routes/admin.js';
 import adminPortalAuthRoutes from './routes/admin-portal-auth.js';
 import chatMessageRoutes from './routes/chat-messages.js';
 import presenceRoutes from './routes/presence.js';
+import adminPortalReportRoutes from './routes/admin-portal-reports.js';
+import reportRoutes from './routes/reports.js';
 import blockRoutes from './routes/blocks.js';
 import blindRoutes from './routes/blind.js';
 
@@ -76,6 +78,7 @@ app.use('/api/auth', authRoutes);
 // Keep the separate Admin Portal login rate limit enabled.
 app.use('/api/admin-portal/login', adminPortalLoginLimiter);
 app.use('/api/admin-portal', adminPortalAuthRoutes);
+app.use('/api/admin-portal', adminPortalReportRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/profiles', profileRoutes);
 app.use('/api/matches', matchRoutes);
@@ -83,6 +86,7 @@ app.use('/api/chat', chatMessageRoutes);
 app.use('/api/presence', presenceRoutes);
 app.use('/api/blind', blindRoutes);
 app.use('/api/blocks', blockRoutes);
+app.use('/api', reportRoutes);
 app.use('/api', reviewRoutes);
 app.use('/api/points', pointsRoutes);
 

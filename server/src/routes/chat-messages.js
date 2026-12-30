@@ -33,7 +33,7 @@ const chatMediaTypes = {
   'audio/mpeg': { extension: 'mp3', mediaType: 'voice' }
 };
 
-async function presentChatMessage(message, conversationId = message?.conversation_id) {
+export async function presentChatMessage(message, conversationId = message?.conversation_id) {
   if (!message || !message.media || !message.media.objectKey) return message;
   const media = { ...message.media, url: null };
   const allowed = chatMediaTypes[media.mimeType];

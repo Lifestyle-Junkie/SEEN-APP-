@@ -1522,6 +1522,16 @@ body {
 .chat-menu-item:disabled{opacity:.5}
 .chat-menu-item.is-danger,.chat-menu-item.is-danger svg{color:#ff9aa9}
 .chat-menu-cancel{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;font:700 14px 'Open Sans',sans-serif;cursor:pointer}
+.report-sheet{max-height:92%;overflow-y:auto;color:#f5f2fb}
+.report-sheet h3{margin:4px 10px 4px;font:700 19px 'Open Sans',sans-serif;outline:none}
+.report-sheet p{margin:0 10px 8px;color:rgba(222,215,238,.75);font:500 13px/1.5 'Open Sans',sans-serif}
+.report-sheet label{display:flex;align-items:center;gap:13px;min-height:44px;padding:0 10px;font:600 15px 'Open Sans',sans-serif;cursor:pointer}
+.report-sheet label[hidden]{display:none}
+.report-sheet input{flex:none;width:20px;height:20px;margin:0;accent-color:#8b5cf6}
+.report-sheet textarea{display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:12px 14px;border:1px solid rgba(196,181,253,.25);border-radius:14px;background:#0d0a14;color:#fff;font:500 16px 'Open Sans',sans-serif;resize:none}
+.report-send{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:14px;background:#e5484d;color:#fff;font:700 15px 'Open Sans',sans-serif;cursor:pointer}
+.report-send:disabled{opacity:.55}
+.report-send:focus-visible,.report-sheet input:focus-visible,.report-sheet textarea:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
 .chat-menu-item:focus-visible,.chat-menu-cancel:focus-visible,.meet-bar:focus-visible,.jump-latest:focus-visible,.meet-close:focus-visible{outline:2px solid #a78bfa;outline-offset:-2px}
 
 .meet-check-panel:not(.sheet-open){display:none!important}
@@ -1645,6 +1655,7 @@ body {
         <button type="button" class="chat-menu-item" id="chat-menu-meet"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5 12.5 19a3 3 0 0 1-4.2 0L4 14.7M9 8.5l3-3a3.9 3.9 0 0 1 5.5 5.5l-5 5M4 10l4.5-4.5"/></svg><span><strong>Did you meet?</strong><small id="chat-menu-meet-note">Confirm and leave a review</small></span></button>
         <button type="button" class="chat-menu-item" id="open-chat-settings"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="15.5" cy="10" r="1"/><path d="M12 21c-1.5 0-2-1.5-1-2.5s.5-2.5 1.5-2.5H16a5 5 0 0 0 5-4"/></svg><span><strong>Colors and wallpaper</strong></span></button>
         <button type="button" class="chat-menu-item is-danger" id="chat-menu-block"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></svg><span><strong>Block</strong></span></button>
+        <button type="button" class="chat-menu-item is-danger" id="chat-menu-report"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h12l-2 4.5L17 13H5"/></svg><span><strong>Report</strong></span></button>
         <button type="button" class="chat-menu-item is-danger" id="chat-menu-delete"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></svg><span><strong>Delete chat</strong></span></button>
         <button type="button" class="chat-menu-cancel" id="chat-menu-cancel">Cancel</button>
       </section>
@@ -1694,6 +1705,24 @@ body {
         <div class="meet-review-result" id="contact-review-result" hidden></div>
       </div>
     </section>
+    <div class="chat-menu-backdrop" id="report-backdrop" hidden>
+      <form class="chat-menu report-sheet" id="report-form" role="dialog" aria-modal="true" aria-labelledby="report-title">
+        <span class="sheet-grip" aria-hidden="true"></span>
+        <h3 id="report-title" tabindex="-1">Report</h3>
+        <p>The SEEN team will review this chat. They won't be told who reported them. If you are in danger, call 911 or your local emergency number.</p>
+        <label><input type="radio" name="reason" value="harassment" required><span>Harassment or bullying</span></label>
+        <label><input type="radio" name="reason" value="threat" required><span>Threats or feeling unsafe</span></label>
+        <label><input type="radio" name="reason" value="sexual" required><span>Unwanted sexual messages</span></label>
+        <label><input type="radio" name="reason" value="spam" required><span>Spam or scam</span></label>
+        <label><input type="radio" name="reason" value="fake" required><span>Fake profile or someone else's photos</span></label>
+        <label><input type="radio" name="reason" value="underage" required><span>Seems under 18</span></label>
+        <label><input type="radio" name="reason" value="other" required><span>Something else</span></label>
+        <textarea id="report-details" maxlength="1000" rows="3" placeholder="Tell us more (optional)" aria-label="Tell us more (optional)"></textarea>
+        <label id="report-block-row"><input type="checkbox" id="report-block"><span id="report-block-text">Block them too</span></label>
+        <button type="submit" class="report-send" id="report-send">Send report</button>
+        <button type="button" class="chat-menu-cancel" id="report-cancel">Cancel</button>
+      </form>
+    </div>
     <div class="blocked-bar" id="blocked-bar" hidden><span id="blocked-bar-text"></span><button type="button" id="blocked-bar-unblock">Unblock</button></div>
     <form class="message-box" id="chat-compose-form" action="#" novalidate>
       <div class="chat-media-draft" id="chat-media-draft" hidden>
@@ -3882,6 +3911,41 @@ body {
     }
     menuItem('block').addEventListener('click', () => setBlocked(!contactIsBlocked));
     document.getElementById('blocked-bar-unblock').addEventListener('click', () => setBlocked(false));
+
+    // ---- Report ----
+    const reportSheet = document.getElementById('report-backdrop');
+    const reportForm = document.getElementById('report-form');
+    const reportSend = document.getElementById('report-send');
+    function toggleReport(open) {
+      reportSheet.hidden = !open;
+      if (!open) { chatMenuButton.focus({ preventScroll: true }); return; }
+      reportForm.reset();
+      reportForm.scrollTop = 0;
+      document.getElementById('report-title').textContent = 'Report ' + contactName;
+      document.getElementById('report-block-text').textContent = 'Block ' + contactName + ' too';
+      document.getElementById('report-block-row').hidden = contactIsBlocked;
+      document.getElementById('report-title').focus({ preventScroll: true });
+    }
+    menuItem('report').addEventListener('click', () => toggleReport(true));
+    document.getElementById('report-cancel').addEventListener('click', () => toggleReport(false));
+    reportSheet.addEventListener('click', event => { if (event.target === reportSheet) toggleReport(false); });
+    reportForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!railwayConversationId) { alert('This chat is still loading. Try again in a moment.'); return; }
+      const alsoBlock = !contactIsBlocked && document.getElementById('report-block').checked;
+      reportSend.disabled = true;
+      try {
+        await SEEN_API.reportMember(railwayConversationId, new FormData(reportForm).get('reason'), document.getElementById('report-details').value.trim());
+        toggleReport(false);
+        let blockFailed = false;
+        if (alsoBlock) {
+          try { await SEEN_API.blockMember(serverContactUserId); showBlocked(true); void refreshContactPresence(); }
+          catch (_) { blockFailed = true; }
+        }
+        alert('Report sent. The SEEN team will review it.' + (blockFailed ? ' Blocking did not work, so please try Block from the menu.' : ''));
+      } catch (error) { alert(error.message || 'Your report did not send. Please try again.'); }
+      finally { reportSend.disabled = false; }
+    });
 
     // ---- Meet-up check: a sheet, plus a slim bar only when it needs an answer ----
     const meetBar = document.getElementById('meet-bar');

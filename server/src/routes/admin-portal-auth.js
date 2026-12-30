@@ -37,7 +37,7 @@ function issueToken(username) {
   return `${payload}.${sign(payload)}`;
 }
 
-function requirePortalAdmin(req, res, next) {
+export function requirePortalAdmin(req, res, next) {
   const secret = process.env.ADMIN_PORTAL_TOKEN_SECRET;
   if (!secret || secret.length < 32) return res.status(503).json({ error: 'Admin Portal authentication is not configured on the server.' });
   const token = (req.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -62,7 +62,7 @@ function requirePortalAdmin(req, res, next) {
 // opens, then stay quiet about the refreshes for 15 minutes.
 const VIEW_LOG_INTERVAL_MS = 15 * 60 * 1000;
 const lastViewLogged = new Map();
-async function logPrivateView(req, action, subjectId, metadata) {
+export async function logPrivateView(req, action, subjectId, metadata) {
   const key = [req.portalAdmin.username, action, subjectId].join('|');
   const now = Date.now();
   if (now - (lastViewLogged.get(key) || 0) < VIEW_LOG_INTERVAL_MS) return;

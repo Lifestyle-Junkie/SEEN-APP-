@@ -495,6 +495,9 @@
     getBlocked: () => request('/api/blocks'),
     blockMember: userId => request('/api/blocks/' + encodeURIComponent(userId), { method: 'POST' }),
     unblockMember: userId => request('/api/blocks/' + encodeURIComponent(userId), { method: 'DELETE' }),
+    reportMember: (conversationId, reason, details) => request('/api/reports', { method: 'POST', body: JSON.stringify({ conversationId, reason, details }) }),
+    getNotices: () => request('/api/notices'),
+    markNoticeRead: id => request('/api/notices/' + encodeURIComponent(id) + '/read', { method: 'POST' }),
     setChatHidden: (conversationId, hidden) => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/archive', { method: 'POST', body: JSON.stringify({ hidden }) }),
     deleteChatConversation: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/delete', { method: 'POST' }),
     getChatGame: conversationId => request('/api/chat/conversations/' + encodeURIComponent(conversationId) + '/game'),
@@ -776,6 +779,36 @@
     toastTimer = setTimeout(() => { toast.hidden = true; }, 5500);
   }
 
+  // Messages from the SEEN team, one at a time. Each stays until the member closes it.
+  let checkingNotices = false;
+  async function showNotices() {
+    if (checkingNotices || document.getElementById('seen-notice')?.open) return;
+    checkingNotices = true;
+    let notice;
+    try { notice = (await SEEN_API.getNotices()).notices[0]; } catch (_) { return; } finally { checkingNotices = false; }
+    if (!notice) return;
+    let dialog = document.getElementById('seen-notice');
+    if (!dialog) {
+      const style = document.createElement('style');
+      style.textContent = '#seen-notice{box-sizing:border-box;width:min(90vw,380px);max-height:80vh;overflow:auto;margin:auto;padding:24px;border:1px solid rgba(196,181,253,.3);border-radius:22px;background:#15111f;color:#fff;font:15px/1.55 Poppins,"Open Sans",system-ui,sans-serif;text-align:left}' +
+        '#seen-notice::backdrop{background:rgba(3,2,8,.78)}#seen-notice h2{margin:0 0 10px;font-size:19px;font-weight:700;color:#fff}#seen-notice p{margin:0 0 20px;color:#ddd6ec;white-space:pre-wrap;overflow-wrap:anywhere}' +
+        '#seen-notice button{width:100%;min-height:48px;border:0;border-radius:14px;background:#8b5cf6;color:#fff;font:700 15px Poppins,"Open Sans",system-ui,sans-serif;cursor:pointer}';
+      document.head.appendChild(style);
+      dialog = document.createElement('dialog');
+      dialog.id = 'seen-notice';
+      dialog.setAttribute('aria-labelledby', 'seen-notice-title');
+      dialog.innerHTML = '<h2 id="seen-notice-title">Message from SEEN</h2><p></p><button type="button">Got it</button>';
+      dialog.querySelector('button').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('close', async () => {
+        try { await SEEN_API.markNoticeRead(dialog.dataset.notice); void showNotices(); } catch (_) { /* shown again next time */ }
+      });
+      document.body.appendChild(dialog);
+    }
+    dialog.dataset.notice = notice.id;
+    dialog.querySelector('p').textContent = notice.body;
+    dialog.showModal();
+  }
+
   function stop() {
     if (stopStream) stopStream();
     stopStream = null;
@@ -788,6 +821,7 @@
       return;
     }
     if (stopStream) return;
+    void showNotices();
     // The live stream sends the unread total as soon as it connects. Only load the
     // whole inbox for the badge if the stream has not answered after a few seconds.
     streamHasCount = false;
@@ -799,6 +833,7 @@
         setUnreadBadge(event.data.count);
         return;
       }
+      if (event.type === 'notice') { void showNotices(); return; }
       if (event.type === 'blind') { window.dispatchEvent(new Event('seen:blind')); return; }
       if (event.type !== 'message') return;
       window.dispatchEvent(new CustomEvent('seen:chat-message', { detail: event.data }));
