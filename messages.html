@@ -38,6 +38,10 @@
     /* Slim to look at, with extra invisible space above and below for thumbs. */
     .hidden-row { position:relative; display:flex; align-items:center; justify-content:center; gap:6px; width:100%; height:30px; padding:0 12px; border:1px solid rgba(196,181,253,.14); border-radius:10px; background:rgba(255,255,255,.04); color:rgba(216,204,255,.75); font:600 12px Poppins,sans-serif; cursor:pointer; }
     .hidden-row::after { content:''; position:absolute; inset:-7px 0; }
+    .unhide-btn { display:none; flex-shrink:0; min-height:44px; margin-left:10px; padding:0 14px; border:1px solid rgba(196,181,253,.4); border-radius:12px; background:rgba(167,139,250,.16); color:#e4d9ff; font:600 12px Poppins,sans-serif; cursor:pointer; }
+    .chat-tile[data-hidden-chat="true"] .unhide-btn { display:block; }
+    .is-editing .chat-tile .unhide-btn { display:none; }
+    .unhide-btn:disabled { opacity:.5; }
     .hidden-row[hidden], .hidden-note[hidden] { display:none !important; }
     .hidden-row:focus-visible, .delete-btn:focus-visible { outline:2px solid #a78bfa; outline-offset:2px; }
     .is-editing .hidden-row { opacity:.4; pointer-events:none; }
@@ -456,7 +460,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
             preview.className = 'chat-preview';
             preview.textContent = conversation.latest_message || 'Open conversation';
             info.append(title, preview);
-            inner.append(selection, avatar, info);
+            const unhide = document.createElement('button');
+            unhide.type = 'button';
+            unhide.className = 'unhide-btn';
+            unhide.textContent = 'Unhide';
+            unhide.setAttribute('aria-label', 'Unhide chat with ' + name);
+            inner.append(selection, avatar, info, unhide);
             tile.appendChild(inner);
             tileWrapper.appendChild(tile);
           });
@@ -778,7 +787,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     // Capture phase runs before the browser's default anchor navigation.
     document.addEventListener('click', event => {
       const tile = event.target.closest && event.target.closest('.chat-tile');
-      if (!tile || isEditing) return;
+      if (!tile || isEditing || event.target.closest('.unhide-btn')) return;
       persistChatLaunchContext(tile);
     }, true);
 
@@ -858,6 +867,27 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     document.getElementById('hiddenOpen').addEventListener('click', () => showHiddenChats(true));
     document.getElementById('hiddenBack').addEventListener('click', () => showHiddenChats(false));
 
+    // Capture phase, so tapping Unhide never opens the chat underneath it.
+    document.addEventListener('click', async event => {
+      const button = event.target.closest && event.target.closest('.unhide-btn');
+      if (!button) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const tile = button.closest('.chat-tile');
+      button.disabled = true;
+      try {
+        await SEEN_API.setChatHidden(tile.dataset.conversationId, false);
+        tile.dataset.hiddenChat = 'false';
+        // Nothing left in here, so go back to where the chat went.
+        if (!document.querySelector('.chat-tile[data-hidden-chat="true"]')) showHiddenChats(false);
+        else applyChatSearch();
+      } catch (error) {
+        const status = document.getElementById('chatSyncStatus');
+        status.textContent = error.message || 'That chat could not be updated. Please try again.';
+        status.style.display = 'block';
+      } finally { button.disabled = false; }
+    }, true);
+
     hideBtn.addEventListener('click', async () => {
       const label = showingHidden ? 'Unhide' : 'Hide';
       const selected = Array.from(document.querySelectorAll('.chat-tile.selected')).filter(tile => tile.dataset.conversationId);
@@ -904,7 +934,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       document.getElementById('hiddenBack').hidden = !showingHidden;
       const note = document.getElementById('hiddenNote');
       note.hidden = !showingHidden;
-      note.textContent = hiddenTotal ? 'New messages here stay quiet: no alerts and no badge. Tap Edit to unhide a chat.' : 'No hidden chats.';
+      note.textContent = hiddenTotal ? 'New messages here stay quiet: no alerts and no badge.' : 'No hidden chats.';
     }
     if (searchInput) searchInput.addEventListener('input', applyChatSearch);
   </script>
