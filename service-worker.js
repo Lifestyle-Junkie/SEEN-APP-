@@ -4,7 +4,7 @@ const DATABASE_NAME = 'seen-share-bridge';
 const STORE_NAME = 'incoming';
 const MAX_SHARED_BYTES = 12 * 1024 * 1024;
 
-const APP_SHELL_CACHE = 'seen-shell-20261229-about-you-v1';
+const APP_SHELL_CACHE = 'seen-shell-20261229-settings-menu-v1';
 const APP_SHELL_PAGES = [
   './index.html',
   './discover.html',
@@ -17,6 +17,7 @@ const APP_SHELL_PAGES = [
   './notification.html',
   './agreement.html',
   './about-you.html',
+  './settings.html',
   './add-photos.html',
   './seen-ai.html'
 ];

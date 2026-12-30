@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>About you | SEEN</title>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&family=Poppins:wght@400;600;700;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--purple:#a78bfa;--bg:#08090d;--card:#14141d;--line:#3a3350;--soft:#b6b6c5}
 *{box-sizing:border-box}
@@ -40,30 +40,32 @@ legend,h2{margin:0 0 12px;padding:0;font-size:16px;font-weight:700}
 .miles span{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:12px;color:var(--soft);font-size:13px;font-weight:700}
 .miles input:checked+span{border-color:var(--purple);background:rgba(139,92,246,.28);color:#fff}
 .miles input:focus-visible+span{outline:2px solid var(--purple);outline-offset:2px}
+.back{display:grid;place-items:center;width:44px;height:44px;margin-bottom:18px;padding:0;border:1px solid #30273f;border-radius:14px;background:#15111d;color:#c4b5fd;cursor:pointer}
+.editing,.editing .btn{font-family:Poppins,system-ui,sans-serif}
 .end{margin-top:auto;padding-top:18px}
 #status{min-height:24px;margin-bottom:8px;color:var(--purple);font-size:13px}
 #status.error{color:#ff8297}
 .btn{display:block;width:100%;min-height:52px;padding:14px;border:0;border-radius:14px;background:linear-gradient(100deg,#8b5cf6,#6d4ce8);color:#fff;font:700 14px Montserrat,sans-serif;cursor:pointer}
-.btn.plain{margin-top:6px;background:none;color:var(--soft)}
 button:disabled{opacity:.45;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main class="wrap">
-  <div class="brand">SEEN</div>
+  <button type="button" class="back" id="back" aria-label="Back to Settings" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+  <div class="brand" id="brand">SEEN</div>
   <h1 id="title">Tell us about you</h1>
   <p id="intro">Two quick things and you're almost in.</p>
   <form id="form">
-    <fieldset>
-      <legend>What's your gender?</legend>
+    <fieldset id="gender-part">
+      <legend id="gender-legend">What's your gender?</legend>
       <div class="genders">
         <label class="gender"><input type="radio" name="gender" value="male"><span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="14" r="6"/><path d="m14.300 9.700 6-6M15.500 3.500h5v5"/></svg>Male</span></label>
         <label class="gender"><input type="radio" name="gender" value="female"><span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="6"/><path d="M12 14.500V22M8.500 18.500h7"/></svg>Female</span></label>
         <label class="gender"><input type="radio" name="gender" value="other"><span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.900 5.600a2.500 2.500 0 0 0 1.500 1.500L21 12l-5.600 1.900a2.500 2.500 0 0 0-1.500 1.500L12 21l-1.900-5.600a2.500 2.500 0 0 0-1.500-1.500L3 12l5.600-1.900a2.500 2.500 0 0 0 1.500-1.500Z"/></svg>Other</span></label>
       </div>
     </fieldset>
-    <section class="location" aria-labelledby="location-title">
+    <section class="location" id="location-part" aria-labelledby="location-title">
       <div class="location-row">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11.500a7 7 0 1 0-14 0C5 15 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.500"/></svg>
         <div><h2 id="location-title">Use my location</h2><small id="location-help"></small></div>
@@ -85,7 +87,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="end">
     <div id="status" role="status" aria-live="polite"></div>
     <button type="submit" form="form" class="btn" id="save" disabled>Continue</button>
-    <button type="button" class="btn plain" id="cancel" hidden>Cancel</button>
   </div>
 </main>
 <script src="api-config.js"></script>
@@ -94,25 +95,31 @@ button:disabled{opacity:.45;cursor:not-allowed}
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const editing = new URLSearchParams(window.location.search).has('edit');
+  // Settings opens one part at a time: ?edit=gender or ?edit=location.
+  const edit = new URLSearchParams(window.location.search).get('edit');
+  const editing = edit !== null, onlyLocation = edit === 'location';
   const form = $('form'), save = $('save'), toggle = $('switch'), status = $('status');
   const leave = () => window.location.replace(editing ? 'settings.html' : 'add-photos.html');
   let busy = false;
 
   if (!window.SEEN_API || !SEEN_API.getToken()) { window.location.replace('index.html'); return; }
   if (editing) {
-    $('title').textContent = 'Gender and location';
-    $('intro').textContent = 'Your gender is not shown on your profile.';
+    document.body.classList.add('editing');
+    $('brand').hidden = true;
+    $('back').hidden = false;
+    $('back').addEventListener('click', leave);
+    $('title').textContent = document.title = onlyLocation ? 'Location' : 'Gender';
+    $('intro').textContent = onlyLocation ? 'Choose if Blind Chat can match you with people near you.' : 'This is not shown on your profile.';
+    $('gender-part').hidden = onlyLocation;
+    $('location-part').hidden = !onlyLocation;
     save.textContent = 'Save';
-    $('cancel').hidden = false;
-    $('cancel').addEventListener('click', leave);
   }
 
   function say(text, isError) {
     status.textContent = text || '';
     status.classList.toggle('error', Boolean(isError));
   }
-  function refresh() { save.disabled = busy || !form.elements.gender.value; toggle.disabled = busy; }
+  function refresh() { save.disabled = busy || !(onlyLocation || form.elements.gender.value); toggle.disabled = busy; }
   const sharing = () => toggle.getAttribute('aria-checked') === 'true';
   function setSharing(on) {
     toggle.setAttribute('aria-checked', String(Boolean(on)));
@@ -137,13 +144,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
   form.addEventListener('change', refresh);
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (busy || !form.elements.gender.value) return;
+    if (save.disabled) return;
     busy = true; refresh();
     say('Saving…');
     try {
       await SEEN_API.saveMySetup({
-        gender: form.elements.gender.value,
-        maxMiles: sharing() ? Number(form.elements.miles.value) || null : null
+        ...(onlyLocation ? {} : { gender: form.elements.gender.value }),
+        ...(editing && !onlyLocation ? {} : { maxMiles: sharing() ? Number(form.elements.miles.value) || null : null })
       });
       leave();
     } catch (error) { busy = false; refresh(); say(error.message, true); }

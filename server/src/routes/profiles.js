@@ -208,13 +208,13 @@ router.get('/me/setup', requireAuth, async (req, res) => {
 
 router.post('/me/setup', requireAuth, async (req, res) => {
   const parsed = z.object({
-    gender: z.enum(['male', 'female', 'other']),
-    maxMiles: z.number().int().min(1).max(100).nullable()
+    gender: z.enum(['male', 'female', 'other']).optional(),
+    maxMiles: z.number().int().min(1).max(100).nullable().optional()
   }).strict().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Choose your gender to continue.' });
+  if (!parsed.success) return res.status(400).json({ error: 'Those choices could not be saved.' });
   await withTransaction(async client => {
-    await client.query('UPDATE profiles SET gender=$2,updated_at=NOW() WHERE user_id=$1', [req.user.id, parsed.data.gender]);
-    await client.query('UPDATE member_locations SET max_miles=$2 WHERE user_id=$1', [req.user.id, parsed.data.maxMiles]);
+    if (parsed.data.gender) await client.query('UPDATE profiles SET gender=$2,updated_at=NOW() WHERE user_id=$1', [req.user.id, parsed.data.gender]);
+    if (parsed.data.maxMiles !== undefined) await client.query('UPDATE member_locations SET max_miles=$2 WHERE user_id=$1', [req.user.id, parsed.data.maxMiles]);
   });
   return res.json({ saved: true });
 });
