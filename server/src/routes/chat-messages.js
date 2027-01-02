@@ -6,7 +6,8 @@ import { config } from '../config.js';
 import { stableSignedUrl } from '../storage.js';
 import { photoLinks } from '../photos.js';
 import { blocksWith, refuseIfBlocked } from '../blocks.js';
-import { AGE_SQL, pool } from '../db.js';
+import { AGE_SQL, pool, withTransaction } from '../db.js';
+import { creditPoints, ensureWallet } from '../points.js';
 import { requireAuth } from '../middleware/auth.js';
 import { newId } from '../security.js';
 import { onMemberEvent } from '../live.js';
@@ -119,6 +120,40 @@ async function firstProfilePhotoUrl(userId, fallbackUrl) {
 const iso = value => value?.toDate ? value.toDate().toISOString() : (value || new Date().toISOString());
 const messageCollection = id => chatCollection.doc(id).collection('messages');
 const millis = value => value?.toMillis ? value.toMillis() : new Date(value || 0).getTime();
+const FIRST_MOVE_DAY_START_SQL = "(date_trunc('day',NOW() AT TIME ZONE 'America/New_York') AT TIME ZONE 'America/New_York')";
+async function rewardFirstMoveReply(conversationId,replyUserId) {
+  return withTransaction(async client=>{
+    const pending=await client.query(
+      `SELECT id,sender_id FROM first_move_requests
+        WHERE conversation_id=$1 AND recipient_id=$2 AND status='accepted'
+          AND reward_processed_at IS NULL
+        ORDER BY accepted_at ASC LIMIT 1 FOR UPDATE`,
+      [conversationId,replyUserId]
+    );
+    if(!pending.rowCount)return false;
+    const request=pending.rows[0];
+    await ensureWallet(client,request.sender_id);
+    await client.query('SELECT user_id FROM point_wallets WHERE user_id=$1 FOR UPDATE',[request.sender_id]);
+    const earned=await client.query(
+      `SELECT COUNT(*)::int AS total FROM point_transactions
+        WHERE user_id=$1 AND category='first_move_reply'
+          AND created_at>=${FIRST_MOVE_DAY_START_SQL}`,
+      [request.sender_id]
+    );
+    const awarded=Number(earned.rows[0]?.total||0)<5;
+    if(awarded) {
+      await creditPoints(client,request.sender_id,5,'first_move_reply',
+        'First Move reply bonus','first-move-reply:'+request.id,
+        {requestId:request.id,conversationId});
+    }
+    await client.query(
+      'UPDATE first_move_requests SET reward_processed_at=NOW(),reward_awarded=$2 WHERE id=$1',
+      [request.id,awarded]
+    );
+    return awarded;
+  });
+}
+
 const chatLog = (event, fields = {}) => console.log('[SEEN_CHAT_SYNC]', JSON.stringify({
   event, uid: fields.uid || null, conversationId: fields.conversationId || null,
   participants: fields.participants || null, messageCount: fields.messageCount ?? null,
@@ -821,7 +856,17 @@ router.post('/open', async (req,res) => {
       [req.user.id,other]
     );
     if(!mutualMatch.rowCount) {
-      return res.status(403).json({error:'You can message this member after you both like each other.'});
+      const firstMoveAccess=await pool.query(
+        `SELECT 1 FROM first_move_requests
+          WHERE status='accepted'
+            AND ((sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1))
+            AND ($3::uuid IS NULL OR conversation_id=$3)
+          LIMIT 1`,
+        [req.user.id,other,parsed.data.conversationId||null]
+      );
+      if(!firstMoveAccess.rowCount) {
+        return res.status(403).json({error:'You can message this member after a mutual like or an accepted First Move.'});
+      }
     }
   }
 
@@ -998,7 +1043,17 @@ router.post('/conversations', async (req,res) => {
       [req.user.id,other]
     );
     if(!mutualMatch.rowCount) {
-      return res.status(403).json({error:'You can message this member after you both like each other.'});
+      const firstMoveAccess=await pool.query(
+        `SELECT 1 FROM first_move_requests
+          WHERE status='accepted'
+            AND ((sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1))
+            AND ($3::uuid IS NULL OR conversation_id=$3)
+          LIMIT 1`,
+        [req.user.id,other,parsed.data.conversationId||null]
+      );
+      if(!firstMoveAccess.rowCount) {
+        return res.status(403).json({error:'You can message this member after a mutual like or an accepted First Move.'});
+      }
     }
   }
 
@@ -1164,6 +1219,10 @@ router.post('/conversations/:id/messages', async (req,res) => {
   batch.update(ref,{updated_at:new Date(now.getTime()+1),[`unread_counts.${recipientId}`]:FieldValue.increment(1),hidden_for:FieldValue.arrayRemove(req.user.id,recipientId)});
   try { await batch.commit(); chatLog('message_save_success', {uid:req.user.id,conversationId:params.data,messageCount:1}); }
   catch(error) { logFirestoreFailure('message_save_failed',error,{uid:req.user.id,conversationId:params.data}); throw error; }
+  if(!media && payload.data.body && recipientId) {
+    try { await rewardFirstMoveReply(params.data,req.user.id); }
+    catch(error) { console.error('[SEEN_FIRST_MOVE_REWARD] Could not award reply bonus:',error?.message||error); }
+  }
   const responseMessage=await presentChatMessage({...message,created_at:now.toISOString()});
   return res.status(201).json({message:responseMessage});
 });
