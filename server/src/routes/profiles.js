@@ -373,6 +373,171 @@ router.get('/boosts', requireAuth, async (req, res) => {
   });
 });
 
+
+const SAVED_PROFILE_FREE_SLOTS = 3;
+const SAVED_PROFILE_SLOT_COST = 25;
+
+async function savedProfileSummary(db,userId) {
+  const result = await db.query(
+    `SELECT
+       (SELECT COUNT(*)::int FROM saved_profiles WHERE user_id=$1) AS saved_count,
+       COALESCE(cap.extra_slots,0)::int AS extra_slots,
+       membership.plan,
+       COALESCE(
+         membership.status='active'
+         AND (membership.current_period_end IS NULL OR membership.current_period_end>NOW()),
+         FALSE
+       ) AS membership_active
+     FROM (SELECT $1::uuid AS user_id) me
+     LEFT JOIN saved_profile_capacity cap ON cap.user_id=me.user_id
+     LEFT JOIN user_memberships membership ON membership.user_id=me.user_id`,
+    [userId]
+  );
+  const row=result.rows[0]||{};
+  const savedCount=Number(row.saved_count||0);
+  const extraSlots=Number(row.extra_slots||0);
+  const unlimited=Boolean(row.membership_active&&['plus','ultra'].includes(String(row.plan||'').toLowerCase()));
+  const limit=unlimited?null:SAVED_PROFILE_FREE_SLOTS+extraSlots;
+  return {
+    savedCount,
+    freeSlots:SAVED_PROFILE_FREE_SLOTS,
+    extraSlots,
+    limit,
+    remaining:unlimited?null:Math.max(0,limit-savedCount),
+    unlimited,
+    plan:unlimited?String(row.plan).toLowerCase():'free',
+    pointsPerSlot:SAVED_PROFILE_SLOT_COST
+  };
+}
+
+// Saved profiles are private to the member who saved them.
+router.get('/saved', requireAuth, async (req,res) => {
+  const result=await pool.query(
+    `SELECT sp.profile_id,sp.created_at,
+            p.username,p.display_name,p.bio,p.location,p.avatar_url,
+            ${AGE_SQL} AS age,
+            review_stats.rating_average,review_stats.review_count
+       FROM saved_profiles sp
+       JOIN profiles p ON p.user_id=sp.profile_id
+       JOIN users u ON u.id=p.user_id
+                  AND u.is_active=TRUE
+                  AND u.account_type='registered'
+                  AND u.email_verified_at IS NOT NULL
+       LEFT JOIN LATERAL (
+         SELECT ROUND(AVG(r.rating)::numeric,2) AS rating_average,COUNT(*)::int AS review_count
+           FROM reviews r WHERE r.subject_user_id=p.user_id
+       ) review_stats ON TRUE
+      WHERE sp.user_id=$1
+        AND ${notBlockedSql('$1','sp.profile_id')}
+      ORDER BY sp.created_at DESC`,
+    [req.user.id]
+  );
+  const galleries=await signedProfilePhotos(result.rows.map(row=>row.profile_id));
+  const saved=result.rows.map(row=>{
+    const gallery=galleries.get(row.profile_id)||[];
+    return {
+      id:row.profile_id,
+      username:row.username,
+      displayName:row.display_name,
+      bio:row.bio||'',
+      age:row.age==null?null:Number(row.age),
+      location:row.location||'',
+      avatarUrl:gallery[0]?.thumbUrl||row.avatar_url||'',
+      photos:gallery.map(photo=>photo.url),
+      ratingAverage:row.rating_average==null?null:Number(row.rating_average),
+      reviewCount:Number(row.review_count||0),
+      savedAt:row.created_at
+    };
+  });
+  return res.json({saved,summary:await savedProfileSummary(pool,req.user.id)});
+});
+
+router.post('/saved', requireAuth, async (req,res) => {
+  const parsed=z.object({profileId:z.string().uuid()}).strict().safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'Choose a valid member profile to save.'});
+  const result=await withTransaction(async client=>{
+    await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[req.user.id]);
+    const target=await client.query(
+      `SELECT p.user_id FROM profiles p
+        JOIN users u ON u.id=p.user_id
+       WHERE p.user_id=$1 AND p.user_id<>$2
+         AND u.is_active=TRUE AND u.account_type='registered' AND u.email_verified_at IS NOT NULL
+         AND ${notBlockedSql('$2','p.user_id')}`,
+      [parsed.data.profileId,req.user.id]
+    );
+    if(!target.rowCount)return {unavailable:true};
+    const existing=await client.query(
+      'SELECT 1 FROM saved_profiles WHERE user_id=$1 AND profile_id=$2',
+      [req.user.id,parsed.data.profileId]
+    );
+    if(existing.rowCount)return {alreadySaved:true,summary:await savedProfileSummary(client,req.user.id)};
+    const summary=await savedProfileSummary(client,req.user.id);
+    if(!summary.unlimited&&summary.savedCount>=summary.limit)return {limitReached:true,summary};
+    await client.query(
+      'INSERT INTO saved_profiles (user_id,profile_id) VALUES ($1,$2)',
+      [req.user.id,parsed.data.profileId]
+    );
+    return {saved:true,summary:await savedProfileSummary(client,req.user.id)};
+  });
+  if(result.unavailable)return res.status(404).json({error:'This member is not available to save.'});
+  if(result.limitReached)return res.status(409).json({
+    error:'Your saved-profile slots are full. Unlock one more slot for 25 points.',
+    summary:result.summary,
+    pointsPerSlot:SAVED_PROFILE_SLOT_COST
+  });
+  return res.status(result.alreadySaved?200:201).json(result);
+});
+
+router.delete('/saved/:profileId', requireAuth, async (req,res) => {
+  const parsed=z.string().uuid().safeParse(req.params.profileId);
+  if(!parsed.success)return res.status(400).json({error:'That saved profile is invalid.'});
+  const result=await withTransaction(async client=>{
+    await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[req.user.id]);
+    await client.query(
+      'DELETE FROM saved_profiles WHERE user_id=$1 AND profile_id=$2',
+      [req.user.id,parsed.data]
+    );
+    return savedProfileSummary(client,req.user.id);
+  });
+  return res.json({removed:true,summary:result});
+});
+
+router.post('/saved/slots', requireAuth, async (req,res) => {
+  const parsed=z.object({purchaseId:z.string().uuid()}).strict().safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'The saved-slot purchase could not be verified.'});
+  const idempotencyKey='saved-profile-slot:'+parsed.data.purchaseId;
+  const result=await withTransaction(async client=>{
+    await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[req.user.id]);
+    const previous=await client.query(
+      'SELECT 1 FROM point_transactions WHERE user_id=$1 AND idempotency_key=$2',
+      [req.user.id,idempotencyKey]
+    );
+    if(previous.rowCount)return {alreadyUnlocked:true,summary:await savedProfileSummary(client,req.user.id)};
+    const summary=await savedProfileSummary(client,req.user.id);
+    if(summary.unlimited)return {alreadyUnlocked:true,summary};
+    const debit=await debitPoints(
+      client,req.user.id,SAVED_PROFILE_SLOT_COST,'saved_profile_slot',
+      'Unlocked one additional Saved Profiles slot',idempotencyKey,
+      {purchaseId:parsed.data.purchaseId}
+    );
+    if(debit.insufficient)return {insufficient:true,balance:Number(debit.wallet.balance)};
+    await client.query(
+      `INSERT INTO saved_profile_capacity (user_id,extra_slots,updated_at)
+       VALUES ($1,1,NOW())
+       ON CONFLICT (user_id) DO UPDATE
+         SET extra_slots=saved_profile_capacity.extra_slots+1,updated_at=NOW()`,
+      [req.user.id]
+    );
+    return {unlocked:true,balance:Number(debit.wallet.balance),summary:await savedProfileSummary(client,req.user.id)};
+  });
+  if(result.insufficient)return res.status(402).json({
+    error:'You need 25 points to unlock another saved-profile slot.',
+    required:SAVED_PROFILE_SLOT_COST,
+    balance:result.balance
+  });
+  return res.status(201).json(result);
+});
+
 router.get('/:userId', requireAuth, async (req, res) => {
   const parsed = z.string().uuid().safeParse(req.params.userId);
   if (!parsed.success) return res.status(400).json({ error: 'Profile ID is invalid.' });
