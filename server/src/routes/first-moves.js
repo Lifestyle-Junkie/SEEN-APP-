@@ -87,7 +87,7 @@ router.get('/', async (req,res)=>{
 
   const [member,requests]=await Promise.all([
     pool.query(
-      `SELECT p.gender,u.account_type,u.email_verified_at,COALESCE(um.plan,'free') AS plan
+      `SELECT u.account_type,u.email_verified_at,COALESCE(um.plan,'free') AS plan
          FROM users u
          JOIN profiles p ON p.user_id=u.id
          LEFT JOIN user_memberships um
@@ -110,7 +110,7 @@ router.get('/', async (req,res)=>{
   ]);
   const current=member.rows[0];
   let quota=null;
-  if(current?.gender==='female' && current.account_type==='registered' && current.email_verified_at) {
+  if(current?.account_type==='registered' && current.email_verified_at) {
     quota=await getQuota(pool,req.user.id,current.plan);
   }
   return res.json({requests:requests.rows,quota});
@@ -125,7 +125,7 @@ router.post('/', async (req,res)=>{
 
   const result=await withTransaction(async client=>{
     const senderResult=await client.query(
-      `SELECT u.id,u.account_type,u.email_verified_at,p.gender,COALESCE(um.plan,'free') AS plan
+      `SELECT u.id,u.account_type,u.email_verified_at,COALESCE(um.plan,'free') AS plan
          FROM users u
          JOIN profiles p ON p.user_id=u.id
          LEFT JOIN user_memberships um
@@ -138,7 +138,6 @@ router.post('/', async (req,res)=>{
     if(!senderResult.rowCount) { const e=new Error('Your SEEN account is not eligible to send a First Move.'); e.status=403; throw e; }
     const sender=senderResult.rows[0];
     if(sender.account_type!=='registered'||!sender.email_verified_at) { const e=new Error('Verify your SEEN account before sending a First Move.'); e.status=403; throw e; }
-    if(sender.gender!=='female') { const e=new Error('First Move is currently available to women.'); e.status=403; throw e; }
     if(parsed.data.profileId===req.user.id) { const e=new Error('You cannot send a First Move to yourself.'); e.status=400; throw e; }
 
     const target=await client.query(
