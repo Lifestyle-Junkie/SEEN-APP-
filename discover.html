@@ -1546,6 +1546,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
     #main-card .swipe-actions .first-move-action:hover{background:rgba(167,139,250,.16)!important}
     .swipe-action[hidden]{display:none!important}
+    /* Keep the First Move action hidden when its eligibility gate is false. The later card button rule uses !important too. */
+    #main-card .swipe-actions .swipe-action[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}
     #first-move-dialog.first-move-overlay{
       position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
       width:100%;height:100%;max-width:none;margin:0;padding:22px;border:0;border-radius:0;
@@ -2519,7 +2521,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     if(actions)actions.classList.toggle('has-first-move',eligible);
   }
   function openFirstMoveComposer(){
-    if(!currentProfile || !canSendFirstMove || sendingFirstMove)return;
+    if(!currentProfile || sendingFirstMove)return;
+    if(!canSendFirstMove){showToast('First Move is currently available to women.');return;}
     firstMoveError.textContent='';
     firstMoveMessage.value='';
     firstMoveCount.textContent='0 / 500';
