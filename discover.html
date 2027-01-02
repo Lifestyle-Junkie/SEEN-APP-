@@ -1546,13 +1546,18 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     }
     #main-card .swipe-actions .first-move-action:hover{background:rgba(167,139,250,.16)!important}
     .swipe-action[hidden]{display:none!important}
-    #first-move-dialog{
-      width:min(92vw,390px);max-width:390px;margin:auto;padding:0;border:1px solid rgba(196,181,253,.28);
-      border-radius:24px;background:radial-gradient(circle at 50% 0,rgba(124,58,237,.2),transparent 48%),#100d18;
-      color:#fff;box-shadow:0 28px 90px rgba(0,0,0,.72);overflow:hidden;
+    #first-move-dialog.first-move-overlay{
+      position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
+      width:100%;height:100%;max-width:none;margin:0;padding:22px;border:0;border-radius:0;
+      background:rgba(0,0,0,.78);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
     }
-    #first-move-dialog::backdrop{background:rgba(0,0,0,.76);backdrop-filter:blur(8px)}
-    .first-move-dialog-inner{padding:22px}
+    #first-move-dialog.first-move-overlay[hidden]{display:none!important}
+    .first-move-dialog-inner{
+      width:min(100%,390px);max-height:calc(100dvh - 44px);overflow-y:auto;padding:22px;
+      border:1px solid rgba(196,181,253,.28);border-radius:24px;
+      background:radial-gradient(circle at 50% 0,rgba(124,58,237,.2),transparent 48%),#100d18;
+      color:#fff;box-shadow:0 28px 90px rgba(0,0,0,.72);
+    }
     .first-move-kicker{font-size:9px;letter-spacing:2px;font-weight:900;color:#c4b5fd}
     .first-move-title{margin:8px 0 4px;font-size:21px;font-weight:900}
     .first-move-recipient{color:rgba(238,232,255,.68);font-size:11px}
@@ -1687,7 +1692,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       </div>
     </div>
   </article>
-  <dialog id="first-move-dialog" aria-labelledby="first-move-title">
+  <div id="first-move-dialog" class="first-move-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="first-move-title">
     <div class="first-move-dialog-inner">
       <div class="first-move-kicker">SEEN · FIRST MOVE</div>
       <h2 class="first-move-title" id="first-move-title">Start the conversation</h2>
@@ -1701,7 +1706,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         <button type="button" class="send" id="first-move-send">SEND FIRST MOVE</button>
       </div>
     </div>
-  </dialog>
+  </div>
   <div id="discover-empty-state" hidden>
     <div class="empty-deck-mark">✓</div>
     <h2>You're all caught up.</h2>
@@ -2522,7 +2527,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     const remaining=firstMoveQuota&&Number.isFinite(Number(firstMoveQuota.remaining)) ? Number(firstMoveQuota.remaining) : 3;
     firstMoveQuotaLabel.textContent=remaining+' First Move'+(remaining===1?'':'s')+' left today';
     firstMoveSend.disabled=remaining<=0;
-    if(!firstMoveDialog.open)firstMoveDialog.showModal();
+    firstMoveDialog.hidden=false;
+    document.body.style.overflow='hidden';
     window.setTimeout(()=>firstMoveMessage.focus(),80);
   }
   async function submitFirstMove(){
@@ -2534,7 +2540,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     try{
       const result=await SEEN_API.sendFirstMove(profile.id,message);
       firstMoveQuota=result.quota||firstMoveQuota;
-      firstMoveDialog.close();
+      firstMoveDialog.hidden=true;
+      document.body.style.overflow='';
       showToast('First Move sent to '+(profile.name||'this member')+'. They have 24 hours to respond.');
     }catch(error){
       firstMoveError.textContent=error.message||'Your First Move could not be sent.';
@@ -2547,8 +2554,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   if(firstMoveButton)firstMoveButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openFirstMoveComposer();});
   if(firstMoveMessage)firstMoveMessage.addEventListener('input',()=>{firstMoveCount.textContent=String(firstMoveMessage.value.length)+' / 500';});
   if(firstMoveSend)firstMoveSend.addEventListener('click',submitFirstMove);
-  document.getElementById('first-move-cancel').addEventListener('click',()=>firstMoveDialog.close());
-  firstMoveDialog.addEventListener('click',event=>{if(event.target===firstMoveDialog)firstMoveDialog.close();});
+  document.getElementById('first-move-cancel').addEventListener('click',()=>{firstMoveDialog.hidden=true;document.body.style.overflow='';});
+  firstMoveDialog.addEventListener('click',event=>{if(event.target===firstMoveDialog){firstMoveDialog.hidden=true;document.body.style.overflow='';}});
 
   if (rewindButton) rewindButton.addEventListener('click', event => {
     event.preventDefault();
