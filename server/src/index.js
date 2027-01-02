@@ -19,6 +19,7 @@ import adminPortalReportRoutes from './routes/admin-portal-reports.js';
 import reportRoutes from './routes/reports.js';
 import blockRoutes from './routes/blocks.js';
 import blindRoutes from './routes/blind.js';
+import firstMoveRoutes from './routes/first-moves.js';
 
 const app = express();
 if (config.TRUST_PROXY) app.set('trust proxy', 1);
@@ -83,6 +84,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/profiles', profileRoutes);
 app.use('/api/matches', matchRoutes);
 app.use('/api/chat', chatMessageRoutes);
+app.use('/api/first-moves', firstMoveRoutes);
 app.use('/api/presence', presenceRoutes);
 app.use('/api/blind', blindRoutes);
 app.use('/api/blocks', blockRoutes);
