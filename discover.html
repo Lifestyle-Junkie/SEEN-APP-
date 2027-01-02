@@ -1551,7 +1551,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       width:100%;height:100%;max-width:none;margin:0;padding:22px;border:0;border-radius:0;
       background:rgba(0,0,0,.78);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
     }
-    #first-move-dialog.first-move-overlay[hidden]{display:none!important}
+    #first-move-dialog.first-move-overlay[hidden]{display:none!important;visibility:hidden;pointer-events:none}
     .first-move-dialog-inner{
       width:min(100%,390px);max-height:calc(100dvh - 44px);overflow-y:auto;padding:22px;
       border:1px solid rgba(196,181,253,.28);border-radius:24px;
@@ -1832,30 +1832,6 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   let canSendFirstMove = false;
   let firstMoveQuota = null;
   let sendingFirstMove = false;
-  // Keep the composer outside the transformed Discover card and intercept taps
-  // before card gesture handlers or nested controls can consume them.
-  if(firstMoveDialog && firstMoveDialog.parentElement!==document.body) {
-    document.body.appendChild(firstMoveDialog);
-  }
-  let firstMoveTouchHandledAt=0;
-  document.addEventListener('pointerup',event=>{
-    const trigger=event.target instanceof Element ? event.target.closest('#btn-first-move') : null;
-    if(!trigger || event.pointerType!=='touch')return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    firstMoveTouchHandledAt=Date.now();
-    openFirstMoveComposer();
-  },true);
-  document.addEventListener('click',event=>{
-    const trigger=event.target instanceof Element ? event.target.closest('#btn-first-move') : null;
-    if(!trigger)return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    if(Date.now()-firstMoveTouchHandledAt<800)return;
-    openFirstMoveComposer();
-  },true);
   const rewindButton = document.getElementById('btn-rewind');
   const emptyDeck = document.getElementById('discover-empty-state');
   const resetDeckButton = document.getElementById('reset-discover-deck');
@@ -2554,6 +2530,21 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     firstMoveDialog.hidden=false;
     document.body.style.overflow='hidden';
     window.setTimeout(()=>firstMoveMessage.focus(),80);
+  }
+  // Use the button's own activation handler; this avoids dependence on
+  // document-level pointer retargeting in iOS standalone/PWA mode.
+  if(firstMoveDialog && firstMoveDialog.parentElement!==document.body)document.body.appendChild(firstMoveDialog);
+  if(firstMoveButton) {
+    firstMoveButton.onclick=event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      openFirstMoveComposer();
+    };
+    firstMoveButton.ontouchend=event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      openFirstMoveComposer();
+    };
   }
   async function submitFirstMove(){
     const profile=currentProfile;
