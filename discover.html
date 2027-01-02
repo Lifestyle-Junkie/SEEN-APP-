@@ -1832,6 +1832,30 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   let canSendFirstMove = false;
   let firstMoveQuota = null;
   let sendingFirstMove = false;
+  // Keep the composer outside the transformed Discover card and intercept taps
+  // before card gesture handlers or nested controls can consume them.
+  if(firstMoveDialog && firstMoveDialog.parentElement!==document.body) {
+    document.body.appendChild(firstMoveDialog);
+  }
+  let firstMoveTouchHandledAt=0;
+  document.addEventListener('pointerup',event=>{
+    const trigger=event.target instanceof Element ? event.target.closest('#btn-first-move') : null;
+    if(!trigger || event.pointerType!=='touch')return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    firstMoveTouchHandledAt=Date.now();
+    openFirstMoveComposer();
+  },true);
+  document.addEventListener('click',event=>{
+    const trigger=event.target instanceof Element ? event.target.closest('#btn-first-move') : null;
+    if(!trigger)return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    if(Date.now()-firstMoveTouchHandledAt<800)return;
+    openFirstMoveComposer();
+  },true);
   const rewindButton = document.getElementById('btn-rewind');
   const emptyDeck = document.getElementById('discover-empty-state');
   const resetDeckButton = document.getElementById('reset-discover-deck');
@@ -2548,10 +2572,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       if(error.status===429)firstMoveSend.disabled=true;
     }finally{
       sendingFirstMove=false;firstMoveSend.textContent='SEND FIRST MOVE';
-      if(firstMoveDialog.open)firstMoveSend.disabled=false;
+      if(!firstMoveDialog.hidden)firstMoveSend.disabled=false;
     }
   }
-  if(firstMoveButton)firstMoveButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openFirstMoveComposer();});
   if(firstMoveMessage)firstMoveMessage.addEventListener('input',()=>{firstMoveCount.textContent=String(firstMoveMessage.value.length)+' / 500';});
   if(firstMoveSend)firstMoveSend.addEventListener('click',submitFirstMove);
   document.getElementById('first-move-cancel').addEventListener('click',()=>{firstMoveDialog.hidden=true;document.body.style.overflow='';});
