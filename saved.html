@@ -258,7 +258,7 @@
       empty.append(heading,copy);grid.appendChild(empty);return;
     }
     savedProfiles.forEach(profile=>{
-      const card=document.createElement('article');card.className='saved-card';card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Open '+(profile.displayName||profile.username||'SEEN Member')+' profile');card.addEventListener('click',()=>openProfile(profile,card));card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openProfile(profile,card);}});
+      const card=document.createElement('article');card.className='saved-card';card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Open '+(profile.displayName||profile.username||'SEEN Member')+' profile');card.addEventListener('click',()=>openProfile(profile,card));card.addEventListener('keydown',event=>{if(event.target!==card)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();openProfile(profile,card);}});
       const photo=document.createElement('div');photo.className='photo';
       const image=document.createElement('img');image.alt='';image.loading='lazy';
       const src=photoFor(profile);if(src)image.src=src;else image.hidden=true;
