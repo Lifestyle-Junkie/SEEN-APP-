@@ -2424,7 +2424,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         SEEN_API.getMySetup().catch(()=>null),
         SEEN_API.getFirstMoves().catch(()=>null)
       ]);
-      canSendFirstMove=Boolean(mySetup&&mySetup.gender==='female');
+      // The API returns a quota only for registered, email-verified members; all genders may send.
+      canSendFirstMove=Boolean(firstMoveState&&firstMoveState.quota);
       firstMoveQuota=firstMoveState&&firstMoveState.quota||null;
       if (requestedProfileId) {
         // Open the exact member selected from Who viewed you using their UUID.
@@ -2522,7 +2523,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   }
   function openFirstMoveComposer(){
     if(!currentProfile || sendingFirstMove)return;
-    if(!canSendFirstMove){showToast('First Move is currently available to women.');return;}
+    if(!canSendFirstMove){showToast('Verify your SEEN email to send a First Move.');return;}
     firstMoveError.textContent='';
     firstMoveMessage.value='';
     firstMoveCount.textContent='0 / 500';
