@@ -44,23 +44,119 @@
     .empty,.state{grid-column:1/-1;padding:28px 18px;border:1px dashed rgba(196,181,253,.2);border-radius:17px;color:#aaa2b7;font-size:11px;line-height:1.7;text-align:center}
     .empty strong{display:block;margin-bottom:5px;color:#fff;font-size:14px}
     .status{min-height:22px;margin-top:14px;color:#c4b5fd;font-size:10px;text-align:center}
-    dialog{width:min(92vw,440px);max-height:88dvh;padding:0;overflow:auto;border:1px solid rgba(196,181,253,.28);border-radius:22px;background:#100d17;color:#fff;box-shadow:0 24px 80px rgba(0,0,0,.7)}
-    dialog::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(8px)}
-    .detail-photo{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:#171321}
-    .detail-photo img{width:100%;height:100%;object-fit:cover}
-    .detail-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border:1px solid rgba(255,255,255,.24);border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:22px}
-    .photo-nav{position:absolute;left:10px;right:10px;top:50%;display:flex;justify-content:space-between;transform:translateY(-50%);pointer-events:none}
-    .photo-nav button{width:34px;height:34px;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(0,0,0,.55);color:white;pointer-events:auto}
-    .detail-copy{padding:17px}
-    .detail-copy h2{margin:0;color:#fff;font-size:21px;font-weight:900}
-    .detail-rating{margin:6px 0 0;color:#facc15;font-size:11px;font-weight:800}
-    .detail-location{margin:5px 0 0;color:#c4b5fd;font-size:10px}
-    .detail-bio{margin:12px 0 0;color:#d4ccdf;font-size:11px;line-height:1.65;white-space:pre-wrap}
-    .detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:17px}
-    .detail-actions button{min-height:46px;border:1px solid rgba(196,181,253,.22);border-radius:13px;background:rgba(255,255,255,.05);color:#eee6ff;font-size:10px;font-weight:900}
-    .detail-actions .pass{border-color:rgba(251,113,133,.38);color:#ff9baa}
-    .detail-actions .like{border-color:rgba(110,231,183,.38);background:rgba(34,197,94,.1);color:#baffd6}
-    .detail-actions .remove{grid-column:1/-1;color:#ff9baa}
+    .contact-profile-backdrop {
+      display:none; position:fixed; inset:0; z-index:30; align-items:center; justify-content:center;
+      padding:18px; background:rgba(0,0,0,.76); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    }
+    .contact-profile-backdrop.is-open { display:flex; }
+    .contact-profile-card {
+      position:relative; display:flex; flex-direction:column; width:100%; max-width:360px;
+      max-height:min(82%,650px); overflow:hidden; border-radius:28px; isolation:isolate;
+      border:1px solid rgba(255,255,255,.24);
+      background:linear-gradient(155deg,rgba(30,25,46,.48),rgba(5,5,12,.94));
+      box-shadow:0 22px 54px rgba(0,0,0,.58),0 0 28px rgba(124,58,237,.2);
+    }
+    .contact-profile-photo {
+      position:relative; flex:0 0 260px; min-height:190px; overflow:hidden;
+      background:linear-gradient(135deg,#211735,#090810);
+    }
+    .contact-profile-photo img { display:block; width:100%; height:100%; object-fit:cover; cursor:pointer; }
+    .contact-profile-photo-progress {
+      position:absolute;top:10px;left:12px;right:58px;z-index:3;display:flex;gap:4px;
+      pointer-events:none;
+    }
+    .contact-profile-photo-progress span {
+      display:block;flex:1;height:3px;min-width:0;border-radius:99px;background:rgba(255,255,255,.46);
+      box-shadow:0 1px 5px rgba(0,0,0,.3);
+    }
+    .contact-profile-photo-progress span.is-active { background:#fff; }
+    .contact-profile-photo-count {
+      position:absolute;top:21px;left:13px;z-index:3;padding:4px 8px;border-radius:99px;
+      color:#fff;background:rgba(0,0,0,.46);font-size:9px;font-weight:800;pointer-events:none;
+    }
+    .contact-profile-photo::after {
+      content:""; position:absolute; inset:0; pointer-events:none;
+      background:linear-gradient(to top,rgba(7,6,12,.78),transparent 68%),linear-gradient(135deg,rgba(255,255,255,.12),transparent 48%);
+    }
+    .contact-profile-close {
+      position:absolute; top:13px; right:13px; z-index:4; width:36px; height:36px;
+      border:1px solid rgba(255,255,255,.24); border-radius:50%; color:#fff;
+      background:rgba(0,0,0,.42); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+      cursor:pointer;
+    }
+    .contact-profile-status {
+      position:absolute; left:16px; bottom:15px; z-index:2; display:inline-flex; align-items:center; gap:7px;
+      padding:7px 10px; border:1px solid rgba(255,255,255,.2); border-radius:999px;
+      color:#fff; background:rgba(0,0,0,.42); font-size:10px; font-weight:700;
+      -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    }
+    .contact-profile-status .status-dot { width:7px; height:7px; border-radius:50%; background:#777; }
+    .contact-profile-status.status-online .status-dot { background:#22c55e; box-shadow:0 0 8px rgba(34,197,94,.8); }
+    .contact-profile-status.status-offline .status-dot { background:#888; }
+    .contact-profile-info {
+      flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+      -webkit-overflow-scrolling:touch;
+      padding:20px; border-top:1px solid rgba(255,255,255,.2);
+      background:linear-gradient(145deg,rgba(35,29,52,.88),rgba(8,8,14,.96));
+      -webkit-backdrop-filter:blur(24px) saturate(140%); backdrop-filter:blur(24px) saturate(140%);
+    }
+    .contact-profile-info h3 { margin:0 0 7px; color:#fff; font-size:22px; font-weight:800; line-height:1.15; overflow-wrap:anywhere; }
+    .contact-profile-meta { margin:0 0 12px; color:#c4b5fd; font-size:11px; font-weight:700; letter-spacing:.5px; }
+    .contact-profile-bio {
+      margin:0; padding:13px 14px; border:1px solid rgba(255,255,255,.16); border-radius:16px;
+      color:rgba(255,255,255,.88); background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(20,16,32,.38));
+      -webkit-backdrop-filter:blur(18px) saturate(130%); backdrop-filter:blur(18px) saturate(130%);
+      font-size:13px; line-height:1.65; overflow-wrap:anywhere;
+    }
+    .contact-profile-rating { margin-top:12px; padding:11px 12px; border:1px solid rgba(248,212,119,.2); border-radius:13px; background:linear-gradient(135deg,rgba(248,212,119,.09),rgba(255,255,255,.025)); }
+    .contact-profile-rating[hidden] { display:none !important; }
+    .contact-profile-rating-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .contact-profile-rating-label { color:#c4b5fd; font-size:8px; font-weight:900; letter-spacing:1.2px; }
+    .contact-profile-rating-value { color:#f8d477; font-size:11px; font-weight:900; }
+    .contact-profile-rating-stars { margin-top:5px; color:#f8d477; font-size:13px; letter-spacing:2px; }
+    .contact-profile-rating-track { height:5px; margin-top:8px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.12); }
+    .contact-profile-rating-track span { display:block; width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,#d5a84d,#ffe7a0); }
+    .contact-profile-rating-count { margin-top:6px; color:#9a92a6; font-size:8px; }
+    .contact-community-reviews {
+      margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1);
+    }
+    .contact-community-heading {
+      color:#c4b5fd;font-size:9px;font-weight:900;letter-spacing:1.35px;text-transform:uppercase;
+      margin-bottom:9px;
+    }
+    .contact-community-empty { color:#9992a8;font-size:10px;line-height:1.5; }
+    .contact-community-review {
+      padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .contact-community-review:last-child { border-bottom:0; }
+    .contact-community-review-head {
+      display:flex;justify-content:space-between;gap:10px;align-items:center;
+      color:#e9e3f4;font-size:10px;font-weight:800;margin-bottom:6px;
+    }
+    .contact-community-review-stars { color:#f6d477;letter-spacing:1px;white-space:nowrap; }
+    .contact-community-review-copy { color:rgba(255,255,255,.86);font-size:11px;line-height:1.6;overflow-wrap:anywhere; }
+    .contact-community-review-photos { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px; }
+    .contact-community-review-photos img { width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;border:1px solid rgba(196,181,253,.2);display:block; }
+    .meet-review-saved-photos { display:flex;flex-wrap:wrap;gap:7px;margin-top:9px; }
+    .meet-review-saved-photos img { width:64px;height:64px;object-fit:cover;border-radius:9px;border:1px solid rgba(196,181,253,.28); }
+    .meet-review-saved-label { display:block;margin-top:6px;color:#c4b5fd;font-size:8px;font-weight:900;letter-spacing:.7px; }
+    .meet-review-saved-audio { display:block;width:100%;height:35px;margin-top:9px; }
+    .contact-community-review audio { width:100%;height:34px;margin-top:8px; }
+    .contact-community-review-tag { display:inline-block;margin-top:6px;color:#c4b5fd;font-size:8px;font-weight:900;letter-spacing:.7px; }
+    .contact-profile-status.status-saved .status-dot{background:#a78bfa;box-shadow:0 0 8px rgba(167,139,250,.75)}
+    .saved-profile-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:17px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)}
+    .saved-profile-actions button{min-height:43px;border:1px solid rgba(196,181,253,.25);border-radius:13px;background:rgba(255,255,255,.05);color:#eee6ff;font:inherit;font-size:10px;font-weight:900}
+    .saved-profile-actions .pass{border-color:rgba(251,113,133,.38);color:#ff9baa}
+    .saved-profile-actions .like{border-color:rgba(110,231,183,.38);background:rgba(34,197,94,.1);color:#baffd6}
+    .saved-profile-actions .remove{grid-column:1/-1;border-color:rgba(251,113,133,.25);color:#ff9baa}
+    .saved-card{cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+    .saved-card:focus-visible{outline:2px solid #a78bfa;outline-offset:3px}
+    .saved-card:active{transform:scale(.985)}
+    .card-actions{grid-template-columns:1fr}
+    .card-actions button{width:100%}
+    .contact-profile-card{max-height:min(82dvh,650px)}
+    .contact-profile-info{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+
     @media(max-width:360px){.grid{gap:9px}.card-copy{padding:9px}.name{font-size:11px}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important}}
   </style>
@@ -89,24 +185,38 @@
   <p class="status" id="status" role="status" aria-live="polite"></p>
 </main>
 
-<dialog id="profile-dialog" aria-label="Saved member profile">
-  <div class="detail-photo">
-    <img id="detail-image" alt="">
-    <button class="detail-close" id="detail-close" type="button" aria-label="Close profile">×</button>
-    <div class="photo-nav"><button type="button" id="photo-prev" aria-label="Previous photo">‹</button><button type="button" id="photo-next" aria-label="Next photo">›</button></div>
-  </div>
-  <div class="detail-copy">
-    <h2 id="detail-name"></h2>
-    <p class="detail-rating" id="detail-rating"></p>
-    <p class="detail-location" id="detail-location"></p>
-    <p class="detail-bio" id="detail-bio"></p>
-    <div class="detail-actions">
-      <button class="pass" id="detail-pass" type="button">PASS</button>
-      <button class="like" id="detail-like" type="button">♥ LIKE</button>
-      <button class="remove" id="detail-remove" type="button">REMOVE FROM SAVED</button>
+<!-- Reuse the chat-style member profile panel on Saved Profiles. -->
+<div class="contact-profile-backdrop" id="contact-profile-backdrop" aria-hidden="true">
+  <section class="contact-profile-card" role="dialog" aria-modal="true" aria-labelledby="contact-profile-name">
+    <div class="contact-profile-photo">
+      <img id="contact-profile-photo" src="default-avatar.svg" alt="Member profile" role="button" tabindex="0" aria-label="Show next profile photo">
+      <div class="contact-profile-photo-progress" id="contact-profile-photo-progress" aria-hidden="true"></div>
+      <span class="contact-profile-photo-count" id="contact-profile-photo-count" aria-live="polite">1 / 1</span>
+      <button type="button" class="contact-profile-close" id="close-contact-profile" aria-label="Close contact profile">×</button>
+      <div class="contact-profile-status status-saved" id="contact-profile-status"><span class="status-dot" aria-hidden="true"></span><span id="contact-profile-status-text">SAVED PROFILE</span></div>
     </div>
-  </div>
-</dialog>
+    <div class="contact-profile-info" id="contact-profile-info">
+      <h3 id="contact-profile-name">SEEN Member</h3>
+      <p class="contact-profile-meta" id="contact-profile-meta" hidden></p>
+      <p class="contact-profile-bio" id="contact-profile-bio">Profile details are not available yet.</p>
+      <div class="contact-profile-rating" id="contact-profile-rating" hidden aria-live="polite">
+        <div class="contact-profile-rating-top"><span class="contact-profile-rating-label">SEEN RATING</span><strong class="contact-profile-rating-value" id="contact-profile-rating-value">— / 5</strong></div>
+        <div class="contact-profile-rating-stars" id="contact-profile-rating-stars" aria-hidden="true">☆☆☆☆☆</div>
+        <div class="contact-profile-rating-track" role="progressbar" id="contact-profile-rating-progress" aria-label="Average review rating" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span id="contact-profile-rating-fill"></span></div>
+        <p class="contact-profile-rating-count" id="contact-profile-rating-count">Based on 0 verified reviews</p>
+      </div>
+      <section class="contact-community-reviews" aria-label="Community reviews">
+        <div class="contact-community-heading">Community reviews</div>
+        <div id="contact-community-review-list" aria-live="polite"><p class="contact-community-empty">Loading reviews…</p></div>
+      </section>
+      <div class="saved-profile-actions">
+        <button class="pass" id="detail-pass" type="button">PASS</button>
+        <button class="like" id="detail-like" type="button">♥ LIKE</button>
+        <button class="remove" id="detail-remove" type="button">REMOVE FROM SAVED</button>
+      </div>
+    </div>
+  </section>
+</div>
 
 <script src="api-config.js"></script>
 <script src="api-client.js?v=saved-profiles-1"></script>
@@ -115,7 +225,8 @@
   'use strict';
   const $=id=>document.getElementById(id);
   let savedProfiles=[],summary=null,activeProfile=null,photoIndex=0,busy=false;
-  const grid=$('saved-grid'),status=$('status'),dialog=$('profile-dialog');
+  const grid=$('saved-grid'),status=$('status'),profileBackdrop=$('contact-profile-backdrop');
+  let profileReturnFocus=null,profileReviewToken=0,activeProfilePhotos=[];
   function say(message,error){status.textContent=message||'';status.style.color=error?'#ff9baa':'#c4b5fd';}
   function requestId(){
     if(window.crypto&&typeof crypto.randomUUID==='function')return crypto.randomUUID();
@@ -147,7 +258,7 @@
       empty.append(heading,copy);grid.appendChild(empty);return;
     }
     savedProfiles.forEach(profile=>{
-      const card=document.createElement('article');card.className='saved-card';
+      const card=document.createElement('article');card.className='saved-card';card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Open '+(profile.displayName||profile.username||'SEEN Member')+' profile');card.addEventListener('click',()=>openProfile(profile,card));card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openProfile(profile,card);}});
       const photo=document.createElement('div');photo.className='photo';
       const image=document.createElement('img');image.alt='';image.loading='lazy';
       const src=photoFor(profile);if(src)image.src=src;else image.hidden=true;
@@ -158,9 +269,8 @@
       rating.textContent=profile.ratingAverage==null?'★ No reviews yet':'★ '+Number(profile.ratingAverage).toFixed(1)+' · '+Number(profile.reviewCount||0)+' reviews';
       copy.append(name,rating);
       const actions=document.createElement('div');actions.className='card-actions';
-      const view=document.createElement('button');view.type='button';view.textContent='VIEW PROFILE';view.addEventListener('click',()=>openProfile(profile));
-      const remove=document.createElement('button');remove.type='button';remove.className='remove';remove.textContent='REMOVE';remove.addEventListener('click',()=>removeProfile(profile));
-      actions.append(view,remove);copy.appendChild(actions);card.append(photo,copy);grid.appendChild(card);
+      const remove=document.createElement('button');remove.type='button';remove.className='remove';remove.textContent='REMOVE';remove.setAttribute('aria-label','Remove '+(profile.displayName||profile.username||'profile')+' from saved profiles');remove.addEventListener('click',event=>{event.stopPropagation();removeProfile(profile);});
+      actions.append(remove);copy.appendChild(actions);card.append(photo,copy);grid.appendChild(card);
     });
   }
   async function load(){
@@ -173,26 +283,83 @@
       render();
     }catch(error){grid.innerHTML='';const state=document.createElement('div');state.className='state';state.textContent=error.message||'Saved profiles could not be loaded.';grid.appendChild(state);}
   }
-  function openProfile(profile){
-    activeProfile=profile;photoIndex=0;
-    $('detail-name').textContent=(profile.displayName||profile.username||'SEEN Member')+(profile.age?', '+profile.age:'');
-    $('detail-rating').textContent=profile.ratingAverage==null?'★ No reviews yet':'★ '+Number(profile.ratingAverage).toFixed(1)+' · '+Number(profile.reviewCount||0)+' reviews';
-    $('detail-location').textContent=profile.location||'Location not added';
-    $('detail-bio').textContent=profile.bio||'This member has not added a bio yet.';
-    updatePhoto();
-    dialog.showModal();
+  function renderProfilePhotos(){
+    const image=$('contact-profile-photo'),progress=$('contact-profile-photo-progress'),count=$('contact-profile-photo-count');
+    image.hidden=!activeProfilePhotos.length;image.src=activeProfilePhotos[photoIndex]||'default-avatar.svg';
+    image.alt=(activeProfile.displayName||activeProfile.username||'SEEN Member')+', photo '+(photoIndex+1)+' of '+Math.max(1,activeProfilePhotos.length);
+    image.setAttribute('aria-label','Show next profile photo. Photo '+(photoIndex+1)+' of '+Math.max(1,activeProfilePhotos.length));
+    count.textContent=(photoIndex+1)+' / '+Math.max(1,activeProfilePhotos.length);progress.replaceChildren();
+    activeProfilePhotos.forEach((source,index)=>{const segment=document.createElement('span');if(index===photoIndex)segment.classList.add('is-active');progress.appendChild(segment);});
   }
-  function updatePhoto(){
-    if(!activeProfile)return;
-    const photos=(Array.isArray(activeProfile.photos)?activeProfile.photos.filter(Boolean):[]);
-    if(!photos.length&&photoFor(activeProfile))photos.push(photoFor(activeProfile));
-    $('detail-image').hidden=!photos.length;
-    $('detail-image').src=photos[photoIndex]||'';
-    $('photo-prev').hidden=photos.length<2;$('photo-next').hidden=photos.length<2;
+  function advanceProfilePhoto(direction){
+    if(activeProfilePhotos.length<2)return;photoIndex=(photoIndex+direction+activeProfilePhotos.length)%activeProfilePhotos.length;renderProfilePhotos();
+  }
+  function renderProfileRating(profile){
+    const panel=$('contact-profile-rating'),count=Number(profile&&profile.reviewCount||0),average=profile&&profile.ratingAverage!=null?Number(profile.ratingAverage):NaN;
+    if(!count||!Number.isFinite(average)||average<1||average>5){panel.hidden=true;return;}
+    const rounded=Math.max(1,Math.min(5,Math.round(average)));
+    $('contact-profile-rating-value').textContent=average.toFixed(1)+' / 5';
+    $('contact-profile-rating-stars').textContent='★'.repeat(rounded)+'☆'.repeat(5-rounded);
+    $('contact-profile-rating-fill').style.width=(average/5*100)+'%';
+    const progress=$('contact-profile-rating-progress');progress.setAttribute('aria-valuenow',average.toFixed(1));progress.setAttribute('aria-valuetext',average.toFixed(1)+' out of 5 based on '+count+' reviews');
+    $('contact-profile-rating-count').textContent='Based on '+count.toLocaleString()+(count===1?' verified review':' verified reviews');panel.hidden=false;
+  }
+  function renderCommunityReviews(reviews){
+    const target=$('contact-community-review-list');target.replaceChildren();
+    if(!reviews.length){const empty=document.createElement('p');empty.className='contact-community-empty';empty.textContent='No community reviews yet.';target.appendChild(empty);return;}
+    reviews.forEach(review=>{
+      const item=document.createElement('article');item.className='contact-community-review';
+      const head=document.createElement('div');head.className='contact-community-review-head';
+      const author=document.createElement('span');author.textContent=review.author||'SEEN member';
+      const stars=document.createElement('span');stars.className='contact-community-review-stars';const rating=Math.max(1,Math.min(5,Number(review.rating)||5));stars.textContent='★'.repeat(rating)+'☆'.repeat(5-rating);
+      head.append(author,stars);item.appendChild(head);
+      const copy=document.createElement('p');copy.className='contact-community-review-copy';copy.textContent=review.comment||'';item.appendChild(copy);
+      const media=Array.isArray(review.media)?review.media:[];
+      const photos=(Array.isArray(review.photos)?review.photos:[]).concat(media.filter(entry=>entry.mediaType==='photo'&&entry.url).map(entry=>entry.url));
+      if(photos.length){const gallery=document.createElement('div');gallery.className='contact-community-review-photos';photos.forEach((source,index)=>{const image=document.createElement('img');image.src=source;image.alt='Review photo '+(index+1);image.loading='lazy';gallery.appendChild(image);});item.appendChild(gallery);}
+      const video=media.find(entry=>entry.mediaType==='video'&&entry.url);
+      if(video){const player=document.createElement('video');player.controls=true;player.playsInline=true;player.preload='none';player.src=video.url;player.style.cssText='width:100%;max-height:220px;border-radius:12px;margin-top:8px';item.appendChild(player);}
+      const voice=media.find(entry=>entry.mediaType==='voice'&&entry.url);
+      if(voice){const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=voice.url;item.appendChild(audio);const tag=document.createElement('span');tag.className='contact-community-review-tag';tag.textContent='VOICE MEMO';item.appendChild(tag);}
+      target.appendChild(item);
+    });
+  }
+  async function loadCommunityReviews(profile){
+    const target=$('contact-community-review-list'),token=++profileReviewToken;target.innerHTML='<p class="contact-community-empty">Loading reviews…</p>';
+    try{const result=window.SEEN_API&&SEEN_API.getReviews?await SEEN_API.getReviews(profile.id):{reviews:[]};if(token!==profileReviewToken)return;renderCommunityReviews(Array.isArray(result.reviews)?result.reviews:[]);}
+    catch(error){if(token!==profileReviewToken)return;target.innerHTML='<p class="contact-community-empty">Reviews could not load right now. Close this profile and try again.</p>';}
+  }
+  async function openProfile(profile,trigger){
+    activeProfile=profile;photoIndex=0;profileReturnFocus=trigger||null;
+    $('contact-profile-name').textContent=profile.displayName||profile.username||'SEEN Member';
+    const meta=[];if(profile.age!=null&&profile.age!=='')meta.push(String(profile.age));if(profile.location)meta.push(String(profile.location));
+    $('contact-profile-meta').textContent=meta.join('  •  ');$('contact-profile-meta').hidden=!meta.length;
+    $('contact-profile-bio').textContent=profile.bio||'Profile details are not available yet.';renderProfileRating(profile);
+    activeProfilePhotos=(Array.isArray(profile.photos)?profile.photos.filter(source=>typeof source==='string'&&source):[]);
+    if(!activeProfilePhotos.length&&photoFor(profile))activeProfilePhotos=[photoFor(profile)];renderProfilePhotos();
+    profileBackdrop.classList.add('is-open');profileBackdrop.setAttribute('aria-hidden','false');$('contact-profile-info').scrollTop=0;$('close-contact-profile').focus();
+    void loadCommunityReviews(profile);
+    if(window.SEEN_API&&SEEN_API.getProfile){
+      try{
+        const result=await SEEN_API.getProfile(profile.id),full=result&&(result.profile||result);
+        if(!full||!activeProfile||String(activeProfile.id)!==String(profile.id))return;
+        activeProfile={...activeProfile,...full};const updated=activeProfile;
+        $('contact-profile-name').textContent=updated.displayName||updated.username||'SEEN Member';
+        const updatedMeta=[];if(updated.age!=null&&updated.age!=='')updatedMeta.push(String(updated.age));if(updated.location)updatedMeta.push(String(updated.location));
+        $('contact-profile-meta').textContent=updatedMeta.join('  •  ');$('contact-profile-meta').hidden=!updatedMeta.length;
+        $('contact-profile-bio').textContent=updated.bio||'Profile details are not available yet.';renderProfileRating(updated);
+        const gallery=Array.isArray(updated.photos)?updated.photos.filter(source=>typeof source==='string'&&source):[];
+        activeProfilePhotos=gallery.length?gallery:(photoFor(updated)?[photoFor(updated)]:[]);photoIndex=0;renderProfilePhotos();
+      }catch(error){console.warn('Could not refresh saved member profile details.',error);}
+    }
+  }
+  function closeContactProfile(){
+    profileBackdrop.classList.remove('is-open');profileBackdrop.setAttribute('aria-hidden','true');profileReviewToken++;
+    if(profileReturnFocus&&profileReturnFocus.isConnected)profileReturnFocus.focus({preventScroll:true});
   }
   async function removeProfile(profile){
     if(busy)return;busy=true;renderCapacity();say('Removing saved profile…');
-    try{await SEEN_API.removeSavedProfile(profile.id);if(dialog.open&&activeProfile&&activeProfile.id===profile.id)dialog.close();say('Profile removed. Your saved slot is available again.');await load();}
+    try{await SEEN_API.removeSavedProfile(profile.id);if(profileBackdrop.classList.contains('is-open')&&activeProfile&&activeProfile.id===profile.id)closeContactProfile();say('Profile removed. Your saved slot is available again.');await load();}
     catch(error){say(error.message||'Could not remove this profile.',true);}
     finally{busy=false;renderCapacity();}
   }
@@ -202,7 +369,7 @@
     try{
       const result=await SEEN_API.recordDiscoveryAction({page:'discover',profileId:activeProfile.id,action:liked?'like':'nope'});
       await SEEN_API.removeSavedProfile(activeProfile.id);
-      const chosen=activeProfile;dialog.close();activeProfile=null;
+      const chosen=activeProfile;closeContactProfile();activeProfile=null;
       await load();
       if(liked&&result.matched){
         const chat=await SEEN_API.createChatConversation(chosen.id);
@@ -223,13 +390,14 @@
     }catch(error){say(error.message||'Could not unlock a saved slot.',true);}
     finally{busy=false;renderCapacity();}
   });
-  $('detail-close').addEventListener('click',()=>dialog.close());
-  $('photo-prev').addEventListener('click',()=>{const photos=activeProfile&&activeProfile.photos||[];if(photos.length){photoIndex=(photoIndex-1+photos.length)%photos.length;updatePhoto();}});
-  $('photo-next').addEventListener('click',()=>{const photos=activeProfile&&activeProfile.photos||[];if(photos.length){photoIndex=(photoIndex+1)%photos.length;updatePhoto();}});
+  $('close-contact-profile').addEventListener('click',closeContactProfile);
+  $('contact-profile-photo').addEventListener('click',()=>advanceProfilePhoto(1));
+  $('contact-profile-photo').addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '||event.key==='ArrowRight'){event.preventDefault();advanceProfilePhoto(1);}else if(event.key==='ArrowLeft'){event.preventDefault();advanceProfilePhoto(-1);}});
   $('detail-remove').addEventListener('click',()=>activeProfile&&removeProfile(activeProfile));
   $('detail-pass').addEventListener('click',()=>decide(false));
   $('detail-like').addEventListener('click',()=>decide(true));
-  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
+  profileBackdrop.addEventListener('click',event=>{if(event.target===profileBackdrop)closeContactProfile();});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&profileBackdrop.classList.contains('is-open'))closeContactProfile();});
   load();
 })();
 </script>
