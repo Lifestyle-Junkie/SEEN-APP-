@@ -361,7 +361,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       <div id="requestList" aria-live="polite">
         <p class="requests-empty-state">Loading connection requests…</p>
       </div>
-      <p id="requestsEmptyState" class="requests-empty-state" hidden>No pending connection requests.</p>
+      <p id="requestsEmptyState" class="requests-empty-state" hidden>No pending requests.</p>
     </div>
     <nav class="nav-bar">
       <div class="button-row">
@@ -771,14 +771,14 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         } catch (error) {
           console.error('Could not refresh incoming connection requests:', error);
           // A temporary network error must not erase the last confirmed request count.
-          if (!pendingMemberRequests.length) {
+          if (!pendingMemberRequests.length && !pendingFirstMoveRequests.length) {
             const empty = document.getElementById('requestsEmptyState');
             if (empty) {
-              empty.textContent = 'Connection requests could not be loaded. Try again in a moment.';
+              empty.textContent = 'Requests could not be loaded. Try again in a moment.';
               empty.hidden = false;
             }
           } else {
-            updateBadge(pendingMemberRequests.length);
+            updateBadge();
           }
         }
       })().finally(() => { requestRefreshPromise = null; });
