@@ -13,8 +13,9 @@ const DAY_START_SQL = "(date_trunc('day',NOW() AT TIME ZONE 'America/New_York') 
 const DAY_END_SQL = "((date_trunc('day',NOW() AT TIME ZONE 'America/New_York') + INTERVAL '1 day') AT TIME ZONE 'America/New_York')";
 
 function quotaLimit(plan) {
-  if (plan === 'ultra') return 10;
-  if (plan === 'plus') return 5;
+  const tier=String(plan||'').toLowerCase();
+  if (tier === 'ultra') return 10;
+  if (tier === 'plus') return 5;
   return 3;
 }
 
@@ -188,7 +189,10 @@ router.post('/:requestId/accept',async(req,res)=>{
   const request=await withTransaction(async client=>{
     const found=await client.query(
       `SELECT id,sender_id,recipient_id,message,status,expires_at,conversation_id
-         FROM first_move_requests WHERE id=$1 AND recipient_id=$2 FOR UPDATE`,
+         FROM first_move_requests
+        WHERE id=$1 AND recipient_id=$2
+          AND ${notBlockedSql('sender_id','recipient_id')}
+        FOR UPDATE`,
       [parsed.data,req.user.id]
     );
     if(!found.rowCount)return null;
