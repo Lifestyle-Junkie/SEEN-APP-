@@ -1533,9 +1533,22 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   .seen-card-frame-clip>.animate-mythic{animation:none!important}
 }
 
+
+    .saved-slot-dialog{width:min(90vw,380px);padding:0;border:1px solid rgba(196,181,253,.3);border-radius:22px;background:#15111f;color:#fff;box-shadow:0 24px 70px rgba(0,0,0,.65)}
+    .saved-slot-dialog::backdrop{background:rgba(0,0,0,.76);backdrop-filter:blur(8px)}
+    .saved-slot-dialog-inner{padding:22px}
+    .saved-slot-dialog-kicker{color:#c4b5fd;font-size:9px;font-weight:900;letter-spacing:1.6px}
+    .saved-slot-dialog h2{margin:7px 0;color:#fff;font-size:19px;font-weight:900}
+    .saved-slot-dialog p{margin:0;color:#b8afc8;font-size:11px;line-height:1.65}
+    .saved-slot-dialog-actions{display:grid;grid-template-columns:1fr 1.25fr;gap:9px;margin-top:17px}
+    .saved-slot-dialog-actions button{min-height:43px;border:1px solid rgba(196,181,253,.25);border-radius:12px;background:rgba(255,255,255,.05);color:#e9ddff;font-size:9px;font-weight:900}
+    .saved-slot-dialog-actions .unlock{border-color:rgba(196,181,253,.4);background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}
+    .saved-slot-dialog-error{min-height:18px;margin-top:9px!important;color:#ff9baa!important;font-size:10px!important}
+    #main-card.is-save-pressing{filter:brightness(1.035)}
+
 </style>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=blind-chat-1"></script>
+<script src="api-client.js?v=saved-profiles-1"></script>
 <script>
 (function(){
   const pill=document.getElementById('guest-points-pill');
@@ -1665,6 +1678,18 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   <span class="discover-galaxy-rail-soft"></span>
   <span class="discover-galaxy-rail-core"></span>
 </div>
+<dialog id="saved-slot-dialog" class="saved-slot-dialog" aria-labelledby="saved-slot-title">
+  <div class="saved-slot-dialog-inner">
+    <span class="saved-slot-dialog-kicker">SAVED PROFILES</span>
+    <h2 id="saved-slot-title">Your free slots are full</h2>
+    <p id="saved-slot-message">You have used your 3 free saved-profile slots. Unlock one more permanent slot for 25 points to save this member.</p>
+    <div class="saved-slot-dialog-actions">
+      <button type="button" id="saved-slot-cancel">NOT NOW</button>
+      <button type="button" class="unlock" id="saved-slot-unlock">UNLOCK · 25 POINTS</button>
+    </div>
+    <p class="saved-slot-dialog-error" id="saved-slot-error" role="status" aria-live="polite"></p>
+  </div>
+</dialog>
 <div id="discover-toast" role="status" aria-live="polite"></div>
 
 <div id="review-photo-lightbox" class="review-photo-lightbox" role="dialog" aria-modal="true" aria-label="Expanded review photo" hidden>
@@ -2428,6 +2453,113 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   });
   emptyRewindButton.addEventListener('click', performDiscoverRewind);
   resetDeckButton.addEventListener('click', () => loadDiscoverProfiles());
+
+  let pendingSavedProfile=null;
+  let savingDiscoverProfile=false;
+  const savedSlotDialog=document.getElementById('saved-slot-dialog');
+  const savedSlotUnlock=document.getElementById('saved-slot-unlock');
+  const savedSlotCancel=document.getElementById('saved-slot-cancel');
+  const savedSlotMessage=document.getElementById('saved-slot-message');
+  const savedSlotError=document.getElementById('saved-slot-error');
+
+  function makeSavedSlotPurchaseId(){
+    if(window.crypto&&typeof crypto.randomUUID==='function')return crypto.randomUUID();
+    const bytes=new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+    return [...bytes].map((byte,index)=>[4,6,8,10].includes(index)?'-'+byte.toString(16).padStart(2,'0'):byte.toString(16).padStart(2,'0')).join('');
+  }
+
+  async function saveDiscoverProfileForLater(profile){
+    if(!profile||!profile.id||savingDiscoverProfile)return;
+    if(!window.SEEN_API||!SEEN_API.getToken()){
+      showToast('Sign in to save profiles for later.');return;
+    }
+    savingDiscoverProfile=true;
+    try{
+      const result=await SEEN_API.saveProfileForLater(profile.id);
+      showToast(result.alreadySaved?'This profile is already in Saved Profiles.':'Saved '+(profile.name||'this member')+' for later.');
+    }catch(error){
+      if(error.status===409){
+        pendingSavedProfile={id:profile.id,name:profile.name||'this member'};
+        savedSlotMessage.textContent='Your saved-profile slots are full. Unlock one more permanent slot for 25 points to save '+pendingSavedProfile.name+'.';
+        savedSlotError.textContent='';
+        if(!savedSlotDialog.open)savedSlotDialog.showModal();
+      }else{
+        showToast(error.message||'This profile could not be saved.');
+      }
+    }finally{
+      savingDiscoverProfile=false;
+    }
+  }
+
+  savedSlotCancel.addEventListener('click',()=>{
+    pendingSavedProfile=null;
+    savedSlotError.textContent='';
+    savedSlotDialog.close();
+  });
+  savedSlotUnlock.addEventListener('click',async()=>{
+    if(!pendingSavedProfile||savedSlotUnlock.disabled)return;
+    savedSlotUnlock.disabled=true;savedSlotError.textContent='Unlocking your extra slot…';
+    try{
+      await SEEN_API.unlockSavedProfileSlot(makeSavedSlotPurchaseId());
+      const profile=pendingSavedProfile;
+      pendingSavedProfile=null;
+      savedSlotDialog.close();
+      await saveDiscoverProfileForLater(profile);
+    }catch(error){
+      savedSlotError.textContent=error.message||'The extra slot could not be unlocked.';
+    }finally{
+      savedSlotUnlock.disabled=false;
+    }
+  });
+  savedSlotDialog.addEventListener('click',event=>{
+    if(event.target===savedSlotDialog){pendingSavedProfile=null;savedSlotDialog.close();}
+  });
+
+  // A deliberate 650 ms hold saves the currently displayed Discover profile.
+  // Movement cancels the hold, so ordinary scrolling and swiping keep working.
+  let savedProfileHoldTimer=0,savedProfileHoldPointer=null;
+  function clearSavedProfileHold(){
+    if(savedProfileHoldTimer)window.clearTimeout(savedProfileHoldTimer);
+    savedProfileHoldTimer=0;
+    savedProfileHoldPointer=null;
+    card.classList.remove('is-save-pressing');
+  }
+  card.addEventListener('pointerdown',event=>{
+    if(event.pointerType==='mouse'&&event.button!==0)return;
+    if(isDeciding||activeDiscoverMode!=='discover'||!currentProfile||card.classList.contains('showing-reviews'))return;
+    if(event.target.closest('button,a,input,textarea,select,.swipe-actions,.discover-reviews-toggle-wrap,#reviews-content'))return;
+    clearSavedProfileHold();
+    savedProfileHoldPointer={id:event.pointerId,x:event.clientX,y:event.clientY};
+    savedProfileHoldTimer=window.setTimeout(()=>{
+      if(!savedProfileHoldPointer)return;
+      savedProfileHoldTimer=0;
+      const profile=currentProfile;
+      isDragging=false;
+      if(dragFrame){cancelAnimationFrame(dragFrame);dragFrame=0;}
+      settleDiscoverCard();
+      card.classList.add('is-save-pressing');
+      window.setTimeout(()=>card.classList.remove('is-save-pressing'),240);
+      suppressPhotoClick=true;
+      window.setTimeout(()=>{suppressPhotoClick=false;},850);
+      if(navigator.vibrate)navigator.vibrate(14);
+      void saveDiscoverProfileForLater(profile);
+    },650);
+  });
+  card.addEventListener('pointermove',event=>{
+    if(!savedProfileHoldPointer||event.pointerId!==savedProfileHoldPointer.id)return;
+    if(Math.hypot(event.clientX-savedProfileHoldPointer.x,event.clientY-savedProfileHoldPointer.y)>12)clearSavedProfileHold();
+  },{passive:true});
+  window.addEventListener('pointerup',event=>{
+    if(savedProfileHoldPointer&&event.pointerId===savedProfileHoldPointer.id)clearSavedProfileHold();
+  });
+  window.addEventListener('pointercancel',event=>{
+    if(savedProfileHoldPointer&&event.pointerId===savedProfileHoldPointer.id)clearSavedProfileHold();
+  });
+  card.addEventListener('contextmenu',event=>{
+    if(!event.target.closest('button,a,input,textarea,select,.swipe-actions,.discover-reviews-toggle-wrap'))event.preventDefault();
+  });
 
   // The card follows the finger. `translate` is separate from `transform`, so the
   // card's own styling is untouched.
