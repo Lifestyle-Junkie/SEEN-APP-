@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08070d">
+  <title>Saved Profiles | SEEN</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% -8%,rgba(124,58,237,.2),transparent 420px),#08070d;color:#fff;font-family:Poppins,system-ui,sans-serif}
+    button{font:inherit;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}
+    .shell{width:min(100%,620px);margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(36px + env(safe-area-inset-bottom,0px))}
+    .top{display:flex;align-items:center;gap:13px;margin-bottom:24px}
+    .back{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(196,181,253,.2);border-radius:14px;background:rgba(255,255,255,.05);color:#d8caff;font-size:23px}
+    .brand{color:#c4b5fd;font-size:12px;font-weight:900;letter-spacing:3px}
+    .eyebrow{color:#a78bfa;font-size:9px;font-weight:800;letter-spacing:1.8px}
+    h1{margin:5px 0 4px;font-size:29px;line-height:1.15;font-weight:900}
+    .intro{margin:0;color:#aaa2b7;font-size:11px;line-height:1.6}
+    .capacity{margin:20px 0 21px;padding:15px;border:1px solid rgba(196,181,253,.2);border-radius:18px;background:linear-gradient(145deg,rgba(29,23,43,.94),rgba(11,9,16,.98));}
+    .capacity-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .capacity-label{color:#d9cef0;font-size:11px;font-weight:800}
+    .capacity-count{color:#fff;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+    .track{height:6px;margin:10px 0 8px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.1)}
+    .track span{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#8b5cf6,#ec4899);transition:width .25s}
+    .capacity-note{margin:0;color:#968da5;font-size:9px;line-height:1.5}
+    .unlock{width:100%;min-height:43px;margin-top:12px;border:1px solid rgba(196,181,253,.3);border-radius:13px;background:rgba(124,58,237,.16);color:#e8ddff;font-size:10px;font-weight:900;letter-spacing:.35px}
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 12px}
+    .section-head h2{margin:0;color:#fff;font-size:14px;font-weight:900}
+    .section-head span{color:#a69bb7;font-size:9px;font-weight:700}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .saved-card{min-width:0;overflow:hidden;border:1px solid rgba(196,181,253,.18);border-radius:17px;background:linear-gradient(155deg,#1b1725,#0c0a11);box-shadow:0 10px 24px rgba(0,0,0,.24)}
+    .photo{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;background:radial-gradient(circle at 35% 30%,#513879,transparent 58%),#14101d}
+    .photo img{display:block;width:100%;height:100%;object-fit:cover}
+    .card-copy{padding:10px 10px 11px}
+    .name{display:block;overflow:hidden;color:#fff;font-size:12px;font-weight:900;text-overflow:ellipsis;white-space:nowrap}
+    .rating{display:block;min-height:14px;margin-top:4px;color:#facc15;font-size:9px;font-weight:800}
+    .card-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+    .card-actions button{min-width:0;min-height:34px;padding:6px 4px;border:1px solid rgba(196,181,253,.2);border-radius:10px;background:rgba(255,255,255,.045);color:#e9ddff;font-size:8px;font-weight:900;letter-spacing:.3px}
+    .card-actions .remove{border-color:rgba(251,113,133,.2);color:#ff9baa}
+    .empty,.state{grid-column:1/-1;padding:28px 18px;border:1px dashed rgba(196,181,253,.2);border-radius:17px;color:#aaa2b7;font-size:11px;line-height:1.7;text-align:center}
+    .empty strong{display:block;margin-bottom:5px;color:#fff;font-size:14px}
+    .status{min-height:22px;margin-top:14px;color:#c4b5fd;font-size:10px;text-align:center}
+    dialog{width:min(92vw,440px);max-height:88dvh;padding:0;overflow:auto;border:1px solid rgba(196,181,253,.28);border-radius:22px;background:#100d17;color:#fff;box-shadow:0 24px 80px rgba(0,0,0,.7)}
+    dialog::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(8px)}
+    .detail-photo{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:#171321}
+    .detail-photo img{width:100%;height:100%;object-fit:cover}
+    .detail-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border:1px solid rgba(255,255,255,.24);border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:22px}
+    .photo-nav{position:absolute;left:10px;right:10px;top:50%;display:flex;justify-content:space-between;transform:translateY(-50%);pointer-events:none}
+    .photo-nav button{width:34px;height:34px;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(0,0,0,.55);color:white;pointer-events:auto}
+    .detail-copy{padding:17px}
+    .detail-copy h2{margin:0;color:#fff;font-size:21px;font-weight:900}
+    .detail-rating{margin:6px 0 0;color:#facc15;font-size:11px;font-weight:800}
+    .detail-location{margin:5px 0 0;color:#c4b5fd;font-size:10px}
+    .detail-bio{margin:12px 0 0;color:#d4ccdf;font-size:11px;line-height:1.65;white-space:pre-wrap}
+    .detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:17px}
+    .detail-actions button{min-height:46px;border:1px solid rgba(196,181,253,.22);border-radius:13px;background:rgba(255,255,255,.05);color:#eee6ff;font-size:10px;font-weight:900}
+    .detail-actions .pass{border-color:rgba(251,113,133,.38);color:#ff9baa}
+    .detail-actions .like{border-color:rgba(110,231,183,.38);background:rgba(34,197,94,.1);color:#baffd6}
+    .detail-actions .remove{grid-column:1/-1;color:#ff9baa}
+    @media(max-width:360px){.grid{gap:9px}.card-copy{padding:9px}.name{font-size:11px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+<main class="shell">
+  <header class="top">
+    <button class="back" type="button" onclick="location.href='settings.html'" aria-label="Back to settings">‹</button>
+    <span class="brand">SEEN</span>
+  </header>
+  <div class="eyebrow">YOUR PROFILE COLLECTION</div>
+  <h1>Saved Profiles</h1>
+  <p class="intro">Keep interesting members somewhere safe and come back to them later.</p>
+
+  <section class="capacity" aria-live="polite">
+    <div class="capacity-top"><span class="capacity-label">Saved profile slots</span><strong class="capacity-count" id="capacity-count">Loading…</strong></div>
+    <div class="track" id="capacity-track"><span id="capacity-fill"></span></div>
+    <p class="capacity-note" id="capacity-note">Your first 3 saved profiles are free. Remove a saved profile at any time to free its slot.</p>
+    <button class="unlock" id="unlock-slot" type="button" hidden>UNLOCK ANOTHER SLOT · 25 POINTS</button>
+  </section>
+
+  <div class="section-head"><h2>Your collection</h2><span id="saved-total">— SAVED</span></div>
+  <section class="grid" id="saved-grid" aria-live="polite">
+    <div class="state">Loading your saved profiles…</div>
+  </section>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+</main>
+
+<dialog id="profile-dialog" aria-label="Saved member profile">
+  <div class="detail-photo">
+    <img id="detail-image" alt="">
+    <button class="detail-close" id="detail-close" type="button" aria-label="Close profile">×</button>
+    <div class="photo-nav"><button type="button" id="photo-prev" aria-label="Previous photo">‹</button><button type="button" id="photo-next" aria-label="Next photo">›</button></div>
+  </div>
+  <div class="detail-copy">
+    <h2 id="detail-name"></h2>
+    <p class="detail-rating" id="detail-rating"></p>
+    <p class="detail-location" id="detail-location"></p>
+    <p class="detail-bio" id="detail-bio"></p>
+    <div class="detail-actions">
+      <button class="pass" id="detail-pass" type="button">PASS</button>
+      <button class="like" id="detail-like" type="button">♥ LIKE</button>
+      <button class="remove" id="detail-remove" type="button">REMOVE FROM SAVED</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="api-config.js"></script>
+<script src="api-client.js?v=saved-profiles-1"></script>
+<script>
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  let savedProfiles=[],summary=null,activeProfile=null,photoIndex=0,busy=false;
+  const grid=$('saved-grid'),status=$('status'),dialog=$('profile-dialog');
+  function say(message,error){status.textContent=message||'';status.style.color=error?'#ff9baa':'#c4b5fd';}
+  function requestId(){
+    if(window.crypto&&typeof crypto.randomUUID==='function')return crypto.randomUUID();
+    const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+    bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+    return [...bytes].map((b,i)=>[4,6,8,10].includes(i)?'-'+b.toString(16).padStart(2,'0'):b.toString(16).padStart(2,'0')).join('');
+  }
+  function photoFor(profile){return profile.avatarUrl||(Array.isArray(profile.photos)&&profile.photos[0])||'';}
+  function renderCapacity(){
+    if(!summary)return;
+    const count=Number(summary.savedCount||0),limit=summary.limit;
+    $('capacity-count').textContent=summary.unlimited?count+' saved · UNLIMITED':count+' / '+limit;
+    $('capacity-fill').style.width=summary.unlimited?'100%':Math.min(100,limit?count/limit*100:0)+'%';
+    $('capacity-note').textContent=summary.unlimited
+      ? 'Your SEEN '+String(summary.plan||'member').toUpperCase()+' membership includes unlimited saved profiles.'
+      : '3 saved profiles are free. Each additional permanent slot costs 25 points. Removing a profile frees that slot; it does not refund a purchased slot.';
+    $('unlock-slot').hidden=Boolean(summary.unlimited);
+    $('unlock-slot').disabled=busy;
+    $('unlock-slot').textContent='UNLOCK ANOTHER SLOT · 25 POINTS';
+  }
+  function render(){
+    grid.replaceChildren();
+    $('saved-total').textContent=savedProfiles.length+' SAVED';
+    renderCapacity();
+    if(!savedProfiles.length){
+      const empty=document.createElement('div');empty.className='empty';
+      const heading=document.createElement('strong');heading.textContent='No saved profiles yet';
+      const copy=document.createElement('span');copy.textContent='Go to Discover and press and hold a member card to save it here for later.';
+      empty.append(heading,copy);grid.appendChild(empty);return;
+    }
+    savedProfiles.forEach(profile=>{
+      const card=document.createElement('article');card.className='saved-card';
+      const photo=document.createElement('div');photo.className='photo';
+      const image=document.createElement('img');image.alt='';image.loading='lazy';
+      const src=photoFor(profile);if(src)image.src=src;else image.hidden=true;
+      photo.appendChild(image);
+      const copy=document.createElement('div');copy.className='card-copy';
+      const name=document.createElement('strong');name.className='name';name.textContent=(profile.displayName||profile.username||'SEEN Member')+(profile.age?', '+profile.age:'');
+      const rating=document.createElement('span');rating.className='rating';
+      rating.textContent=profile.ratingAverage==null?'★ No reviews yet':'★ '+Number(profile.ratingAverage).toFixed(1)+' · '+Number(profile.reviewCount||0)+' reviews';
+      copy.append(name,rating);
+      const actions=document.createElement('div');actions.className='card-actions';
+      const view=document.createElement('button');view.type='button';view.textContent='VIEW PROFILE';view.addEventListener('click',()=>openProfile(profile));
+      const remove=document.createElement('button');remove.type='button';remove.className='remove';remove.textContent='REMOVE';remove.addEventListener('click',()=>removeProfile(profile));
+      actions.append(view,remove);copy.appendChild(actions);card.append(photo,copy);grid.appendChild(card);
+    });
+  }
+  async function load(){
+    if(!window.SEEN_API||!SEEN_API.getToken()){grid.innerHTML='<div class="state">Sign in to see your Saved Profiles.</div>';return;}
+    grid.innerHTML='<div class="state">Loading your saved profiles…</div>';
+    try{
+      const result=await SEEN_API.getSavedProfiles();
+      savedProfiles=Array.isArray(result.saved)?result.saved:[];
+      summary=result.summary||null;
+      render();
+    }catch(error){grid.innerHTML='';const state=document.createElement('div');state.className='state';state.textContent=error.message||'Saved profiles could not be loaded.';grid.appendChild(state);}
+  }
+  function openProfile(profile){
+    activeProfile=profile;photoIndex=0;
+    $('detail-name').textContent=(profile.displayName||profile.username||'SEEN Member')+(profile.age?', '+profile.age:'');
+    $('detail-rating').textContent=profile.ratingAverage==null?'★ No reviews yet':'★ '+Number(profile.ratingAverage).toFixed(1)+' · '+Number(profile.reviewCount||0)+' reviews';
+    $('detail-location').textContent=profile.location||'Location not added';
+    $('detail-bio').textContent=profile.bio||'This member has not added a bio yet.';
+    updatePhoto();
+    dialog.showModal();
+  }
+  function updatePhoto(){
+    if(!activeProfile)return;
+    const photos=(Array.isArray(activeProfile.photos)?activeProfile.photos.filter(Boolean):[]);
+    if(!photos.length&&photoFor(activeProfile))photos.push(photoFor(activeProfile));
+    $('detail-image').hidden=!photos.length;
+    $('detail-image').src=photos[photoIndex]||'';
+    $('photo-prev').hidden=photos.length<2;$('photo-next').hidden=photos.length<2;
+  }
+  async function removeProfile(profile){
+    if(busy)return;busy=true;renderCapacity();say('Removing saved profile…');
+    try{await SEEN_API.removeSavedProfile(profile.id);if(dialog.open&&activeProfile&&activeProfile.id===profile.id)dialog.close();say('Profile removed. Your saved slot is available again.');await load();}
+    catch(error){say(error.message||'Could not remove this profile.',true);}
+    finally{busy=false;renderCapacity();}
+  }
+  async function decide(liked){
+    if(!activeProfile||busy)return;
+    busy=true;renderCapacity();say(liked?'Saving your Like…':'Saving your Pass…');
+    try{
+      const result=await SEEN_API.recordDiscoveryAction({page:'discover',profileId:activeProfile.id,action:liked?'like':'nope'});
+      await SEEN_API.removeSavedProfile(activeProfile.id);
+      const chosen=activeProfile;dialog.close();activeProfile=null;
+      await load();
+      if(liked&&result.matched){
+        const chat=await SEEN_API.createChatConversation(chosen.id);
+        const conversationId=chat&&chat.conversation&&chat.conversation.id;
+        if(conversationId){window.location.href='Texting.html?id='+encodeURIComponent(chosen.id)+'&name='+encodeURIComponent(chosen.displayName||chosen.username||'SEEN Member')+'&conversationId='+encodeURIComponent(conversationId);return;}
+      }
+      say(liked?(result.requestCreated?'Like request sent.':'Your Like is saved. Check Notifications for any response.'):'Profile passed. Your saved slot is available again.');
+    }catch(error){say(error.message||'Your decision could not be saved.',true);}
+    finally{busy=false;renderCapacity();}
+  }
+  $('unlock-slot').addEventListener('click',async()=>{
+    if(busy)return;busy=true;renderCapacity();say('Unlocking one additional slot…');
+    try{
+      const result=await SEEN_API.unlockSavedProfileSlot(requestId());
+      summary=result.summary||summary;
+      say(result.unlocked?'One additional slot has been unlocked.': 'You already have that slot.');
+      renderCapacity();
+    }catch(error){say(error.message||'Could not unlock a saved slot.',true);}
+    finally{busy=false;renderCapacity();}
+  });
+  $('detail-close').addEventListener('click',()=>dialog.close());
+  $('photo-prev').addEventListener('click',()=>{const photos=activeProfile&&activeProfile.photos||[];if(photos.length){photoIndex=(photoIndex-1+photos.length)%photos.length;updatePhoto();}});
+  $('photo-next').addEventListener('click',()=>{const photos=activeProfile&&activeProfile.photos||[];if(photos.length){photoIndex=(photoIndex+1)%photos.length;updatePhoto();}});
+  $('detail-remove').addEventListener('click',()=>activeProfile&&removeProfile(activeProfile));
+  $('detail-pass').addEventListener('click',()=>decide(false));
+  $('detail-like').addEventListener('click',()=>decide(true));
+  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
+  load();
+})();
+</script>
+</body>
+</html>
