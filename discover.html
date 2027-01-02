@@ -1538,9 +1538,42 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     .saved-slot-dialog-error{min-height:18px;margin-top:9px!important;color:#ff9baa!important;font-size:10px!important}
     #main-card.is-save-pressing{filter:brightness(1.035)}
 
+
+    #main-card .swipe-actions.has-first-move{gap:clamp(18px,5vw,28px)!important}
+    #main-card .swipe-actions .first-move-action{
+      border:1.5px solid rgba(196,181,253,.9)!important;color:#c4b5fd!important;
+      box-shadow:0 0 0 3px rgba(10,8,16,.55),0 0 16px rgba(167,139,250,.24),0 7px 18px rgba(0,0,0,.34)!important;
+    }
+    #main-card .swipe-actions .first-move-action:hover{background:rgba(167,139,250,.16)!important}
+    .swipe-action[hidden]{display:none!important}
+    #first-move-dialog{
+      width:min(92vw,390px);max-width:390px;margin:auto;padding:0;border:1px solid rgba(196,181,253,.28);
+      border-radius:24px;background:radial-gradient(circle at 50% 0,rgba(124,58,237,.2),transparent 48%),#100d18;
+      color:#fff;box-shadow:0 28px 90px rgba(0,0,0,.72);overflow:hidden;
+    }
+    #first-move-dialog::backdrop{background:rgba(0,0,0,.76);backdrop-filter:blur(8px)}
+    .first-move-dialog-inner{padding:22px}
+    .first-move-kicker{font-size:9px;letter-spacing:2px;font-weight:900;color:#c4b5fd}
+    .first-move-title{margin:8px 0 4px;font-size:21px;font-weight:900}
+    .first-move-recipient{color:rgba(238,232,255,.68);font-size:11px}
+    #first-move-message{
+      width:100%;min-height:118px;max-height:180px;resize:vertical;margin-top:18px;padding:13px;
+      border:1px solid rgba(196,181,253,.24);border-radius:14px;background:rgba(255,255,255,.055);
+      color:#fff;font:500 13px/1.55 Poppins,sans-serif;outline:none;
+    }
+    #first-move-message:focus{border-color:rgba(196,181,253,.75);box-shadow:0 0 0 3px rgba(167,139,250,.12)}
+    .first-move-dialog-meta{display:flex;justify-content:space-between;gap:12px;margin-top:7px;color:rgba(226,217,255,.55);font-size:9px}
+    #first-move-quota{color:#c4b5fd;font-weight:800}
+    .first-move-dialog-note{margin-top:13px;color:rgba(236,230,250,.65);font-size:10px;line-height:1.55}
+    .first-move-dialog-error{min-height:18px;margin-top:8px;color:#ff9baa;font-size:10px}
+    .first-move-dialog-actions{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin-top:12px}
+    .first-move-dialog-actions button{min-height:45px;border-radius:13px;border:1px solid rgba(196,181,253,.22);background:rgba(255,255,255,.06);color:#eee7ff;font:900 10px Poppins,sans-serif}
+    .first-move-dialog-actions .send{background:linear-gradient(135deg,#8b5cf6,#6d28d9);border-color:rgba(196,181,253,.55);color:#fff}
+    .first-move-dialog-actions button:disabled{opacity:.45}
+
 </style>
 <script src="api-config.js"></script>
-<script src="api-client.js?v=saved-profiles-1"></script>
+<script src="api-client.js?v=first-move-v1"></script>
 <script>
 (function(){
   const pill=document.getElementById('guest-points-pill');
@@ -1644,6 +1677,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
           <button type="button" id="btn-pass" class="swipe-action pass-action" aria-label="Pass on this profile" title="Pass">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
           </button>
+          <button type="button" id="btn-first-move" class="swipe-action first-move-action" aria-label="Send a First Move message" title="First Move" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 3.5 14 21l-3.7-7.3L3 10l6.6 3.7 1.7 7.3L21.5 3.5Z"/><path d="M10.3 13.7 21.5 3.5"/></svg>
+          </button>
           <button type="button" id="btn-like" class="swipe-action like-action" aria-label="Like this profile" title="Like">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8.2-4.8-10.2-10.1C.2 6.6 2.5 3 6.4 3c2.3 0 4.1 1.3 5.6 3.2C13.5 4.3 15.3 3 17.6 3c3.9 0 6.2 3.6 4.6 7.9C20.2 16.2 12 21 12 21Z"/></svg>
           </button>
@@ -1651,6 +1687,21 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       </div>
     </div>
   </article>
+  <dialog id="first-move-dialog" aria-labelledby="first-move-title">
+    <div class="first-move-dialog-inner">
+      <div class="first-move-kicker">SEEN · FIRST MOVE</div>
+      <h2 class="first-move-title" id="first-move-title">Start the conversation</h2>
+      <p class="first-move-recipient" id="first-move-recipient">Send a message to this member.</p>
+      <textarea id="first-move-message" maxlength="500" placeholder="Say something that makes them want to reply…" aria-label="Your First Move message"></textarea>
+      <div class="first-move-dialog-meta"><span id="first-move-quota">3 First Moves left today</span><span id="first-move-character-count">0 / 500</span></div>
+      <p class="first-move-dialog-note">They have 24 hours to accept or decline. When they accept, your message becomes the first message in your chat.</p>
+      <p class="first-move-dialog-error" id="first-move-dialog-error" role="status" aria-live="polite"></p>
+      <div class="first-move-dialog-actions">
+        <button type="button" id="first-move-cancel">Cancel</button>
+        <button type="button" class="send" id="first-move-send">SEND FIRST MOVE</button>
+      </div>
+    </div>
+  </dialog>
   <div id="discover-empty-state" hidden>
     <div class="empty-deck-mark">✓</div>
     <h2>You're all caught up.</h2>
@@ -1765,6 +1816,17 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   const reviewsContent = document.getElementById('reviews-content');
   const passButton = document.getElementById('btn-pass');
   const likeButton = document.getElementById('btn-like');
+  const firstMoveButton = document.getElementById('btn-first-move');
+  const firstMoveDialog = document.getElementById('first-move-dialog');
+  const firstMoveMessage = document.getElementById('first-move-message');
+  const firstMoveSend = document.getElementById('first-move-send');
+  const firstMoveQuotaLabel = document.getElementById('first-move-quota');
+  const firstMoveCount = document.getElementById('first-move-character-count');
+  const firstMoveRecipient = document.getElementById('first-move-recipient');
+  const firstMoveError = document.getElementById('first-move-dialog-error');
+  let canSendFirstMove = false;
+  let firstMoveQuota = null;
+  let sendingFirstMove = false;
   const rewindButton = document.getElementById('btn-rewind');
   const emptyDeck = document.getElementById('discover-empty-state');
   const resetDeckButton = document.getElementById('reset-discover-deck');
@@ -2164,6 +2226,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 
   function renderProfile(profile) {
     currentProfile = profile;
+    refreshFirstMoveButton();
     clearReviewObjectUrls();
     if (!profile) {
       card.hidden = true;
@@ -2350,6 +2413,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     emptyDeck.querySelector('p').textContent = 'Loading verified SEEN profiles.';
     resetDeckButton.hidden = true;
     try {
+      const [mySetup,firstMoveState]=await Promise.all([
+        SEEN_API.getMySetup().catch(()=>null),
+        SEEN_API.getFirstMoves().catch(()=>null)
+      ]);
+      canSendFirstMove=Boolean(mySetup&&mySetup.gender==='female');
+      firstMoveQuota=firstMoveState&&firstMoveState.quota||null;
       if (requestedProfileId) {
         // Open the exact member selected from Who viewed you using their UUID.
         const response = await SEEN_API.getProfile(requestedProfileId);
@@ -2438,6 +2507,49 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   };
   passButton.addEventListener('click', () => handleDecision(false));
   likeButton.addEventListener('click', () => handleDecision(true));
+  function refreshFirstMoveButton(){
+    const eligible=Boolean(canSendFirstMove && currentProfile && activeDiscoverMode==='discover');
+    if(firstMoveButton)firstMoveButton.hidden=!eligible;
+    const actions=card.querySelector('.swipe-actions');
+    if(actions)actions.classList.toggle('has-first-move',eligible);
+  }
+  function openFirstMoveComposer(){
+    if(!currentProfile || !canSendFirstMove || sendingFirstMove)return;
+    firstMoveError.textContent='';
+    firstMoveMessage.value='';
+    firstMoveCount.textContent='0 / 500';
+    firstMoveRecipient.textContent='A message to '+(currentProfile.name||'this member');
+    const remaining=firstMoveQuota&&Number.isFinite(Number(firstMoveQuota.remaining)) ? Number(firstMoveQuota.remaining) : 3;
+    firstMoveQuotaLabel.textContent=remaining+' First Move'+(remaining===1?'':'s')+' left today';
+    firstMoveSend.disabled=remaining<=0;
+    if(!firstMoveDialog.open)firstMoveDialog.showModal();
+    window.setTimeout(()=>firstMoveMessage.focus(),80);
+  }
+  async function submitFirstMove(){
+    const profile=currentProfile;
+    const message=String(firstMoveMessage.value||'').trim();
+    if(!profile||!profile.id||!message||sendingFirstMove)return;
+    if(message.length>500){firstMoveError.textContent='Keep your message under 500 characters.';return;}
+    sendingFirstMove=true;firstMoveSend.disabled=true;firstMoveSend.textContent='SENDING…';firstMoveError.textContent='';
+    try{
+      const result=await SEEN_API.sendFirstMove(profile.id,message);
+      firstMoveQuota=result.quota||firstMoveQuota;
+      firstMoveDialog.close();
+      showToast('First Move sent to '+(profile.name||'this member')+'. They have 24 hours to respond.');
+    }catch(error){
+      firstMoveError.textContent=error.message||'Your First Move could not be sent.';
+      if(error.status===429)firstMoveSend.disabled=true;
+    }finally{
+      sendingFirstMove=false;firstMoveSend.textContent='SEND FIRST MOVE';
+      if(firstMoveDialog.open)firstMoveSend.disabled=false;
+    }
+  }
+  if(firstMoveButton)firstMoveButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openFirstMoveComposer();});
+  if(firstMoveMessage)firstMoveMessage.addEventListener('input',()=>{firstMoveCount.textContent=String(firstMoveMessage.value.length)+' / 500';});
+  if(firstMoveSend)firstMoveSend.addEventListener('click',submitFirstMove);
+  document.getElementById('first-move-cancel').addEventListener('click',()=>firstMoveDialog.close());
+  firstMoveDialog.addEventListener('click',event=>{if(event.target===firstMoveDialog)firstMoveDialog.close();});
+
   if (rewindButton) rewindButton.addEventListener('click', event => {
     event.preventDefault();
     event.stopPropagation();
