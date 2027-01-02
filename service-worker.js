@@ -4,7 +4,7 @@ const DATABASE_NAME = 'seen-share-bridge';
 const STORE_NAME = 'incoming';
 const MAX_SHARED_BYTES = 12 * 1024 * 1024;
 
-const APP_SHELL_CACHE = 'seen-shell-20270102-saved-profiles-chat-panel-v2';
+const APP_SHELL_CACHE = 'seen-shell-20270102-saved-profiles-chat-panel-v3';
 const APP_SHELL_PAGES = [
   './index.html',
   './discover.html',
