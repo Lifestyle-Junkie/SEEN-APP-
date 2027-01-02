@@ -103,6 +103,16 @@
       text-align:center;
       font-size:12px;
     }
+    #requestOverlay{overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .request-section-title{margin:16px 2px 9px;color:#c4b5fd;font-size:9px;font-weight:900;letter-spacing:1.8px}
+    .first-move-request-card{align-items:flex-start;flex-direction:column;border-color:rgba(196,181,253,.25);background:linear-gradient(145deg,rgba(124,58,237,.12),rgba(255,255,255,.035))}
+    .first-move-request-top{display:flex;align-items:center;gap:12px;width:100%;min-width:0}
+    .first-move-request-copy{flex:1;min-width:0}
+    .first-move-request-message{width:100%;padding:11px 12px;border:1px solid rgba(196,181,253,.15);border-radius:12px;background:rgba(0,0,0,.28);color:#f1edff;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+    .first-move-request-timer{margin-top:8px;color:#c4b5fd;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
+    .first-move-request-actions{display:flex;justify-content:flex-end;gap:9px;width:100%}
+    .first-move-request-actions .action-btn{min-width:84px}
+    .first-move-request-actions button:disabled{opacity:.45}
     .request-card {
       background: rgba(255,255,255,0.05);
       border-radius: 20px;
@@ -345,6 +355,9 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         <span class="filter-btn" onclick="toggleRequests(false)">Done</span>
       </div>
     
+      <div class="request-section-title">FIRST MOVE</div>
+      <div id="firstMoveRequestList" aria-live="polite"></div>
+      <div class="request-section-title">CONNECTION REQUESTS</div>
       <div id="requestList" aria-live="polite">
         <p class="requests-empty-state">Loading connection requests…</p>
       </div>
@@ -379,7 +392,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   </div>
 
   <script src="api-config.js"></script>
-  <script src="api-client.js?v=blank-user-icon-2"></script>
+  <script src="api-client.js?v=first-move-v1"></script>
   <script>
     const CHATS_KEY = 'seen_chats';
     const CHAT_BUILD_ID = '20261228-0715-composer-bottom-spacing';
@@ -552,10 +565,12 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
     let inboxRefreshPending = false;
     let inboxRefreshGeneration = 0;
     let pendingMemberRequests = [];
+    let pendingFirstMoveRequests = [];
+    let firstMoveCountdownInterval = null;
     let requestRefreshPromise = null;
 
-    function updateBadge(count = pendingMemberRequests.length) {
-      const safeCount = Math.max(0, Number(count) || 0);
+    function updateBadge() {
+      const safeCount = pendingMemberRequests.length + pendingFirstMoveRequests.length;
       requestBadge.textContent = safeCount > 9 ? '9+' : String(safeCount);
       requestBadge.hidden = safeCount === 0;
       const emptyState = document.getElementById('requestsEmptyState');
@@ -567,11 +582,8 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
       requestList.innerHTML = '';
       if (!pendingMemberRequests.length) {
         const empty = document.getElementById('requestsEmptyState');
-        if (empty) {
-          empty.textContent = emptyMessage;
-          empty.hidden = false;
-        }
-        updateBadge(0);
+        if (empty && !pendingFirstMoveRequests.length) empty.textContent = emptyMessage;
+        updateBadge();
         return;
       }
 
@@ -629,22 +641,132 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
         });
       });
 
-      updateBadge(pendingMemberRequests.length);
+      updateBadge();
+    }
+
+    function updateFirstMoveCountdowns() {
+      document.querySelectorAll('[data-first-move-expires]').forEach(node => {
+        const expiry = new Date(node.dataset.firstMoveExpires).getTime();
+        const remaining = expiry - Date.now();
+        if (!Number.isFinite(expiry) || remaining <= 0) {
+          node.textContent = 'Expired';
+          node.style.color = '#ff8b9b';
+          const card = node.closest('.first-move-request-card');
+          card?.querySelectorAll('button').forEach(button => { button.disabled = true; });
+          return;
+        }
+        const hours = Math.floor(remaining / 3600000);
+        const minutes = Math.floor((remaining % 3600000) / 60000);
+        const seconds = Math.floor((remaining % 60000) / 1000);
+        node.textContent = 'Expires in ' + hours + 'h ' + String(minutes).padStart(2,'0') + 'm ' + String(seconds).padStart(2,'0') + 's';
+      });
+    }
+
+    function renderFirstMoveRequests(items) {
+      pendingFirstMoveRequests = Array.isArray(items) ? items : [];
+      const list = document.getElementById('firstMoveRequestList');
+      if (!list) return;
+      list.innerHTML = '';
+      if (firstMoveCountdownInterval) clearInterval(firstMoveCountdownInterval);
+      firstMoveCountdownInterval = null;
+      pendingFirstMoveRequests.forEach(request => {
+        const card = document.createElement('div');
+        card.className = 'request-card first-move-request-card';
+        card.id = 'first-move-' + request.id;
+        const top = document.createElement('div');
+        top.className = 'first-move-request-top';
+        const identity = document.createElement('div');
+        identity.className = 'flex items-center min-w-0 overflow-hidden';
+        const avatar = document.createElement('img');
+        avatar.className = 'avatar';
+        avatar.alt = '';
+        avatar.style.cssText = 'width:45px;height:45px;flex-shrink:0;object-fit:cover;';
+        if (typeof request.avatar_url === 'string' && /^https:\/\//i.test(request.avatar_url)) avatar.src = request.avatar_url;
+        else avatar.hidden = true;
+        const copy = document.createElement('div');
+        copy.className = 'first-move-request-copy';
+        const name = document.createElement('div');
+        name.className = 'font-bold';
+        name.textContent = request.display_name || request.username || 'SEEN member';
+        const caption = document.createElement('div');
+        caption.className = 'text-xs text-gray-400';
+        caption.textContent = 'Sent you a First Move';
+        copy.append(name,caption);
+        identity.append(avatar,copy);
+        top.append(identity);
+        const message = document.createElement('p');
+        message.className = 'first-move-request-message';
+        message.textContent = request.message || '';
+        const timer = document.createElement('div');
+        timer.className = 'first-move-request-timer';
+        timer.dataset.firstMoveExpires = request.expires_at;
+        const actions = document.createElement('div');
+        actions.className = 'first-move-request-actions';
+        const decline = document.createElement('button');
+        decline.type = 'button';decline.className = 'action-btn deny';decline.textContent = 'Decline';
+        decline.dataset.firstMoveAction = 'decline';
+        const accept = document.createElement('button');
+        accept.type = 'button';accept.className = 'action-btn approve';accept.textContent = 'Accept & Chat';
+        accept.dataset.firstMoveAction = 'accept';
+        actions.append(decline,accept);
+        card.append(top,message,timer,actions);
+        list.appendChild(card);
+        actions.addEventListener('click',event=>{
+          const button=event.target.closest('button[data-first-move-action]');
+          if(button)void handleFirstMoveRequest(request.id,button.dataset.firstMoveAction);
+        });
+      });
+      updateFirstMoveCountdowns();
+      if (pendingFirstMoveRequests.length) firstMoveCountdownInterval=window.setInterval(updateFirstMoveCountdowns,1000);
+      updateBadge();
+    }
+
+    async function handleFirstMoveRequest(requestId,action) {
+      const request=pendingFirstMoveRequests.find(item=>String(item.id)===String(requestId));
+      if(!request||!window.SEEN_API)return;
+      const card=document.getElementById('first-move-'+requestId);
+      card?.querySelectorAll('button').forEach(button=>{button.disabled=true;});
+      try {
+        if(action==='decline') {
+          await SEEN_API.declineFirstMove(requestId);
+          await refreshPendingRequests();
+          return;
+        }
+        const accepted=await SEEN_API.acceptFirstMove(requestId);
+        const conversationId=accepted?.conversation?.id;
+        if(!conversationId)throw new Error('Your First Move was accepted, but the chat could not be opened.');
+        await Promise.all([refreshPendingRequests(),renderSavedChats()]);
+        window.location.href=withChatBuild('Texting.html?id='+encodeURIComponent(request.sender_id)+
+          '&name='+encodeURIComponent(request.display_name||request.username||'SEEN member')+
+          '&conversationId='+encodeURIComponent(conversationId));
+      } catch(error) {
+        console.error('Could not update First Move request:',error);
+        await refreshPendingRequests();
+        alert(error.message||'That First Move could not be updated. Please try again.');
+      }
     }
 
     async function refreshPendingRequests() {
       if (requestRefreshPromise) return requestRefreshPromise;
       requestRefreshPromise = (async () => {
         if (!window.SEEN_API || !SEEN_API.isConfigured() || !SEEN_API.getToken()) {
+          renderFirstMoveRequests([]);
           renderPendingRequests([], 'Sign in to view connection requests.');
           return;
         }
         try {
-          const result = await SEEN_API.getMatches();
+          const [result,firstMoveResult] = await Promise.all([
+            SEEN_API.getMatches(),
+            SEEN_API.getFirstMoves().catch(error => {
+              console.warn('Could not refresh First Move requests:',error);
+              return {requests:pendingFirstMoveRequests};
+            })
+          ]);
           const all = Array.isArray(result.matches) ? result.matches : [];
           const incoming = all
             .filter(match => match.status === 'pending' && match.direction === 'incoming')
             .sort((a,b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
+          renderFirstMoveRequests(firstMoveResult.requests);
           renderPendingRequests(incoming);
         } catch (error) {
           console.error('Could not refresh incoming connection requests:', error);
